@@ -19,7 +19,7 @@ dependencies {
     compileOnly("me.clip:placeholderapi:2.12.3")
 
     implementation("net.thenextlvl:vault-api:1.7.1")
-    implementation("net.milkbowl.vault:VaultUnlockedAPI:2.15") {
+    implementation("net.milkbowl.vault:VaultUnlockedAPI:2.21") {
         exclude("com.github.MilkBowl", "VaultAPI")
         exclude("org.jetbrains", "annotations")
     }
