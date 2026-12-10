@@ -4,5 +4,5 @@ repositories {
 }
 
 dependencies {
-    compileOnly("net.citizensnpcs:citizens-main:2.0.44-SNAPSHOT")
+    compileOnly("net.citizensnpcs:citizens-main:2.0.45-SNAPSHOT")
 }
