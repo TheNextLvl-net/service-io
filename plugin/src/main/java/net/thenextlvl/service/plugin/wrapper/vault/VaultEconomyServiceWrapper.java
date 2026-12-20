@@ -4,6 +4,7 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.milkbowl.vault.economy.Economy;
 import net.milkbowl.vault.economy.EconomyResponse;
 import net.thenextlvl.service.economy.Account;
+import net.thenextlvl.service.economy.EconomyCapability;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.TransactionResult;
 import net.thenextlvl.service.economy.bank.Bank;
@@ -307,6 +308,7 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
     public boolean createPlayerAccount(@Nullable final OfflinePlayer player, @Nullable final String worldName) {
         return Optional.ofNullable(player).map(offline -> Optional.ofNullable(worldName)
                         .map(plugin.getServer()::getWorld)
+                        .filter(world -> economyController.hasCapability(EconomyCapability.MULTI_WORLD))
                         .map(world -> tryResolve(economyController.createAccount(offline, world), null))
                         .orElseGet(() -> tryResolve(economyController.createAccount(offline), null)))
                 .isPresent();
@@ -315,6 +317,7 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
     private Optional<Account> getAccount(@Nullable final OfflinePlayer player, @Nullable final String worldName) {
         return Optional.ofNullable(player).flatMap(offline -> Optional.ofNullable(worldName)
                 .map(plugin.getServer()::getWorld)
+                .filter(world -> economyController.hasCapability(EconomyCapability.MULTI_WORLD))
                 .flatMap(world -> tryResolve(economyController.resolveAccount(offline, world), Optional.empty()))
                 .or(() -> tryResolve(economyController.resolveAccount(offline), Optional.empty())));
     }

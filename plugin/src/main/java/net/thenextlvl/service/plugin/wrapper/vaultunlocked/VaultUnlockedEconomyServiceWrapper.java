@@ -5,6 +5,7 @@ import net.milkbowl.vault2.economy.AccountPermission;
 import net.milkbowl.vault2.economy.Economy;
 import net.milkbowl.vault2.economy.EconomyResponse;
 import net.thenextlvl.service.economy.Account;
+import net.thenextlvl.service.economy.EconomyCapability;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.TransactionResult;
 import net.thenextlvl.service.economy.bank.BankController;
@@ -139,6 +140,7 @@ public final class VaultUnlockedEconomyServiceWrapper implements Economy, Wrappe
     @Override
     public boolean createAccount(final UUID accountID, final String name, final String worldName) {
         return Optional.ofNullable(plugin.getServer().getWorld(worldName))
+                .filter(world -> economyController.hasCapability(EconomyCapability.MULTI_WORLD))
                 .map(world -> tryResolve(economyController.createAccount(accountID, world), null))
                 .or(() -> Optional.ofNullable(tryResolve(economyController.createAccount(accountID), null)))
                 .isPresent();
@@ -156,21 +158,18 @@ public final class VaultUnlockedEconomyServiceWrapper implements Economy, Wrappe
 
     @Override
     public Optional<String> getAccountName(final UUID accountID) {
-        return economyController.getAccount(accountID)
+        return getAccount(accountID, null)
                 .map(account -> plugin.getServer().getOfflinePlayer(account.getOwner()).getName());
     }
 
     @Override
     public boolean hasAccount(final UUID accountID) {
-        return economyController.getAccount(accountID).isPresent();
+        return getAccount(accountID, null).isPresent();
     }
 
     @Override
     public boolean hasAccount(final UUID accountID, final String worldName) {
-        return Optional.ofNullable(plugin.getServer().getWorld(worldName))
-                .flatMap(world -> economyController.getAccount(accountID, world))
-                .or(() -> economyController.getAccount(accountID))
-                .isPresent();
+        return getAccount(accountID, worldName).isPresent();
     }
 
     @Override
@@ -190,16 +189,14 @@ public final class VaultUnlockedEconomyServiceWrapper implements Economy, Wrappe
 
     @Override
     public boolean accountSupportsCurrency(final String plugin, final UUID accountID, final String currency) {
-        return economyController.getAccount(accountID)
+        return getAccount(accountID, null)
                 .map(account -> getCurrency(currency).map(account::canHold).orElse(false))
                 .orElse(false);
     }
 
     @Override
     public boolean accountSupportsCurrency(final String plugin, final UUID accountID, final String currency, final String world) {
-        return Optional.ofNullable(this.plugin.getServer().getWorld(world))
-                .flatMap(w -> economyController.getAccount(accountID, w))
-                .or(() -> economyController.getAccount(accountID))
+        return getAccount(accountID, world)
                 .map(account -> getCurrency(currency).map(account::canHold).orElse(false))
                 .orElse(false);
     }
@@ -338,10 +335,12 @@ public final class VaultUnlockedEconomyServiceWrapper implements Economy, Wrappe
     }
 
     private Optional<Account> getAccount(final UUID uuid, @Nullable final String worldName) {
+        // resolve instead of get: getAccount only consults the cache and misses persisted offline accounts
         return Optional.ofNullable(worldName)
                 .map(plugin.getServer()::getWorld)
-                .flatMap(world -> economyController.getAccount(uuid, world))
-                .or(() -> economyController.getAccount(uuid));
+                .filter(world -> economyController.hasCapability(EconomyCapability.MULTI_WORLD))
+                .flatMap(world -> tryResolve(economyController.resolveAccount(uuid, world), Optional.empty()))
+                .or(() -> tryResolve(economyController.resolveAccount(uuid), Optional.empty()));
     }
 
     private EconomyResponse transformTransaction(final BigDecimal amount, final TransactionResult result) {
