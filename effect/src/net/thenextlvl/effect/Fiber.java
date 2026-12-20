@@ -57,6 +57,7 @@ final class Fiber<T extends @Nullable Object> {
     private volatile boolean interruptRequested;
     private volatile String interruptReason = "interrupted";
     volatile @Nullable Awaiter awaiter;
+    private final @Nullable Fiber<?> parent;
 
     private @Nullable Exit<T> exit;
     private @Nullable List<Consumer<? super Exit<T>>> observers = new ArrayList<>();
@@ -65,6 +66,14 @@ final class Fiber<T extends @Nullable Object> {
     private boolean reported;
 
     Fiber(final Effect<T> start, final EffectRuntime runtime, final Mode mode, @Nullable final Context context, @Nullable final Awaiter awaiter) {
+        this(start, runtime, mode, context, awaiter, null);
+    }
+
+    private Fiber(
+            final Effect<T> start, final EffectRuntime runtime, final Mode mode, @Nullable final Context context,
+            @Nullable final Awaiter awaiter, @Nullable final Fiber<?> parent
+    ) {
+        this.parent = parent;
         this.start = Objects.requireNonNull(start, "start");
         this.runtime = runtime;
         this.mode = mode;
@@ -83,7 +92,7 @@ final class Fiber<T extends @Nullable Object> {
      * Creates a fiber that runs part of this fiber's work and continues where this fiber currently is.
      */
     <S extends @Nullable Object> Fiber<S> child(final Effect<S> effect) {
-        return new Fiber<>(effect, runtime, Mode.CHILD, context, awaiter);
+        return new Fiber<>(effect, runtime, Mode.CHILD, context, awaiter, this);
     }
 
     /**
@@ -143,6 +152,20 @@ final class Fiber<T extends @Nullable Object> {
         synchronized (lock) {
             if (awaiter == null) awaiter = waiting;
         }
+    }
+
+    /**
+     * Hands a continuation to the thread waiting for this fiber, or else for the closest parent that is awaited, so
+     * that an await that started after a child was created still receives the child's continuations.
+     *
+     * @return {@code false} if no thread takes it, in which case the caller dispatches it normally
+     */
+    private boolean offer(final Context target, final Runnable task, final Consumer<Throwable> rejected) {
+        for (Fiber<?> fiber = this; fiber != null; fiber = fiber.parent) {
+            final var waiting = fiber.awaiter;
+            if (waiting != null && waiting.offer(target, task, rejected)) return true;
+        }
+        return false;
     }
 
     /**
@@ -290,8 +313,7 @@ final class Fiber<T extends @Nullable Object> {
         return (fiber, resume) -> {
             final Runnable task = () -> resume.accept(ARRIVED);
             final Consumer<Throwable> rejected = error -> resume.accept(Exit.failure(Cause.failure(error)));
-            final var awaiting = awaiter;
-            if (awaiting == null || !awaiting.offer(target, task, rejected)) target.dispatch(task, rejected);
+            if (!offer(target, task, rejected)) target.dispatch(task, rejected);
             return null;
         };
     }

@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -83,5 +84,22 @@ class AwaitTest extends EffectTestBase {
     @Test
     void zeroTimeoutStillReturnsFinishedWork() {
         assertEquals(1, Effect.succeed(1).await(Duration.ZERO));
+    }
+
+    @Test
+    void handleAwaitOnTheServerThreadRunsStepsOfChildrenCreatedBeforeTheAwait() throws Exception {
+        final var release = new CountDownLatch(1);
+        final var handle = Effect.async(() -> {
+            release.await();
+            return 1;
+        }).thenSync(value -> thread()).timeout(WAIT).runAsync();
+        final var result = syncExecutor.submit(() -> {
+            new Thread(() -> {
+                sleep(100);
+                release.countDown();
+            }, "releaser").start();
+            return handle.await(WAIT);
+        }).get(10, TimeUnit.SECONDS);
+        assertEquals("fake-sync", result);
     }
 }

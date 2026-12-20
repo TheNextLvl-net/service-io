@@ -18,7 +18,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -108,8 +107,11 @@ final class DiagnosticRun {
                 return Effect.succeed(null);
             }
             final var launch = new Launch(scenario, new ScenarioRun(scenario, options, deadlineAt));
-            EffectRuntime.current().async().dispatch(launch::start, launch::rejected);
-            return Effect.fromFuture(() -> launch.done).ensuring(launch::cancel);
+            return Effect.<@Nullable Void>callback(resume -> {
+                launch.whenDone(() -> resume.accept(Exit.success(null)));
+                EffectRuntime.current().async().dispatch(launch::start, launch::rejected);
+                return launch::cancel;
+            });
         });
     }
 
@@ -143,18 +145,25 @@ final class DiagnosticRun {
     }
 
     /**
-     * Starts one scenario in its own fiber and completes {@link #done} once its report was delivered.
+     * Starts one scenario in its own fiber and calls {@link #whenDone(Runnable) its callback} once its report was
+     * delivered.
      */
     private final class Launch {
         private final Scenario scenario;
         private final ScenarioRun run;
-        private final CompletableFuture<@Nullable Void> done = new CompletableFuture<>();
+        private @Nullable Runnable done;
         private @Nullable Handle<Report> handle;
         private boolean cancelled;
 
         private Launch(final Scenario scenario, final ScenarioRun run) {
             this.scenario = scenario;
             this.run = run;
+        }
+
+        private void whenDone(final Runnable callback) {
+            synchronized (this) {
+                done = callback;
+            }
         }
 
         private void start() {
@@ -206,7 +215,11 @@ final class DiagnosticRun {
             } catch (final Throwable t) {
                 Publisher.LOGGER.log(Level.ERROR, "Could not deliver the report of " + scenario, t);
             } finally {
-                done.complete(null);
+                final Runnable callback;
+                synchronized (this) {
+                    callback = done;
+                }
+                if (callback != null) callback.run();
             }
         }
     }

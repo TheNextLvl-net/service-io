@@ -29,6 +29,7 @@
 | `join()` / `get(timeout)`                     | `await(Duration)`                               |
 | `cancel(…)`                                   | `runAsync().cancel()`                           |
 | a future from another plugin                  | `Effect.fromFuture(() -> api.load(id))`         |
+| `new CompletableFuture<>()` completed later   | `Effect.callback(resume -> …)`                  |
 | an API that wants a future                    | `effect.toFuture()`                             |
 
 ## Common patterns
@@ -89,6 +90,23 @@ public double getBalance(OfflinePlayer player) {
 ```
 
 `await` never waits longer than its limit, restores the interrupt flag and cancels the effect when it gives up. Called on the server thread for an effect that needs the server thread, it runs those steps itself instead of deadlocking.
+
+**Wait for a callback.** APIs that report through a callback, or anything else that is not an effect:
+
+```java
+Effect.<Path>callback(resume -> {
+    var task = exporter.start(path -> resume.accept(Exit.success(path)),
+            error -> resume.accept(Exit.failure(Cause.failure(error))));
+    return task::cancel; // runs if the effect is interrupted while it waits
+})
+```
+
+**Keep a separate run from interrupting you.** `exit()` turns failures into values, but an interruption stays an interruption. To wait for a run you started yourself and get every outcome, including its interruption, as a value, use its handle:
+
+```java
+Handle<Report> handle = scan.runAsync();
+handle.exit().map(exit -> exit.isSuccess() ? exit.getOrThrow() : Report.unfinished())
+```
 
 **Run things in parallel.**
 

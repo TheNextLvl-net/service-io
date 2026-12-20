@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -194,6 +195,50 @@ public abstract class Effect<T extends @Nullable Object> {
                     ? Exit.success(value)
                     : Exit.failure(Cause.ofFuture(error))));
             return null;
+        });
+    }
+
+    /**
+     * Creates an effect that waits for work reporting its outcome through a callback, for APIs that use callbacks
+     * and for waiting on things that are not effects. The work is started each time the effect runs. The effect
+     * waits without blocking a thread and continues in the context it was in once the outcome arrives.
+     *
+     * <pre>{@code
+     * Effect.<Report>callback(resume -> {
+     *     var task = scanner.start(report -> resume.accept(Exit.success(report)));
+     *     return task::cancel;
+     * })
+     * }</pre>
+     * <p>
+     * If the effect is interrupted while it waits, the action {@code callback} returned is run and the effect stops
+     * waiting; an outcome delivered afterwards is ignored.
+     *
+     * @param callback starts the work and returns what to do on interruption
+     * @param <T>      the type of the value
+     * @return an effect waiting for the outcome
+     */
+    @CheckReturnValue
+    @Contract(value = "_ -> new", pure = true)
+    public static <T extends @Nullable Object> Effect<T> callback(final Callback<T> callback) {
+        Objects.requireNonNull(callback, "callback");
+        return new Op.Async<>((fiber, resume) -> {
+            final Action cancel;
+            try {
+                cancel = callback.register(exit -> resume.accept(Objects.requireNonNull(exit, "exit")));
+            } catch (final Throwable t) {
+                resume.accept(Exit.failure(Cause.of(t)));
+                return null;
+            }
+            if (cancel == null) return null;
+            return () -> {
+                try {
+                    cancel.run();
+                } catch (final RuntimeException | Error e) {
+                    throw e;
+                } catch (final Exception e) {
+                    throw new CompletionException(e);
+                }
+            };
         });
     }
 

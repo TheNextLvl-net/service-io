@@ -1,5 +1,6 @@
 package net.thenextlvl.effect;
 
+import org.jetbrains.annotations.CheckReturnValue;
 import org.jetbrains.annotations.Contract;
 import org.jspecify.annotations.Nullable;
 
@@ -73,4 +74,23 @@ public interface Handle<T extends @Nullable Object> {
      */
     @Contract(pure = true)
     Effect<T> join();
+
+    /**
+     * Returns an effect that waits for this run and produces its outcome as a value, whatever it is. Unlike
+     * {@link #join()} and {@link Effect#exit()}, an interruption of this run is a value too: it is this run that was
+     * interrupted, not the effect waiting for it. Interrupting the waiting effect does not cancel this run.
+     * <p>
+     * Use it to keep a separately started run, such as an isolated task, from failing or interrupting the effect
+     * that waits for it.
+     *
+     * @return an effect producing the outcome of this run; it is only interrupted if the waiting effect is
+     */
+    @CheckReturnValue
+    @Contract(value = "-> new", pure = true)
+    default Effect<Exit<T>> exit() {
+        return Effect.callback(resume -> {
+            onExit(exit -> resume.accept(Exit.success(exit)));
+            return null;
+        });
+    }
 }
