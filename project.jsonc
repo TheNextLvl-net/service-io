@@ -9,6 +9,7 @@
   "url": "https://thenextlvl.net/docs/serviceio",
   "workspace": [
     "api",
+    "compat/vault-unlocked-legacy",
     "plugin",
     "providers",
     "providers/citizens",

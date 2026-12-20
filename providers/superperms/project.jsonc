@@ -3,8 +3,9 @@
   "name": "superperms",
   "dev": {
     "workspace:providers": "*",
+    "workspace:vault-unlocked-legacy": "*",
     "net.milkbowl.vault:VaultUnlockedAPI": {
-      "version": "2.15",
+      "version": "^2.21",
       "exclude": ["com.github.MilkBowl:VaultAPI", "org.jetbrains:annotations"]
     }
   }

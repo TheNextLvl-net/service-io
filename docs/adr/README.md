@@ -19,3 +19,4 @@ Each record describes one decision: the context it was made in, what was decided
 | [0013](0013-unlimited-currency-precision.md)   | Unlimited currency precision                         | Accepted             |
 | [0014](0014-paper-api-pin.md)                  | Pinning the Paper API                                | Accepted (temporary) |
 | [0015](0015-reporting-problems.md)             | Reporting problems                                   | Accepted             |
+| [0016](0016-vaultunlocked-legacy-classes.md)   | Shipping the removed VaultUnlocked classes           | Accepted             |
