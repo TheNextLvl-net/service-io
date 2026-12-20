@@ -17,6 +17,5 @@ Each record describes one decision: the context it was made in, what was decided
 | [0011](0011-placeholder-precedence.md)         | Placeholder pattern precedence and late providers    | Accepted             |
 | [0012](0012-wrapper-lifecycle.md)              | Unregistering wrappers with their original service   | Accepted             |
 | [0013](0013-unlimited-currency-precision.md)   | Unlimited currency precision                         | Accepted             |
-| [0014](0014-paper-api-pin.md)                  | Pinning the Paper API                                | Accepted (temporary) |
 | [0015](0015-reporting-problems.md)             | Reporting problems                                   | Accepted             |
 | [0016](0016-vaultunlocked-legacy-classes.md)   | Shipping the removed VaultUnlocked classes           | Accepted             |
