@@ -1,12 +1,15 @@
 # 15. Reporting problems
 
 ## Status
+
 Accepted
 
 ## Context
+
 Several parts of ServiceIO failed silently: conversions reported success while data was missing, diagnostics could hang without a message, and Vault bridges could block forever or fall back without notice.
 
 ## Decision
+
 ServiceIO always reports when something goes wrong, for example timeouts, failed tests and data loss during migrations, and reports it in advance wherever that is possible.
 
 - **Conversions** check for data the target cannot hold before writing anything, and abort with a list of blockers if they find any (see [ADR 10](0010-conversion-semantics.md)). During the conversion, data that was not copied completely is a warning, and items that could not be converted are failures. Both are logged in full and summarized to the command sender.
@@ -15,6 +18,7 @@ ServiceIO always reports when something goes wrong, for example timeouts, failed
 - **Balance locks** log every transaction that is rejected because the lock could not be acquired in time (see [ADR 3](0003-account-locking.md)).
 
 ## Consequences
+
 - Problems are visible, at the cost of more console output when a provider misbehaves; a bridge that times out on every call logs on every call.
 - A `false` setter result only counts as data loss where the API defines it as failure. Where it means "unchanged" (holograms, characters), the converter reads the value back and compares it instead.
 - Vault callers still only receive fallback values; the details are in the console, not in the return value.

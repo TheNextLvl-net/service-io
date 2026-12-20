@@ -1,0 +1,26 @@
+name: Changeset
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: release
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: java-package-manager/changeset-action@v1
+        with:
+          app-client-id: ${{ vars.CHANGESET_APP_CLIENT_ID }}
+          app-private-key: ${{ secrets.CHANGESET_APP_PRIVATE_KEY }}
+        env:
+          MAVEN_PUBLISH_USERNAME: ${{ secrets.REPOSITORY_USER }}
+          MAVEN_PUBLISH_PASSWORD: ${{ secrets.REPOSITORY_TOKEN }}
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          HANGAR_KEY: ${{ secrets.HANGAR_API_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+          FASTSTATS_TOKEN: ${{ secrets.FASTSTATS_TOKEN }}

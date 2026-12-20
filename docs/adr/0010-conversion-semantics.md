@@ -1,12 +1,15 @@
 # 10. Conversion semantics
 
 ## Status
+
 Accepted
 
 ## Context
+
 `/service convert` copies data between two providers. It used to report success before destination work finished, hid failures, copied only some currencies, raced on account creation, and silently skipped or lost data.
 
 ## Decision
+
 - **Preflight:** before writing anything, converters check for data the target cannot hold and record it as blockers. If there are any, nothing is written and the sender gets the list. Checks:
   - economy and banks: world-scoped accounts or banks when the target lacks `MULTI_WORLD`; currencies that neither exist in the target nor can be created;
   - holograms: line types and paged lines the target lacks the capability for, multi-line holograms on single-line targets;
@@ -21,6 +24,7 @@ Accepted
 - Failures before a converter returns its future, including sending the start message, still release the conversion lock.
 
 ## Consequences and known problems
+
 - There is no rollback. Items converted before a failure stay in the target; a partially converted item (e.g. a hologram whose third line failed) stays partially converted.
 - Name matching means a source "Dollars" default is copied into a newly created "Dollars" currency on a target whose default is "Coins", rather than into "Coins".
 - Read-back comparisons warn whenever a provider normalizes a value (e.g. reformats text, clamps a range), even if nothing meaningful was lost.

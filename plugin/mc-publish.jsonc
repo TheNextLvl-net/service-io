@@ -1,0 +1,65 @@
+{
+  "$schema": "https://github.com/java-package-manager/mc-publish/releases/latest/download/mc-publish.schema.json",
+  "modrinth": {
+    "project": "MNPyHOe7",
+    "loaders": ["paper", "folia"],
+    "gameVersions": [
+      "1.21.3",
+      "1.21.4",
+      "1.21.5",
+      "1.21.6",
+      "1.21.7",
+      "1.21.8",
+      "1.21.9",
+      "1.21.10",
+      "1.21.11",
+      "26.1",
+      "26.1.1",
+      "26.1.2",
+      "26.2",
+      "26.3",
+      "26.4",
+      "26.4.1"
+    ],
+    "body": "../README.md",
+    "dependencies": [
+      { "project": "decentholograms", "type": "optional" },
+      { "project": "fancyholograms", "type": "optional" },
+      { "project": "fancynpcs", "type": "optional" },
+      { "project": "luckperms", "type": "optional" },
+      { "project": "placeholderapi", "type": "optional" }
+    ]
+  },
+  "hangar": {
+    "project": "ServiceIO",
+    "page": "../README.md",
+    "platforms": {
+      "paper": [
+        "1.21.3",
+        "1.21.4",
+        "1.21.5",
+        "1.21.6",
+        "1.21.7",
+        "1.21.8",
+        "1.21.9",
+        "1.21.10",
+        "1.21.11",
+        "26.1",
+        "26.1.1",
+        "26.1.2",
+        "26.2",
+        "26.3",
+        "26.4",
+        "26.4.1"
+      ]
+    },
+    "dependencies": [
+      { "name": "DecentHolograms", "externalUrl": "https://modrinth.com/project/w02MKsTg", "required": false },
+      { "name": "LuckPerms", "externalUrl": "https://modrinth.com/project/Vebnzrzj", "required": false },
+      { "name": "FancyHolograms", "required": false },
+      { "name": "FancyNpcs", "required": false },
+      { "name": "PlaceholderAPI", "required": false }
+    ]
+  },
+  "github": {}
+}

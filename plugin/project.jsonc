@@ -1,0 +1,54 @@
+{
+  "$schema": "https://github.com/java-package-manager/jpm/releases/latest/download/project.schema.json",
+  "name": "plugin",
+  "package": "bundle",
+  "javacArgs": [
+    "--add-reads", "net.thenextlvl.services=ALL-UNNAMED",
+    "--add-reads", "net.thenextlvl.vault=ALL-UNNAMED",
+    "--add-reads", "net.thenextlvl.i18n=ALL-UNNAMED",
+    "--add-reads", "net.thenextlvl.version.plugin=ALL-UNNAMED",
+    "--add-reads", "net.thenextlvl.version.modrinth.paper=ALL-UNNAMED",
+    "--add-reads", "dev.faststats.bukkit=ALL-UNNAMED"
+  ],
+  "runtime": {
+    "dev.faststats.metrics:bukkit": "^0.33.1",
+    "net.milkbowl.vault:VaultUnlockedAPI": {
+      "version": "2.15",
+      "exclude": ["com.github.MilkBowl:VaultAPI", "org.jetbrains:annotations"]
+    },
+    "net.thenextlvl.version-checker:modrinth-paper": "^1.0.2",
+    "net.thenextlvl:i18n": "^2.0.0",
+    "net.thenextlvl:vault-api": "^1.7.1",
+    "org.bstats:bstats-bukkit": "^3.2.1",
+    "workspace:citizens": "*",
+    "workspace:decent-holograms": "*",
+    "workspace:fancy-holograms-v2": "*",
+    "workspace:fancy-holograms-v3": "*",
+    "workspace:fancy-npcs": "*",
+    "workspace:group-manager": "*",
+    "workspace:luckperms": "*",
+    "workspace:api": "*",
+    "workspace:superperms": "*"
+  },
+  "dev": {
+    "me.clip:placeholderapi": "^2.12.3",
+    "workspace:providers": "*"
+  },
+  "repositories": [
+    "https://repo.thenextlvl.net/releases",
+    "https://repo.codemc.org/repository/maven-public",
+    "https://repo.extendedclip.com/content/repositories/placeholderapi/"
+  ],
+  "relocate": {
+    "org.bstats": "net.thenextlvl.service.metrics.bstats",
+    "dev.faststats": "net.thenextlvl.service.metrics.faststats"
+  },
+  "filter": ["paper-plugin.yml"],
+  "scripts": {
+    "faststats-token": {
+      "run": "mkdir -p \"$JPM_GENERATED/META-INF/faststats\" && printf %s \"${FASTSTATS_TOKEN:-$(cat faststats.token 2>/dev/null)}\" | tr -d '[:space:]' > \"$JPM_GENERATED/META-INF/faststats/ServiceIO.token\"",
+      "generates": "resources",
+      "inputs": ["faststats.token"]
+    }
+  }
+}

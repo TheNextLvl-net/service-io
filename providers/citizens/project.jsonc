@@ -1,0 +1,15 @@
+{
+  "$schema": "https://github.com/java-package-manager/jpm/releases/latest/download/project.schema.json",
+  "name": "citizens",
+  "dev": {
+    "net.citizensnpcs:citizens-main": {
+      "version": "2.0.45-SNAPSHOT",
+      "exclude": ["org.jspcify"]
+    },
+    "workspace:providers": "*"
+  },
+  "repositories": [
+    "https://maven.citizensnpcs.co/repo",
+    "https://repo.alessiodp.com/releases"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "service-io",
+  "group": "net.thenextlvl",
+  "javadoc": {
+    "tags": {
+      "apiNote": "a:API Note:",
+      "implSpec": "a:Implementation Requirements:"
+    }
+  },
+  "sources": true,
+  "scm": "https://github.com/TheNextLvl-net/characters",
+  "repositories": {
+    "thenextlvl": {
+      "url": "https://repo.thenextlvl.net/releases",
+      "snapshots": "https://repo.thenextlvl.net/snapshots"
+    }
+  }
+}

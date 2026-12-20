@@ -1,0 +1,29 @@
+{
+  "$schema": "https://github.com/java-package-manager/jpm/releases/latest/download/project.schema.json",
+  "group": "net.thenextlvl.services",
+  "name": "service-io",
+  "version": "3.0.0",
+  "java": 25,
+  "target": 21,
+  "license": "GPL-3.0-or-later",
+  "url": "https://thenextlvl.net/docs/serviceio",
+  "workspace": [
+    "api",
+    "plugin",
+    "providers",
+    "providers/citizens",
+    "providers/decent-holograms",
+    "providers/fancy-holograms-v2",
+    "providers/fancy-holograms-v3",
+    "providers/fancy-npcs",
+    "providers/group-manager",
+    "providers/luckperms",
+    "providers/superperms"
+  ],
+  "extensions": {
+    "github:java-package-manager/jpm-changeset": "^0.9.0",
+    "github:java-package-manager/jpm-format": "^0.17.4",
+    "github:java-package-manager/maven-publish": "^0.9.2",
+    "github:java-package-manager/mc-publish": "^0.7.0"
+  }
+}
