@@ -13,6 +13,7 @@ module net.thenextlvl.services.plugin {
     requires net.thenextlvl.vault;
     requires net.thenextlvl.version.modrinth.paper;
     requires net.thenextlvl.version;
+    requires org.joml;
 
     requires static org.jetbrains.annotations;
     requires static org.jspecify;
