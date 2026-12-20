@@ -70,8 +70,8 @@ public final class VaultPermissionServiceWrapper extends Permission implements W
         final var groupController = groupController();
         return Optional.ofNullable(world)
                 .map(getPlugin().getServer()::getWorld)
-                .flatMap(target -> groupController.getGroup(groupName, target)
-                        .or(() -> groupController.getGroup(groupName)))
+                .flatMap(target -> groupController.getGroup(groupName, target))
+                .or(() -> groupController.getGroup(groupName))
                 .map(group -> group.checkPermission(permission))
                 .map(TriState.TRUE::equals)
                 .orElse(false);
@@ -82,8 +82,8 @@ public final class VaultPermissionServiceWrapper extends Permission implements W
         final var groupController = groupController();
         return Optional.ofNullable(world)
                 .map(getPlugin().getServer()::getWorld)
-                .flatMap(target -> groupController.getGroup(groupName, target)
-                        .or(() -> groupController.getGroup(groupName)))
+                .flatMap(target -> groupController.getGroup(groupName, target))
+                .or(() -> groupController.getGroup(groupName))
                 .map(group -> group.addPermission(permission))
                 .orElse(false);
     }
@@ -93,8 +93,8 @@ public final class VaultPermissionServiceWrapper extends Permission implements W
         final var groupController = groupController();
         return Optional.ofNullable(world)
                 .map(getPlugin().getServer()::getWorld)
-                .flatMap(target -> groupController.getGroup(groupName, target)
-                        .or(() -> groupController.getGroup(groupName)))
+                .flatMap(target -> groupController.getGroup(groupName, target))
+                .or(() -> groupController.getGroup(groupName))
                 .map(group -> group.removePermission(permission))
                 .orElse(false);
     }

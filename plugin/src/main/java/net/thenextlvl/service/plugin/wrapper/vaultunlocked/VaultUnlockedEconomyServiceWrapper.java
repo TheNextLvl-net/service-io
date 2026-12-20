@@ -19,12 +19,16 @@ import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import static net.milkbowl.vault2.economy.EconomyResponse.ResponseType.FAILURE;
 import static net.milkbowl.vault2.economy.EconomyResponse.ResponseType.SUCCESS;
@@ -153,7 +157,11 @@ public final class VaultUnlockedEconomyServiceWrapper implements Economy, Wrappe
 
     @Override
     public Map<UUID, String> getUUIDNameMap() {
-        return Map.of();
+        return tryResolve(economyController.loadAccounts(), Set.<Account>of()).stream()
+                .map(Account::getOwner)
+                .distinct()
+                .collect(Collectors.toUnmodifiableMap(Function.identity(), uuid -> Objects.requireNonNullElse(
+                        plugin.getServer().getOfflinePlayer(uuid).getName(), uuid.toString())));
     }
 
     @Override
