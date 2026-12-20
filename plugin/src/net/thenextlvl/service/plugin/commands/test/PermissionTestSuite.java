@@ -23,7 +23,7 @@ public final class PermissionTestSuite extends TestSuite<PermissionController> {
     }
 
     private CompletableFuture<Void> testLoadPermissionHolder(final Player player) {
-        return controller.loadPermissionHolder(player).thenCompose(holder -> {
+        return controller.loadPermissionHolder(player).toFuture().thenCompose(holder -> {
             pass("loadPermissionHolder", "loaded permission holder for " + player.getName());
 
             return lifecycle(
@@ -46,7 +46,7 @@ public final class PermissionTestSuite extends TestSuite<PermissionController> {
     }
 
     private CompletableFuture<Void> testResolvePermissionHolder(final Player player) {
-        return controller.resolvePermissionHolder(player).thenAccept(holder ->
+        return controller.resolvePermissionHolder(player).toFuture().thenAccept(holder ->
                 pass("resolvePermissionHolder", "resolved permission holder for " + player.getName()));
     }
 

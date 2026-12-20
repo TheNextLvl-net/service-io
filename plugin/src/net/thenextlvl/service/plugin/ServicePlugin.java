@@ -8,6 +8,7 @@ import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import net.kyori.adventure.key.Key;
 import net.milkbowl.vault.Vault;
 import net.milkbowl.vault.permission.Permission;
+import net.thenextlvl.effect.paper.PaperEffects;
 import net.thenextlvl.i18n.ComponentBundle;
 import net.thenextlvl.service.character.CharacterController;
 import net.thenextlvl.service.chat.ChatController;
@@ -66,6 +67,7 @@ public final class ServicePlugin extends Vault {
 
     @Override
     public void onEnable() {
+        PaperEffects.install(this);
         context.ready();
         registerListeners();
         addCustomCharts();
@@ -73,8 +75,12 @@ public final class ServicePlugin extends Vault {
 
     @Override
     public void onDisable() {
-        metrics.shutdown();
-        context.shutdown();
+        try {
+            metrics.shutdown();
+            context.shutdown();
+        } finally {
+            PaperEffects.uninstall();
+        }
     }
 
     private void registerServices() {

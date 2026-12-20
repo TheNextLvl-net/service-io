@@ -4,11 +4,11 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.milkbowl.vault2.economy.AccountPermission;
 import net.milkbowl.vault2.economy.Economy;
 import net.milkbowl.vault2.economy.EconomyResponse;
+import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.economy.Account;
 import net.thenextlvl.service.economy.EconomyCapability;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.TransactionResult;
-import net.thenextlvl.service.economy.bank.BankController;
 import net.thenextlvl.service.economy.currency.Currency;
 import net.thenextlvl.service.plugin.wrapper.Blocking;
 import net.thenextlvl.service.plugin.wrapper.Wrapper;
@@ -24,10 +24,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -35,12 +31,10 @@ import static net.milkbowl.vault2.economy.EconomyResponse.ResponseType.FAILURE;
 import static net.milkbowl.vault2.economy.EconomyResponse.ResponseType.SUCCESS;
 
 public final class VaultUnlockedEconomyServiceWrapper implements Economy, Wrapper {
-    private final @Nullable BankController bankController;
     private final EconomyController economyController;
     private final Plugin plugin;
 
     public VaultUnlockedEconomyServiceWrapper(final EconomyController economyController, final Plugin plugin) {
-        this.bankController = plugin.getServer().getServicesManager().load(BankController.class);
         this.economyController = economyController;
         this.plugin = plugin;
     }
@@ -340,10 +334,6 @@ public final class VaultUnlockedEconomyServiceWrapper implements Economy, Wrappe
         return false;
     }
 
-    private Optional<BankController> getBankController() {
-        return Optional.ofNullable(bankController);
-    }
-
     private Optional<Account> getAccount(final UUID uuid, @Nullable final String worldName) {
         return Optional.ofNullable(worldName)
                 .map(plugin.getServer()::getWorld)
@@ -365,17 +355,8 @@ public final class VaultUnlockedEconomyServiceWrapper implements Economy, Wrappe
         return new EconomyResponse(amount, new BigDecimal(result.balance().toString()), responseType, errorMessage);
     }
 
-    @FunctionalInterface
-    public interface ThrowingFunction<T> {
-        T apply(BankController controller) throws Exception;
-    }
-
-    private <T> T resolve(final CompletableFuture<T> future) throws ExecutionException, InterruptedException, TimeoutException {
-        return future.get(Blocking.TIMEOUT_SECONDS, TimeUnit.SECONDS);
-    }
-
     @Contract("_, !null -> !null")
-    private <T> @Nullable T tryResolve(final CompletableFuture<T> future, @Nullable final T defaultValue) {
-        return Blocking.await(future, defaultValue, economyController.getName());
+    private <T> @Nullable T tryResolve(final Effect<T> effect, @Nullable final T defaultValue) {
+        return Blocking.await(effect, defaultValue, economyController.getName());
     }
 }

@@ -1,6 +1,7 @@
 package net.thenextlvl.service.plugin.wrapper.service;
 
 import net.milkbowl.vault2.economy.Economy;
+import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.economy.Account;
 import net.thenextlvl.service.economy.EconomyCapability;
 import net.thenextlvl.service.economy.EconomyController;
@@ -19,7 +20,6 @@ import java.util.Collection;
 import java.util.EnumSet;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
 public final class VaultUnlockedEconomyServiceWrapper implements EconomyController, Wrapper {
@@ -69,56 +69,50 @@ public final class VaultUnlockedEconomyServiceWrapper implements EconomyControll
     }
 
     @Override
-    public CompletableFuture<@Unmodifiable Set<Account>> loadAccounts() {
-        return CompletableFuture.completedFuture(getAccounts());
+    public Effect<@Unmodifiable Set<Account>> loadAccounts() {
+        return Effect.of(this::getAccounts);
     }
 
     @Override
-    public CompletableFuture<@Unmodifiable Set<Account>> loadAccounts(final World world) {
-        return CompletableFuture.completedFuture(getAccounts(world));
+    public Effect<@Unmodifiable Set<Account>> loadAccounts(final World world) {
+        return Effect.of(() -> getAccounts(world));
     }
 
     @Override
-    public CompletableFuture<Optional<Account>> loadAccount(final OfflinePlayer player) {
-        return CompletableFuture.completedFuture(getAccount(player));
+    public Effect<Optional<Account>> loadAccount(final OfflinePlayer player) {
+        return Effect.of(() -> getAccount(player));
     }
 
     @Override
-    public CompletableFuture<Optional<Account>> loadAccount(final OfflinePlayer player, final World world) {
-        return CompletableFuture.completedFuture(getAccount(player, world));
+    public Effect<Optional<Account>> loadAccount(final OfflinePlayer player, final World world) {
+        return Effect.of(() -> getAccount(player, world));
     }
 
     @Override
-    public CompletableFuture<Account> createAccount(final OfflinePlayer player) {
+    public Effect<Account> createAccount(final OfflinePlayer player) {
         final var name = player.getName() != null ? player.getName() : player.getUniqueId().toString();
-        return CompletableFuture.completedFuture(economy.createAccount(player.getUniqueId(), name, true))
-                .thenApply(created -> {
-                    if (!created)
-                        throw new IllegalStateException("Failed to create account for " + player.getUniqueId() + "" + ", it may already exist");
-                    return getAccount(player).orElseThrow();
-                });
+        return Effect.of(() -> economy.createAccount(player.getUniqueId(), name, true)).flatMap(created -> created
+                ? Effect.of(() -> getAccount(player).orElseThrow())
+                : Effect.<Account>fail(new IllegalStateException("Failed to create account for " + player.getUniqueId() + "" + ", it may already exist")));
     }
 
     @Override
-    public CompletableFuture<Account> createAccount(final OfflinePlayer player, @Nullable final World world) {
+    public Effect<Account> createAccount(final OfflinePlayer player, @Nullable final World world) {
         if (world == null) return createAccount(player);
         final var name = player.getName() != null ? player.getName() : player.getUniqueId().toString();
-        return CompletableFuture.completedFuture(economy.createAccount(player.getUniqueId(), name, world.getName(), true))
-                .thenApply(created -> {
-                    if (!created)
-                        throw new IllegalStateException("Failed to create account for " + player.getUniqueId() + " in world " + world.getName() + ", it may already exist");
-                    return getAccount(player, world).orElseThrow();
-                });
+        return Effect.of(() -> economy.createAccount(player.getUniqueId(), name, world.getName(), true)).flatMap(created -> created
+                ? Effect.of(() -> getAccount(player, world).orElseThrow())
+                : Effect.<Account>fail(new IllegalStateException("Failed to create account for " + player.getUniqueId() + " in world " + world.getName() + ", it may already exist")));
     }
 
     @Override
-    public CompletableFuture<Boolean> deleteAccount(final OfflinePlayer player) {
-        return CompletableFuture.completedFuture(economy.deleteAccount(provider.getName(), player.getUniqueId()));
+    public Effect<Boolean> deleteAccount(final OfflinePlayer player) {
+        return Effect.of(() -> economy.deleteAccount(provider.getName(), player.getUniqueId()));
     }
 
     @Override
-    public CompletableFuture<Boolean> deleteAccount(final OfflinePlayer player, final World world) {
-        return CompletableFuture.completedFuture(false);
+    public Effect<Boolean> deleteAccount(final OfflinePlayer player, final World world) {
+        return Effect.succeed(false);
     }
 
     @Override

@@ -142,7 +142,7 @@ public final class HologramTestSuite extends TestSuite<HologramController> {
 
     private CompletableFuture<Void> assertTeleport(final Hologram hologram) {
         final var target = source.getLocation().add(0, 2, 0);
-        return hologram.teleportAsync(target).thenAccept(success -> {
+        return hologram.teleportAsync(target).toFuture().thenAccept(success -> {
             final var location = hologram.getLocation();
             final var matches = location.getWorld() != null
                     && location.getWorld().equals(target.getWorld())

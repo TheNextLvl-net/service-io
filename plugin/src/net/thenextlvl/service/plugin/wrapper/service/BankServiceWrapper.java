@@ -2,6 +2,7 @@ package net.thenextlvl.service.plugin.wrapper.service;
 
 import net.milkbowl.vault.economy.Economy;
 import net.milkbowl.vault.economy.EconomyResponse;
+import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.capability.CapabilityException;
 import net.thenextlvl.service.economy.EconomyCapability;
 import net.thenextlvl.service.economy.bank.Bank;
@@ -19,7 +20,6 @@ import java.util.Collection;
 import java.util.EnumSet;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
 public final class BankServiceWrapper implements BankController, Wrapper {
@@ -35,31 +35,33 @@ public final class BankServiceWrapper implements BankController, Wrapper {
     }
 
     @Override
-    public CompletableFuture<Bank> createBank(final OfflinePlayer player, final String name) {
-        final var response = economy.createBank(name, player);
-        if (!response.transactionSuccess()) return CompletableFuture.failedFuture(new IllegalStateException(
-                "Failed to create bank '" + name + "': " + response.errorMessage));
-        return CompletableFuture.completedFuture(new WrappedBank(name, economy, provider));
+    public Effect<Bank> createBank(final OfflinePlayer player, final String name) {
+        return Effect.defer(() -> {
+            final var response = economy.createBank(name, player);
+            if (!response.transactionSuccess()) return Effect.<Bank>fail(new IllegalStateException(
+                    "Failed to create bank '" + name + "': " + response.errorMessage));
+            return Effect.<Bank>succeed(new WrappedBank(name, economy, provider));
+        });
     }
 
     @Override
-    public CompletableFuture<Bank> createBank(final OfflinePlayer player, final String name, final World world) {
+    public Effect<Bank> createBank(final OfflinePlayer player, final String name, final World world) {
         throw new CapabilityException(provider, EconomyCapability.MULTI_WORLD);
     }
 
     @Override
-    public CompletableFuture<Boolean> deleteBank(final String name) {
-        return CompletableFuture.completedFuture(economy.deleteBank(name))
-                .thenApply(EconomyResponse::transactionSuccess);
+    public Effect<Boolean> deleteBank(final String name) {
+        return Effect.of(() -> economy.deleteBank(name))
+                .map(EconomyResponse::transactionSuccess);
     }
 
     @Override
-    public CompletableFuture<Boolean> deleteBank(final OfflinePlayer player) {
-        return CompletableFuture.completedFuture(false);
+    public Effect<Boolean> deleteBank(final OfflinePlayer player) {
+        return Effect.succeed(false);
     }
 
     @Override
-    public CompletableFuture<Boolean> deleteBank(final OfflinePlayer player, final World world) {
+    public Effect<Boolean> deleteBank(final OfflinePlayer player, final World world) {
         throw new CapabilityException(provider, EconomyCapability.MULTI_WORLD);
     }
 
@@ -97,27 +99,27 @@ public final class BankServiceWrapper implements BankController, Wrapper {
     }
 
     @Override
-    public CompletableFuture<@Unmodifiable Set<Bank>> loadBanks() {
-        return CompletableFuture.completedFuture(getBanks());
+    public Effect<@Unmodifiable Set<Bank>> loadBanks() {
+        return Effect.of(this::getBanks);
     }
 
     @Override
-    public CompletableFuture<@Unmodifiable Set<Bank>> loadBanks(final World world) {
+    public Effect<@Unmodifiable Set<Bank>> loadBanks(final World world) {
         throw new CapabilityException(provider, EconomyCapability.MULTI_WORLD);
     }
 
     @Override
-    public CompletableFuture<Optional<Bank>> loadBank(final String name) {
-        return CompletableFuture.completedFuture(getBank(name));
+    public Effect<Optional<Bank>> loadBank(final String name) {
+        return Effect.of(() -> getBank(name));
     }
 
     @Override
-    public CompletableFuture<Optional<Bank>> loadBank(final OfflinePlayer player) {
-        return CompletableFuture.completedFuture(getBank(player));
+    public Effect<Optional<Bank>> loadBank(final OfflinePlayer player) {
+        return Effect.of(() -> getBank(player));
     }
 
     @Override
-    public CompletableFuture<Optional<Bank>> loadBank(final OfflinePlayer player, final World world) {
+    public Effect<Optional<Bank>> loadBank(final OfflinePlayer player, final World world) {
         throw new CapabilityException(provider, EconomyCapability.MULTI_WORLD);
     }
 

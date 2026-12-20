@@ -3,6 +3,7 @@ package net.thenextlvl.service.plugin.wrapper.vault;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.milkbowl.vault.economy.Economy;
 import net.milkbowl.vault.economy.EconomyResponse;
+import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.economy.Account;
 import net.thenextlvl.service.economy.EconomyCapability;
 import net.thenextlvl.service.economy.EconomyController;
@@ -20,10 +21,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
+import java.util.function.Function;
 
 import static net.milkbowl.vault.economy.EconomyResponse.ResponseType.FAILURE;
 import static net.milkbowl.vault.economy.EconomyResponse.ResponseType.NOT_IMPLEMENTED;
@@ -53,10 +51,6 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
     public String getName() {
         if (economyController instanceof Wrapper) return economyController.getName();
         return economyController.getName() + " Wrapper";
-    }
-
-    private Optional<BankController> getBankController() {
-        return Optional.ofNullable(bankController);
     }
 
     @Override
@@ -325,12 +319,12 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
                 .or(() -> tryResolve(economyController.resolveAccount(offline), Optional.empty())));
     }
 
-    private EconomyResponse getBankController(final ThrowingFunction<EconomyResponse> function) {
+    private EconomyResponse getBankController(final Function<BankController, EconomyResponse> function) {
         if (bankController == null) {
             return new EconomyResponse(0, 0, NOT_IMPLEMENTED, "Bank support not available");
         } else try {
             return function.apply(bankController);
-        } catch (final Exception e) {
+        } catch (final RuntimeException e) {
             plugin.getComponentLogger().error("Bank request to {} failed, the Vault caller receives a failure response", economyController.getName(), e);
             return new EconomyResponse(0, 0, FAILURE, e.getMessage());
         }
@@ -349,17 +343,12 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
         return new EconomyResponse(amount, result.balance().doubleValue(), responseType, errorMessage);
     }
 
-    @FunctionalInterface
-    public interface ThrowingFunction<T> {
-        T apply(BankController controller) throws Exception;
-    }
-
-    private <T> T resolve(final CompletableFuture<T> future) throws ExecutionException, InterruptedException, TimeoutException {
-        return future.get(Blocking.TIMEOUT_SECONDS, TimeUnit.SECONDS);
+    private <T> T resolve(final Effect<T> effect) {
+        return effect.await(Blocking.TIMEOUT);
     }
 
     @Contract("_, !null -> !null")
-    private <T> @Nullable T tryResolve(final CompletableFuture<T> future, @Nullable final T defaultValue) {
-        return Blocking.await(future, defaultValue, economyController.getName());
+    private <T> @Nullable T tryResolve(final Effect<T> effect, @Nullable final T defaultValue) {
+        return Blocking.await(effect, defaultValue, economyController.getName());
     }
 }

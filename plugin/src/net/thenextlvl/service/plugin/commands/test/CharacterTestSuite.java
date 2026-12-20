@@ -331,7 +331,7 @@ public final class CharacterTestSuite extends TestSuite<CharacterController> {
 
     private CompletableFuture<Void> assertTeleportAsync(final Character character, final Player player) {
         final var target = player.getLocation().add(0, 2, 0);
-        return character.teleportAsync(target).thenAccept(success -> {
+        return character.teleportAsync(target).toFuture().thenAccept(success -> {
             if (success)
                 pass("teleportAsync", String.format("moved to %.1f, %.1f, %.1f", target.getX(), target.getY(), target.getZ()));
             else fail("teleportAsync", "teleport returned false");

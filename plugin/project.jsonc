@@ -4,6 +4,7 @@
   "package": "bundle",
   "javacArgs": [
     "--add-reads", "net.thenextlvl.services=ALL-UNNAMED",
+    "--add-reads", "net.thenextlvl.effect.paper=ALL-UNNAMED",
     "--add-reads", "net.thenextlvl.vault=ALL-UNNAMED",
     "--add-reads", "net.thenextlvl.i18n=ALL-UNNAMED",
     "--add-reads", "net.thenextlvl.version.plugin=ALL-UNNAMED",
@@ -22,6 +23,7 @@
     "org.bstats:bstats-bukkit": "^3.2.1",
     "workspace:citizens": "*",
     "workspace:decent-holograms": "*",
+    "workspace:effect-paper": "*",
     "workspace:fancy-holograms-v2": "*",
     "workspace:fancy-holograms-v3": "*",
     "workspace:fancy-npcs": "*",
@@ -34,6 +36,10 @@
   "dev": {
     "me.clip:placeholderapi": "^2.12.3",
     "workspace:providers": "*"
+  },
+  "test": {
+    "io.papermc.paper:paper-api": "26.4+",
+    "org.junit.jupiter:junit-jupiter": "^6.0.0"
   },
   "repositories": [
     "https://repo.thenextlvl.net/releases",

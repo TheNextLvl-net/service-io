@@ -113,7 +113,7 @@ public final class EconomyTestSuite extends TestSuite<EconomyController> {
     }
 
     private CompletableFuture<Void> testLoadAccounts() {
-        return controller.loadAccounts().thenAccept(accounts ->
+        return controller.loadAccounts().toFuture().thenAccept(accounts ->
                 pass("loadAccounts", accounts.size() + " account(s) loaded"));
     }
 
@@ -121,8 +121,8 @@ public final class EconomyTestSuite extends TestSuite<EconomyController> {
         final var currency = controller.getCurrencyController().getDefaultCurrency();
         final var player = plugin.getServer().getOfflinePlayer(UUID.randomUUID());
 
-        return controller.resolveAccount(player).thenCompose(existing -> {
-            if (existing.isEmpty()) return controller.createAccount(player);
+        return controller.resolveAccount(player).toFuture().thenCompose(existing -> {
+            if (existing.isEmpty()) return controller.createAccount(player).toFuture();
             return CompletableFuture.failedFuture(new IllegalStateException(
                     "disposable account " + player.getUniqueId() + " unexpectedly exists"));
         }).thenCompose(account -> {
@@ -142,7 +142,7 @@ public final class EconomyTestSuite extends TestSuite<EconomyController> {
             ).thenCompose(ignored -> lifecycleAsync(
                     () -> assertLoadAccount(player),
                     () -> assertResolveAccount(player),
-                    () -> controller.deleteAccount(account).thenAccept(deleted -> {
+                    () -> controller.deleteAccount(account).toFuture().thenAccept(deleted -> {
                         if (deleted) pass("deleteAccount", "deleted disposable account " + player.getUniqueId());
                         else {
                             final var leftover = "disposable account " + player.getUniqueId() + " with a balance of "
@@ -256,13 +256,13 @@ public final class EconomyTestSuite extends TestSuite<EconomyController> {
     }
 
     private CompletableFuture<Void> assertLoadAccount(final OfflinePlayer player) {
-        return controller.loadAccount(player).thenAccept(account -> {
+        return controller.loadAccount(player).toFuture().thenAccept(account -> {
             assertTrue(account.isPresent(), "loadAccount");
         });
     }
 
     private CompletableFuture<Void> assertResolveAccount(final OfflinePlayer player) {
-        return controller.resolveAccount(player).thenAccept(account -> {
+        return controller.resolveAccount(player).toFuture().thenAccept(account -> {
             assertTrue(account.isPresent(), "resolveAccount");
         });
     }

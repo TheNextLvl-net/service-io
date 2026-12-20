@@ -1,22 +1,24 @@
 package net.thenextlvl.service.plugin.wrapper;
 
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
+import net.thenextlvl.effect.Effect;
+import net.thenextlvl.effect.EffectException;
 import org.jetbrains.annotations.Contract;
 import org.jspecify.annotations.Nullable;
 
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
+import java.time.Duration;
 
 /**
- * Bounded waiting for asynchronous ServiceIO results inside the synchronous Vault APIs.
+ * Bounded waiting for ServiceIO effects inside the synchronous Vault APIs.
  * <p>
- * Every timeout, failure and interruption is logged, and the default value is returned instead.
- * See {@code docs/adr/0007-synchronous-bridge-resolution.md}.
+ * Every timeout, failure and interruption is logged with the service involved, and the fallback value is returned
+ * instead. See {@code docs/adr/0007-synchronous-bridge-resolution.md}.
  */
 public final class Blocking {
-    public static final long TIMEOUT_SECONDS = 5;
+    /**
+     * How long a Vault bridge waits for a ServiceIO effect.
+     */
+    public static final Duration TIMEOUT = Duration.ofSeconds(5);
 
     private static final ComponentLogger LOGGER = ComponentLogger.logger("ServiceIO");
 
@@ -24,28 +26,63 @@ public final class Blocking {
     }
 
     /**
-     * Waits for a future, at most {@value #TIMEOUT_SECONDS} seconds.
+     * Runs an effect and waits for it, at most {@link #TIMEOUT}.
      *
-     * @param future       the future to wait for
-     * @param defaultValue the value to return if the future does not complete successfully in time
-     * @param provider     the name of the service the result comes from, used for logging
-     * @param <T>          the result type
-     * @return the result, or the default value
+     * @param effect   the effect to run
+     * @param fallback the value to return if the effect does not succeed in time
+     * @param service  the name of the service the result comes from, used for logging
+     * @param <T>      the result type
+     * @return the result, or the fallback value
      */
     @Contract("_, !null, _ -> !null")
-    public static <T> @Nullable T await(final CompletableFuture<T> future, @Nullable final T defaultValue, final String provider) {
+    public static <T> @Nullable T await(final Effect<T> effect, @Nullable final T fallback, final String service) {
+        return await(effect, fallback, service, TIMEOUT, LOGGER::error);
+    }
+
+    /**
+     * Runs an effect and waits for it, at most {@code timeout}, reporting problems to {@code log}.
+     *
+     * @param effect   the effect to run
+     * @param fallback the value to return if the effect does not succeed in time
+     * @param service  the name of the service the result comes from, used for logging
+     * @param timeout  how long to wait at most
+     * @param log      receives a message and the problem for every timeout, failure and interruption
+     * @param <T>      the result type
+     * @return the result, or the fallback value
+     */
+    @Contract("_, !null, _, _, _ -> !null")
+    static <T> @Nullable T await(
+            final Effect<T> effect, @Nullable final T fallback, final String service,
+            final Duration timeout, final Log log
+    ) {
         try {
-            return future.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
-        } catch (final TimeoutException e) {
-            LOGGER.error("Timed out after {} seconds waiting for {}, the Vault caller receives a fallback value",
-                    TIMEOUT_SECONDS, provider, e);
-        } catch (final ExecutionException e) {
-            LOGGER.error("{} failed to answer a Vault request, the Vault caller receives a fallback value",
-                    provider, e.getCause());
-        } catch (final InterruptedException e) {
-            Thread.currentThread().interrupt();
-            LOGGER.error("Interrupted while waiting for {}, the Vault caller receives a fallback value", provider, e);
+            return effect.await(timeout);
+        } catch (final EffectException e) {
+            final var reason = e.reason();
+            final var message = switch (reason.kind()) {
+                case TIMEOUT -> "Timed out after " + timeout.toSeconds() + " seconds waiting for " + service
+                        + ", the Vault caller receives a fallback value";
+                case INTERRUPTION -> "Interrupted while waiting for " + service
+                        + ", the Vault caller receives a fallback value";
+                case FAILURE, DEFECT ->
+                        service + " failed to answer a Vault request, the Vault caller receives a fallback value";
+            };
+            log.log(message, reason.error());
+            return fallback;
         }
-        return defaultValue;
+    }
+
+    /**
+     * Receives the problems of {@link #await(Effect, Object, String, Duration, Log)}.
+     */
+    @FunctionalInterface
+    interface Log {
+        /**
+         * Logs a problem.
+         *
+         * @param message what happened
+         * @param error   the problem
+         */
+        void log(String message, Throwable error);
     }
 }

@@ -22,7 +22,7 @@ public final class ChatTestSuite extends TestSuite<ChatController> {
     }
 
     private CompletableFuture<Void> testLoadProfile(final Player player) {
-        return controller.loadProfile(player).thenCompose(profile -> {
+        return controller.loadProfile(player).toFuture().thenCompose(profile -> {
             pass("loadProfile", "loaded profile for " + player.getName());
 
             return lifecycle(
@@ -48,7 +48,7 @@ public final class ChatTestSuite extends TestSuite<ChatController> {
     }
 
     private CompletableFuture<Void> testResolveProfile(final Player player) {
-        return controller.resolveProfile(player).thenAccept(profile ->
+        return controller.resolveProfile(player).toFuture().thenAccept(profile ->
                 pass("resolveProfile", "resolved profile for " + player.getName()));
     }
 

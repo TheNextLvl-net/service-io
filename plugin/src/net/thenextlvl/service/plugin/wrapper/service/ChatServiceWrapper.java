@@ -1,6 +1,7 @@
 package net.thenextlvl.service.plugin.wrapper.service;
 
 import net.milkbowl.vault.chat.Chat;
+import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.chat.ChatController;
 import net.thenextlvl.service.chat.ChatProfile;
 import net.thenextlvl.service.plugin.wrapper.Wrapper;
@@ -11,7 +12,6 @@ import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
 
 public final class ChatServiceWrapper implements ChatController, Wrapper {
     private final Plugin provider;
@@ -23,13 +23,13 @@ public final class ChatServiceWrapper implements ChatController, Wrapper {
     }
 
     @Override
-    public CompletableFuture<ChatProfile> loadProfile(final OfflinePlayer player) {
+    public Effect<ChatProfile> loadProfile(final OfflinePlayer player) {
         return loadProfile(player, null);
     }
 
     @Override
-    public CompletableFuture<ChatProfile> loadProfile(final OfflinePlayer player, @Nullable final World world) {
-        return CompletableFuture.completedFuture(new WrappedChatProfile(world, chat, player));
+    public Effect<ChatProfile> loadProfile(final OfflinePlayer player, @Nullable final World world) {
+        return Effect.of(() -> new WrappedChatProfile(world, chat, player));
     }
 
     @Override

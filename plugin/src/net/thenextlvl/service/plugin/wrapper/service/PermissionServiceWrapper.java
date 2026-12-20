@@ -1,6 +1,7 @@
 package net.thenextlvl.service.plugin.wrapper.service;
 
 import net.milkbowl.vault.permission.Permission;
+import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.permission.PermissionController;
 import net.thenextlvl.service.permission.PermissionHolder;
 import net.thenextlvl.service.plugin.wrapper.Wrapper;
@@ -11,7 +12,6 @@ import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
 
 public final class PermissionServiceWrapper implements PermissionController, Wrapper {
     private final Permission permission;
@@ -23,13 +23,13 @@ public final class PermissionServiceWrapper implements PermissionController, Wra
     }
 
     @Override
-    public CompletableFuture<PermissionHolder> loadPermissionHolder(final OfflinePlayer player) {
+    public Effect<PermissionHolder> loadPermissionHolder(final OfflinePlayer player) {
         return loadPermissionHolder(player, null);
     }
 
     @Override
-    public CompletableFuture<PermissionHolder> loadPermissionHolder(final OfflinePlayer player, @Nullable final World world) {
-        return CompletableFuture.completedFuture(new WrappedPermissionHolder(world, player, permission));
+    public Effect<PermissionHolder> loadPermissionHolder(final OfflinePlayer player, @Nullable final World world) {
+        return Effect.of(() -> new WrappedPermissionHolder(world, player, permission));
     }
 
     @Override

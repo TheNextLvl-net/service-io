@@ -31,14 +31,14 @@ public final class GroupTestSuite extends TestSuite<GroupController> {
     }
 
     private CompletableFuture<Void> testLoadGroups() {
-        return controller.loadGroups().thenAccept(groups ->
+        return controller.loadGroups().toFuture().thenAccept(groups ->
                 pass("loadGroups", groups.size() + " group(s) loaded"));
     }
 
     private CompletableFuture<Void> testGroupLifecycle() {
         final var name = "service-io-test";
 
-        return controller.createGroup(name).thenCompose(group -> {
+        return controller.createGroup(name).toFuture().thenCompose(group -> {
             pass("createGroup", "created group '" + group.getName() + "'");
 
             return lifecycle(
@@ -64,7 +64,7 @@ public final class GroupTestSuite extends TestSuite<GroupController> {
             ).thenCompose(ignored -> lifecycleAsync(
                     () -> assertLoadGroup(name),
                     () -> assertResolveGroup(name),
-                    () -> controller.deleteGroup(name).thenAccept(deleted -> {
+                    () -> controller.deleteGroup(name).toFuture().thenAccept(deleted -> {
                         if (deleted) pass("deleteGroup", "deleted group '" + name + "'");
                         else fail("deleteGroup", "failed to delete group");
 
@@ -75,7 +75,7 @@ public final class GroupTestSuite extends TestSuite<GroupController> {
     }
 
     private CompletableFuture<Void> testGroupHolder(final Player player) {
-        return controller.loadGroupHolder(player).thenCompose(holder -> {
+        return controller.loadGroupHolder(player).toFuture().thenCompose(holder -> {
             pass("loadGroupHolder", "loaded group holder for " + player.getName());
 
             final var groups = holder.getGroups();
@@ -261,12 +261,12 @@ public final class GroupTestSuite extends TestSuite<GroupController> {
     }
 
     private CompletableFuture<Void> assertLoadGroup(final String name) {
-        return controller.loadGroup(name).thenAccept(group ->
+        return controller.loadGroup(name).toFuture().thenAccept(group ->
                 pass("loadGroup", "loaded group '" + group.getName() + "'"));
     }
 
     private CompletableFuture<Void> assertResolveGroup(final String name) {
-        return controller.resolveGroup(name).thenAccept(group ->
+        return controller.resolveGroup(name).toFuture().thenAccept(group ->
                 pass("resolveGroup", "resolved group '" + group.getName() + "'"));
     }
 
@@ -276,7 +276,7 @@ public final class GroupTestSuite extends TestSuite<GroupController> {
     }
 
     private CompletableFuture<Void> assertResolveGroupHolder(final Player player) {
-        return controller.resolveGroupHolder(player).thenAccept(holder ->
+        return controller.resolveGroupHolder(player).toFuture().thenAccept(holder ->
                 pass("resolveGroupHolder", "resolved group holder for " + player.getName()));
     }
 
