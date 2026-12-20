@@ -41,36 +41,43 @@ public final class WrappedAccount implements Account {
 
     @Override
     public TransactionResult deposit(final Number amount, final Currency currency) {
-        if (!canHold(currency)) return TransactionResult.unsupported(currency);
-        final var response = economy.depositPlayer(holder, world != null ? world.getName() : null, amount.doubleValue());
-        return new TransactionResult(currency, amount, response.balance, switch (response.type) {
-            case SUCCESS -> TransactionResult.Status.SUCCESS;
-            case FAILURE, NOT_IMPLEMENTED -> TransactionResult.Status.FAILURE;
+        return AccountLocks.withLock(economy, holder.getUniqueId(), currency, amount, () -> {
+            if (!canHold(currency)) return TransactionResult.unsupported(currency);
+            final var response = economy.depositPlayer(holder, world != null ? world.getName() : null, amount.doubleValue());
+            return new TransactionResult(currency, amount, response.balance, switch (response.type) {
+                case SUCCESS -> TransactionResult.Status.SUCCESS;
+                case FAILURE, NOT_IMPLEMENTED -> TransactionResult.Status.FAILURE;
+            });
         });
     }
 
     @Override
     public TransactionResult withdraw(final Number amount, final Currency currency) {
-        if (!canHold(currency)) return TransactionResult.unsupported(currency);
-        final var response = economy.withdrawPlayer(holder, world != null ? world.getName() : null, amount.doubleValue());
-        return new TransactionResult(currency, amount, response.balance, switch (response.type) {
-            case SUCCESS -> TransactionResult.Status.SUCCESS;
-            case FAILURE -> response.amount > response.balance
-                    ? TransactionResult.Status.INSUFFICIENT_FUNDS
-                    : TransactionResult.Status.FAILURE;
-            case NOT_IMPLEMENTED -> TransactionResult.Status.FAILURE;
+        return AccountLocks.withLock(economy, holder.getUniqueId(), currency, amount, () -> {
+            if (!canHold(currency)) return TransactionResult.unsupported(currency);
+            final var response = economy.withdrawPlayer(holder, world != null ? world.getName() : null, amount.doubleValue());
+            return new TransactionResult(currency, amount, response.balance, switch (response.type) {
+                case SUCCESS -> TransactionResult.Status.SUCCESS;
+                case FAILURE -> response.amount > response.balance
+                        ? TransactionResult.Status.INSUFFICIENT_FUNDS
+                        : TransactionResult.Status.FAILURE;
+                case NOT_IMPLEMENTED -> TransactionResult.Status.FAILURE;
+            });
         });
     }
 
     @Override
     public TransactionResult setBalance(final Number balance, final Currency currency) {
-        if (!canHold(currency)) return TransactionResult.unsupported(currency);
-        final var current = getBalance(currency);
-        final var difference = balance.doubleValue() - current.doubleValue();
-        if (difference > 0) return deposit(difference, currency);
-        else if (difference < 0) return withdraw(-difference, currency);
-        return new TransactionResult(currency, balance, current, TransactionResult.Status.SUCCESS);
+        return AccountLocks.withLock(economy, holder.getUniqueId(), currency, balance, () -> {
+            if (!canHold(currency)) return TransactionResult.unsupported(currency);
+            final var current = getBalance(currency);
+            final var difference = balance.doubleValue() - current.doubleValue();
+            if (difference > 0) return deposit(difference, currency);
+            else if (difference < 0) return withdraw(-difference, currency);
+            return new TransactionResult(currency, balance, current, TransactionResult.Status.SUCCESS);
+        });
     }
+
 
     @Override
     public boolean canHold(final Currency currency) {

@@ -23,7 +23,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
 public final class BankServiceWrapper implements BankController, Wrapper {
-    private final EnumSet<EconomyCapability> capabilities = EnumSet.of(EconomyCapability.MULTI_WORLD);
+    private final EnumSet<EconomyCapability> capabilities = EnumSet.noneOf(EconomyCapability.class);
     private final EconomyServiceWrapper wrapper;
     private final Economy economy;
     private final Plugin provider;
@@ -36,8 +36,10 @@ public final class BankServiceWrapper implements BankController, Wrapper {
 
     @Override
     public CompletableFuture<Bank> createBank(final OfflinePlayer player, final String name) {
-        return CompletableFuture.completedFuture(economy.createBank(name, player))
-                .thenApply(bank -> getBank(name).orElseThrow());
+        final var response = economy.createBank(name, player);
+        if (!response.transactionSuccess()) return CompletableFuture.failedFuture(new IllegalStateException(
+                "Failed to create bank '" + name + "': " + response.errorMessage));
+        return CompletableFuture.completedFuture(new WrappedBank(name, economy, provider));
     }
 
     @Override
@@ -80,6 +82,7 @@ public final class BankServiceWrapper implements BankController, Wrapper {
 
     @Override
     public Optional<Bank> getBank(final String name) {
+        if (!economy.bankBalance(name).transactionSuccess()) return Optional.empty();
         return Optional.of(new WrappedBank(name, economy, provider));
     }
 

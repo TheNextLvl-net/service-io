@@ -7,6 +7,7 @@ import net.thenextlvl.service.chat.ChatProfile;
 import net.thenextlvl.service.group.Group;
 import net.thenextlvl.service.group.GroupController;
 import net.thenextlvl.service.model.MetadataHolder;
+import net.thenextlvl.service.plugin.wrapper.Blocking;
 import net.thenextlvl.service.plugin.wrapper.Wrapper;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
@@ -179,16 +180,17 @@ public final class VaultChatServiceWrapper extends Chat implements Wrapper {
 
     private Optional<ChatProfile> getProfile(@Nullable final String worldName, final String name) {
         return Optional.ofNullable(plugin.getServer().getOfflinePlayerIfCached(name))
-                .flatMap(player -> Optional.ofNullable(worldName)
+                .map(player -> Optional.ofNullable(worldName)
                         .map(plugin.getServer()::getWorld)
-                        .map(world -> chatController.resolveProfile(player, world).join()));
+                        .map(world -> Blocking.await(chatController.resolveProfile(player, world), null, chatController.getName()))
+                        .orElseGet(() -> Blocking.await(chatController.resolveProfile(player), null, chatController.getName())));
     }
 
     private Optional<Group> getGroup(@Nullable final String worldName, final String groupName) {
         return Optional.ofNullable(groupController).map(controller -> Optional.ofNullable(worldName)
                 .map(plugin.getServer()::getWorld)
-                .map(world -> controller.resolveGroup(groupName, world).join())
-                .orElseGet(() -> controller.resolveGroup(groupName).join()));
+                .map(world -> Blocking.await(controller.resolveGroup(groupName, world), null, controller.getName()))
+                .orElseGet(() -> Blocking.await(controller.resolveGroup(groupName), null, controller.getName())));
     }
 
     private Optional<MetadataHolder> getMetadataProfile(@Nullable final String worldName, final String name) {

@@ -7,6 +7,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Locale;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -30,6 +31,21 @@ public sealed interface CurrencyData permits SimpleCurrencyData {
      */
     @Contract(value = "_, _, _ -> new", pure = true)
     static CurrencyData of(final String name, final Component symbol, final int fractionalDigits) {
+        return of(name, symbol, OptionalInt.of(fractionalDigits));
+    }
+
+    /**
+     * Creates new currency data with no localized display names.
+     *
+     * @param name             the unique identifier of the currency
+     * @param symbol           the currency symbol
+     * @param fractionalDigits the number of fractional digits, or empty for unlimited precision
+     * @return a new currency data instance
+     * @throws IllegalArgumentException if fractionalDigits is negative
+     * @since 3.0.0
+     */
+    @Contract(value = "_, _, _ -> new", pure = true)
+    static CurrencyData of(final String name, final Component symbol, final OptionalInt fractionalDigits) {
         return new SimpleCurrencyData(name, symbol, fractionalDigits, new ConcurrentHashMap<>(), new ConcurrentHashMap<>());
     }
 
@@ -38,7 +54,7 @@ public sealed interface CurrencyData permits SimpleCurrencyData {
      *
      * @param name                 the unique identifier of the currency
      * @param symbol               the currency symbol
-     * @param fractionalDigits     the number of fractional digits
+     * @param fractionalDigits     the number of fractional digits, or empty for unlimited precision
      * @param displayNamesPlural   the plural display names
      * @param displayNamesSingular the singular display names
      * @return a new currency data instance
@@ -47,7 +63,7 @@ public sealed interface CurrencyData permits SimpleCurrencyData {
      */
     @Contract(value = "_, _, _, _, _ -> new", pure = true)
     static CurrencyData of(
-            final String name, final Component symbol, final int fractionalDigits,
+            final String name, final Component symbol, final OptionalInt fractionalDigits,
             final Map<Locale, Component> displayNamesSingular,
             final Map<Locale, Component> displayNamesPlural
     ) {
@@ -79,11 +95,11 @@ public sealed interface CurrencyData permits SimpleCurrencyData {
     /**
      * Retrieves the number of fractional digits.
      *
-     * @return the number of fractional digits
+     * @return the number of fractional digits, or empty for unlimited precision
      * @since 3.0.0
      */
     @Contract(pure = true)
-    int fractionalDigits();
+    OptionalInt fractionalDigits();
 
     /**
      * Retrieves the localized singular display names.
@@ -134,7 +150,20 @@ public sealed interface CurrencyData permits SimpleCurrencyData {
      * @since 3.0.0
      */
     @Contract(value = "_ -> this", mutates = "this")
-    CurrencyData fractionalDigits(int fractionalDigits);
+    default CurrencyData fractionalDigits(final int fractionalDigits) {
+        return fractionalDigits(OptionalInt.of(fractionalDigits));
+    }
+
+    /**
+     * Sets the fractional digits.
+     *
+     * @param fractionalDigits the new fractional digits, or empty for unlimited precision
+     * @return this instance for chaining
+     * @throws IllegalArgumentException if fractionalDigits is negative
+     * @since 3.0.0
+     */
+    @Contract(value = "_ -> this", mutates = "this")
+    CurrencyData fractionalDigits(OptionalInt fractionalDigits);
 
     /**
      * Sets or removes a singular display name for the specified locale.

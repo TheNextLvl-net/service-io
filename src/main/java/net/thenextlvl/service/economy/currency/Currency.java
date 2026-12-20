@@ -7,6 +7,7 @@ import org.jetbrains.annotations.Contract;
 
 import java.util.Locale;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 /**
  * Represents a read-only view of a currency with support for localization, formatting,
@@ -36,11 +37,11 @@ public interface Currency {
     /**
      * Retrieves the number of fractional digits used for formatting currency amounts.
      *
-     * @return the number of fractional digits
+     * @return the number of fractional digits, or empty if amounts are not rounded (unlimited precision)
      * @since 3.0.0
      */
     @Contract(pure = true)
-    int getFractionalDigits();
+    OptionalInt getFractionalDigits();
 
     /**
      * Retrieves the singular display name component of the currency based on the audience's locale.

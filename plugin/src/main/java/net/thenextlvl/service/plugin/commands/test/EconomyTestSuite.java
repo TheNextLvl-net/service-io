@@ -8,9 +8,10 @@ import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.TransactionResult;
 import net.thenextlvl.service.economy.currency.Currency;
 import net.thenextlvl.service.plugin.ServicePlugin;
-import org.bukkit.entity.Player;
+import org.bukkit.OfflinePlayer;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 public final class EconomyTestSuite extends TestSuite<EconomyController> {
@@ -31,7 +32,7 @@ public final class EconomyTestSuite extends TestSuite<EconomyController> {
         test("formatCurrency", this::testFormatCurrency);
         test("getAccounts", this::testGetAccounts);
         asyncTest("loadAccounts", this::testLoadAccounts);
-        playerAsyncTest("accountLifecycle", this::testAccountLifecycle);
+        asyncTest("accountLifecycle", this::testAccountLifecycle);
     }
 
     private void testGetCapabilities() {
@@ -66,7 +67,7 @@ public final class EconomyTestSuite extends TestSuite<EconomyController> {
     private void testCurrencyFractionalDigits() {
         final var currency = controller.getCurrencyController().getDefaultCurrency();
         final var digits = currency.getFractionalDigits();
-        pass("getFractionalDigits", String.valueOf(digits));
+        pass("getFractionalDigits", digits.isPresent() ? String.valueOf(digits.getAsInt()) : "unlimited");
     }
 
     private void testCurrencyDisplayNames() {
@@ -116,11 +117,16 @@ public final class EconomyTestSuite extends TestSuite<EconomyController> {
                 pass("loadAccounts", accounts.size() + " account(s) loaded"));
     }
 
-    private CompletableFuture<Void> testAccountLifecycle(final Player player) {
+    private CompletableFuture<Void> testAccountLifecycle() {
         final var currency = controller.getCurrencyController().getDefaultCurrency();
+        final var player = plugin.getServer().getOfflinePlayer(UUID.randomUUID());
 
-        return controller.createAccount(player).thenCompose(account -> {
-            pass("createAccount", "created account for " + player.getName());
+        return controller.resolveAccount(player).thenCompose(existing -> {
+            if (existing.isEmpty()) return controller.createAccount(player);
+            return CompletableFuture.failedFuture(new IllegalStateException(
+                    "disposable account " + player.getUniqueId() + " unexpectedly exists"));
+        }).thenCompose(account -> {
+            pass("createAccount", "created disposable account " + player.getUniqueId());
 
             return lifecycle(
                     () -> assertAccountCached(player),
@@ -137,8 +143,14 @@ public final class EconomyTestSuite extends TestSuite<EconomyController> {
                     () -> assertLoadAccount(player),
                     () -> assertResolveAccount(player),
                     () -> controller.deleteAccount(account).thenAccept(deleted -> {
-                        if (deleted) pass("deleteAccount", "deleted account for " + player.getName());
-                        else fail("deleteAccount", "failed to delete account");
+                        if (deleted) pass("deleteAccount", "deleted disposable account " + player.getUniqueId());
+                        else {
+                            final var leftover = "disposable account " + player.getUniqueId() + " with a balance of "
+                                    + account.getBalance(currency).toPlainString() + " " + currency.getName()
+                                    + " could not be deleted and remains in " + controller.getName();
+                            fail("deleteAccount", leftover);
+                            plugin.getComponentLogger().warn("Economy test: {}", leftover);
+                        }
 
                         assertAccountNotCached(player);
                     })
@@ -146,12 +158,12 @@ public final class EconomyTestSuite extends TestSuite<EconomyController> {
         });
     }
 
-    private void assertAccountCached(final Player player) {
+    private void assertAccountCached(final OfflinePlayer player) {
         final var account = controller.getAccount(player);
         assertTrue(account.isPresent(), "getAccount");
     }
 
-    private void assertAccountNotCached(final Player player) {
+    private void assertAccountNotCached(final OfflinePlayer player) {
         final var account = controller.getAccount(player);
         assertTrue(account.isEmpty(), "getAccount (after delete)");
     }
@@ -161,7 +173,7 @@ public final class EconomyTestSuite extends TestSuite<EconomyController> {
         pass("getAccounts", accounts.size() + " account(s) cached");
     }
 
-    private void assertAccountOwner(final Account account, final Player player) {
+    private void assertAccountOwner(final Account account, final OfflinePlayer player) {
         assertEquals(player.getUniqueId(), account.getOwner(), "getOwner");
     }
 
@@ -243,13 +255,13 @@ public final class EconomyTestSuite extends TestSuite<EconomyController> {
         else pass("withdraw(5000) insufficient", "returned " + result.status());
     }
 
-    private CompletableFuture<Void> assertLoadAccount(final Player player) {
+    private CompletableFuture<Void> assertLoadAccount(final OfflinePlayer player) {
         return controller.loadAccount(player).thenAccept(account -> {
             assertTrue(account.isPresent(), "loadAccount");
         });
     }
 
-    private CompletableFuture<Void> assertResolveAccount(final Player player) {
+    private CompletableFuture<Void> assertResolveAccount(final OfflinePlayer player) {
         return controller.resolveAccount(player).thenAccept(account -> {
             assertTrue(account.isPresent(), "resolveAccount");
         });

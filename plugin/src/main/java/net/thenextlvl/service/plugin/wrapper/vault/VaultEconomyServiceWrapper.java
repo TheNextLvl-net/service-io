@@ -4,11 +4,13 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.milkbowl.vault.economy.Economy;
 import net.milkbowl.vault.economy.EconomyResponse;
 import net.thenextlvl.service.economy.Account;
+import net.thenextlvl.service.economy.EconomyCapability;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.TransactionResult;
 import net.thenextlvl.service.economy.bank.Bank;
 import net.thenextlvl.service.economy.bank.BankController;
 import net.thenextlvl.service.economy.currency.Currency;
+import net.thenextlvl.service.plugin.wrapper.Blocking;
 import net.thenextlvl.service.plugin.wrapper.Wrapper;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.plugin.Plugin;
@@ -64,7 +66,7 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
 
     @Override
     public int fractionalDigits() {
-        return getCurrency().getFractionalDigits();
+        return getCurrency().getFractionalDigits().orElse(-1);
     }
 
     @Override
@@ -305,16 +307,20 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
 
     @Override
     public boolean createPlayerAccount(@Nullable final OfflinePlayer player, @Nullable final String worldName) {
-        return Optional.ofNullable(player).map(offline -> Optional.ofNullable(worldName)
-                        .map(plugin.getServer()::getWorld)
-                        .map(world -> tryResolve(economyController.createAccount(offline, world), null))
-                        .orElseGet(() -> tryResolve(economyController.createAccount(offline), null)))
-                .isPresent();
+        if (player == null) return false;
+        final var world = worldName != null ? plugin.getServer().getWorld(worldName) : null;
+        if (world != null && economyController.hasCapability(EconomyCapability.MULTI_WORLD)) {
+            if (tryResolve(economyController.resolveAccount(player, world), Optional.empty()).isPresent()) return false;
+            return tryResolve(economyController.createAccount(player, world), null) != null;
+        }
+        if (tryResolve(economyController.resolveAccount(player), Optional.empty()).isPresent()) return false;
+        return tryResolve(economyController.createAccount(player), null) != null;
     }
 
     private Optional<Account> getAccount(@Nullable final OfflinePlayer player, @Nullable final String worldName) {
         return Optional.ofNullable(player).flatMap(offline -> Optional.ofNullable(worldName)
                 .map(plugin.getServer()::getWorld)
+                .filter(world -> economyController.hasCapability(EconomyCapability.MULTI_WORLD))
                 .flatMap(world -> tryResolve(economyController.resolveAccount(offline, world), Optional.empty()))
                 .or(() -> tryResolve(economyController.resolveAccount(offline), Optional.empty())));
     }
@@ -325,7 +331,7 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
         } else try {
             return function.apply(bankController);
         } catch (final Exception e) {
-            plugin.getComponentLogger().error("Failed to get future synchronously", e);
+            plugin.getComponentLogger().error("Bank request to {} failed, the Vault caller receives a failure response", economyController.getName(), e);
             return new EconomyResponse(0, 0, FAILURE, e.getMessage());
         }
     }
@@ -349,16 +355,11 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
     }
 
     private <T> T resolve(final CompletableFuture<T> future) throws ExecutionException, InterruptedException, TimeoutException {
-        return future.get(5, TimeUnit.SECONDS);
+        return future.get(Blocking.TIMEOUT_SECONDS, TimeUnit.SECONDS);
     }
 
     @Contract("_, !null -> !null")
     private <T> @Nullable T tryResolve(final CompletableFuture<T> future, @Nullable final T defaultValue) {
-        try {
-            return resolve(future);
-        } catch (final InterruptedException | ExecutionException | TimeoutException e) {
-            plugin.getComponentLogger().error("Failed to get future synchronously", e);
-            return defaultValue;
-        }
+        return Blocking.await(future, defaultValue, economyController.getName());
     }
 }

@@ -51,34 +51,41 @@ public final class WrappedBank implements Bank {
 
     @Override
     public TransactionResult deposit(final Number amount, final Currency currency) {
-        if (!canHold(currency)) return TransactionResult.unsupported(currency);
-        final var response = economy.bankDeposit(name, amount.doubleValue());
-        return new TransactionResult(currency, amount, response.balance, switch (response.type) {
-            case SUCCESS -> TransactionResult.Status.SUCCESS;
-            case FAILURE, NOT_IMPLEMENTED -> TransactionResult.Status.FAILURE;
+        return AccountLocks.withLock(economy, name, currency, amount, () -> {
+            if (!canHold(currency)) return TransactionResult.unsupported(currency);
+            final var response = economy.bankDeposit(name, amount.doubleValue());
+            return new TransactionResult(currency, amount, response.balance, switch (response.type) {
+                case SUCCESS -> TransactionResult.Status.SUCCESS;
+                case FAILURE, NOT_IMPLEMENTED -> TransactionResult.Status.FAILURE;
+            });
         });
     }
 
     @Override
     public TransactionResult withdraw(final Number amount, final Currency currency) {
-        if (!canHold(currency)) return TransactionResult.unsupported(currency);
-        final var response = economy.bankWithdraw(name, amount.doubleValue());
-        return new TransactionResult(currency, amount, response.balance, switch (response.type) {
-            case SUCCESS -> TransactionResult.Status.SUCCESS;
-            case FAILURE -> response.amount > response.balance
-                    ? TransactionResult.Status.INSUFFICIENT_FUNDS
-                    : TransactionResult.Status.FAILURE;
-            case NOT_IMPLEMENTED -> TransactionResult.Status.FAILURE;
+        return AccountLocks.withLock(economy, name, currency, amount, () -> {
+            if (!canHold(currency)) return TransactionResult.unsupported(currency);
+            final var response = economy.bankWithdraw(name, amount.doubleValue());
+            return new TransactionResult(currency, amount, response.balance, switch (response.type) {
+                case SUCCESS -> TransactionResult.Status.SUCCESS;
+                case FAILURE -> response.amount > response.balance
+                        ? TransactionResult.Status.INSUFFICIENT_FUNDS
+                        : TransactionResult.Status.FAILURE;
+                case NOT_IMPLEMENTED -> TransactionResult.Status.FAILURE;
+            });
         });
     }
 
     @Override
     public TransactionResult setBalance(final Number balance, final Currency currency) {
-        final var current = getBalance(currency);
-        final var difference = balance.doubleValue() - current.doubleValue();
-        if (difference > 0) return deposit(difference, currency);
-        else if (difference < 0) return withdraw(-difference, currency);
-        return new TransactionResult(currency, balance, current, TransactionResult.Status.SUCCESS);
+        return AccountLocks.withLock(economy, name, currency, balance, () -> {
+            if (!canHold(currency)) return TransactionResult.unsupported(currency);
+            final var current = getBalance(currency);
+            final var difference = balance.doubleValue() - current.doubleValue();
+            if (difference > 0) return deposit(difference, currency);
+            else if (difference < 0) return withdraw(-difference, currency);
+            return new TransactionResult(currency, balance, current, TransactionResult.Status.SUCCESS);
+        });
     }
 
     @Override
@@ -106,7 +113,7 @@ public final class WrappedBank implements Bank {
 
     @Override
     public boolean isMember(final UUID uuid) {
-        return false;
+        return economy.isBankMember(name, provider.getServer().getOfflinePlayer(uuid)).transactionSuccess();
     }
 
     @Override

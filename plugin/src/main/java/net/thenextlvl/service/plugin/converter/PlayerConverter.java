@@ -15,7 +15,7 @@ abstract class PlayerConverter<C extends Controller> extends Converter<C> {
     @Override
     public CompletableFuture<Void> convert() {
         return CompletableFuture.allOf(Arrays.stream(plugin.getServer().getOfflinePlayers())
-                .map(this::convert)
+                .map(player -> isolate("player " + describe(player), () -> convert(player)))
                 .toArray(CompletableFuture[]::new));
     }
 

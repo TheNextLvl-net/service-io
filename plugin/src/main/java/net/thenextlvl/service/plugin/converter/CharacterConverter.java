@@ -1,6 +1,9 @@
 package net.thenextlvl.service.plugin.converter;
 
+import net.thenextlvl.service.character.Character;
+import net.thenextlvl.service.character.CharacterCapability;
 import net.thenextlvl.service.character.CharacterController;
+import org.bukkit.entity.EntityType;
 import org.bukkit.plugin.Plugin;
 
 import java.util.concurrent.CompletableFuture;
@@ -12,18 +15,40 @@ final class CharacterConverter extends Converter<CharacterController> {
 
     @Override
     public CompletableFuture<Void> convert() {
-        source.getCharacters().forEach(character -> target.getCharacter(character.getName()).orElseGet(() -> {
-            final var createdCharacter = target.createCharacter(character.getName(), character.getType());
-            createdCharacter.setDisplayName(character.getDisplayName());
-            createdCharacter.setDisplayRange(character.getDisplayRange());
-            createdCharacter.setInvulnerable(character.isInvulnerable());
-            createdCharacter.setPersistent(character.isPersistent());
-            createdCharacter.setTablistEntryHidden(character.isTablistEntryHidden());
-            createdCharacter.setVisibleByDefault(character.isVisibleByDefault());
-            character.getLocation().ifPresent(createdCharacter::spawn);
-            character.addViewers(createdCharacter.getViewers());
-            return createdCharacter;
-        }));
-        return CompletableFuture.completedFuture(null);
+        final var characters = source.getCharacters().toList();
+        if (!target.hasCapability(CharacterCapability.NON_PLAYER_ENTITIES)) characters.stream()
+                .filter(character -> character.getType() != EntityType.PLAYER)
+                .forEach(character -> report.block("Character '" + character.getName() + "' is a "
+                        + character.getType().key().asString() + ", but the target only supports player characters"));
+        if (report.isBlocked()) return CompletableFuture.completedFuture(null);
+
+        final var pending = characters.stream().filter(character -> {
+            if (target.getCharacter(character.getName()).isEmpty()) return true;
+            report.warn("Character '" + character.getName() + "' already exists in the target and was not converted");
+            return false;
+        }).toList();
+
+        return CompletableFuture.allOf(pending.stream()
+                .map(character -> isolate("character '" + character.getName() + "'", () -> {
+                    convert(character);
+                    return CompletableFuture.completedFuture(null);
+                }))
+                .toArray(CompletableFuture[]::new));
+    }
+
+    private void convert(final Character character) {
+        final var created = target.createCharacter(character.getName(), character.getType());
+        final var name = "Character '" + character.getName() + "': ";
+        copy(name + "display name", character.getDisplayName(), created::setDisplayName, created::getDisplayName);
+        copy(name + "display range", character.getDisplayRange(), created::setDisplayRange, created::getDisplayRange);
+        copy(name + "invulnerability", character.isInvulnerable(), created::setInvulnerable, created::isInvulnerable);
+        copy(name + "collision", character.isCollidable(), created::setCollidable, created::isCollidable);
+        copy(name + "persistence", character.isPersistent(), created::setPersistent, created::isPersistent);
+        copy(name + "tab list visibility", character.isTablistEntryHidden(), created::setTablistEntryHidden, created::isTablistEntryHidden);
+        copy(name + "default visibility", character.isVisibleByDefault(), created::setVisibleByDefault, created::isVisibleByDefault);
+        character.getLocation().ifPresent(location ->
+                report.expect(created.spawn(location), name + "could not be spawned at its location"));
+        created.addViewers(character.getViewers());
+        report.expect(created.getViewers().containsAll(character.getViewers()), name + "not all viewers were copied");
     }
 }
