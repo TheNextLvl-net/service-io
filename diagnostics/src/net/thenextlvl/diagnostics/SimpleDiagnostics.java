@@ -1,6 +1,8 @@
 package net.thenextlvl.diagnostics;
 
 import net.thenextlvl.effect.Effect;
+import net.thenextlvl.effect.EffectException;
+import net.thenextlvl.effect.Handle;
 import org.jspecify.annotations.Nullable;
 
 import java.lang.System.Logger.Level;
@@ -9,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -21,6 +24,7 @@ final class SimpleDiagnostics implements Diagnostics {
     private final List<Scenario> scenarios = new ArrayList<>();
     private final List<ReportSink> sinks = new CopyOnWriteArrayList<>();
     private final Set<String> busy = ConcurrentHashMap.newKeySet();
+    private final Map<Handle<Report>, Scenario> active = new ConcurrentHashMap<>();
 
     @Override
     public Registration register(final Scenario scenario) {
@@ -110,7 +114,7 @@ final class SimpleDiagnostics implements Diagnostics {
         return Effect.defer(() -> {
             final var targets = new ArrayList<>(sinks);
             if (extra != null) targets.add(extra);
-            return new DiagnosticRun(scenarios(selection), options, new Publisher(targets), busy).effect();
+            return new DiagnosticRun(scenarios(selection), options, new Publisher(targets), busy, active).effect();
         });
     }
 
@@ -124,6 +128,34 @@ final class SimpleDiagnostics implements Diagnostics {
         final var interval = schedule.interval();
         final var runs = interval == null ? once : repeat(once, interval);
         return schedule.delay().isZero() ? runs : Effect.sleep(schedule.delay()).andThen(runs);
+    }
+
+    @Override
+    public List<Scenario> running() {
+        return List.copyOf(active.values());
+    }
+
+    @Override
+    public List<Scenario> awaitIdle(final Duration timeout) {
+        Objects.requireNonNull(timeout, "timeout");
+        final var deadline = System.nanoTime() + Durations.nanos(timeout);
+        while (true) {
+            final var handles = List.copyOf(active.keySet());
+            if (handles.isEmpty()) return List.of();
+            for (final var handle : handles) {
+                final var remaining = deadline - System.nanoTime();
+                if (remaining <= 0 || Thread.currentThread().isInterrupted()) return running();
+                if (handle.isDone()) {
+                    Thread.onSpinWait();
+                    continue;
+                }
+                try {
+                    handle.await(Duration.ofNanos(remaining));
+                } catch (final EffectException ignored) {
+                    if (Thread.currentThread().isInterrupted()) return running();
+                }
+            }
+        }
     }
 
     private static Effect<@Nullable Void> repeat(final Effect<@Nullable Void> once, final Duration interval) {

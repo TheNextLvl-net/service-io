@@ -2,6 +2,27 @@
 
 Diagnostics check services before something goes wrong. A **scenario** is a named sequence of steps, each one an `Effect` with a deadline. ServiceIO runs the safe scenarios in the background, at startup and then at an interval, and runs all of them on request. Every problem reaches the server owner: a failed or timed-out step, a skipped run, and above all a cleanup that could not remove what a scenario created. The design and its trade-offs are in [ADR 18](../docs/adr/0018-diagnostics.md); the effect API is explained in the [effect README](../effect/README.md).
 
+## Getting the instance in ServiceIO
+
+ServiceIO creates one `Diagnostics` instance when it is enabled and registers it in Bukkit's `ServicesManager`, the same way it exposes its services. The type comes with the ServiceIO API (`net.thenextlvl:service-io`), which depends on this module. Load it in `onEnable`, after ServiceIO was enabled (declare ServiceIO as a dependency that loads before your plugin), and unregister your scenarios in `onDisable`:
+
+```java
+private Registration registration;
+
+@Override
+public void onEnable() {
+    var diagnostics = getServer().getServicesManager().load(Diagnostics.class);
+    if (diagnostics != null) registration = diagnostics.register(lifecycle(bank));
+}
+
+@Override
+public void onDisable() {
+    if (registration != null) registration.unregister();
+}
+```
+
+ServiceIO runs your scenarios with its own: the background-safe ones in the background, all of them with `/service test`, and `/service test subject <subject>` for one subject. Their problems reach the console and administrators with `service.diagnostics.notify`. Choose a subject that names your plugin or service, such as `"bank: MyBank"`; ServiceIO's own subjects are `<service>: <provider>` for the services it knows, for example `"economy: EssentialsX"`.
+
 ## Writing a scenario
 
 Say your plugin provides a bank, and its API looks like this:

@@ -33,6 +33,7 @@ final class DiagnosticRun {
     private final RunOptions options;
     private final Publisher publisher;
     private final Set<String> busy;
+    private final Map<Handle<Report>, Scenario> active;
     private final Instant startedAt = Instant.now();
     private final long started = System.nanoTime();
     private final long deadlineAt;
@@ -41,7 +42,11 @@ final class DiagnosticRun {
     private final Set<Scenario> launched = Collections.newSetFromMap(Collections.synchronizedMap(new IdentityHashMap<>()));
     private final AtomicBoolean deadlineReached = new AtomicBoolean();
 
-    DiagnosticRun(final List<Scenario> selected, final RunOptions options, final Publisher publisher, final Set<String> busy) {
+    DiagnosticRun(
+            final List<Scenario> selected, final RunOptions options, final Publisher publisher, final Set<String> busy,
+            final Map<Handle<Report>, Scenario> active
+    ) {
+        this.active = active;
         this.selected = List.copyOf(selected);
         this.options = options;
         this.publisher = publisher;
@@ -185,6 +190,7 @@ final class DiagnosticRun {
                 complete(run.crashed(Cause.defect(t)));
                 return;
             }
+            active.put(started, scenario);
             final boolean cancel;
             synchronized (this) {
                 handle = started;
@@ -216,9 +222,12 @@ final class DiagnosticRun {
                 Publisher.LOGGER.log(Level.ERROR, "Could not deliver the report of " + scenario, t);
             } finally {
                 final Runnable callback;
+                final Handle<Report> started;
                 synchronized (this) {
                     callback = done;
+                    started = handle;
                 }
+                if (started != null) active.remove(started);
                 if (callback != null) callback.run();
             }
         }

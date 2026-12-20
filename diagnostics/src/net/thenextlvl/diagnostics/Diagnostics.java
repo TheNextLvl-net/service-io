@@ -5,6 +5,7 @@ import org.jetbrains.annotations.CheckReturnValue;
 import org.jetbrains.annotations.Contract;
 import org.jspecify.annotations.Nullable;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 
@@ -145,4 +146,26 @@ public interface Diagnostics {
     @CheckReturnValue
     @Contract(value = "_ -> new", pure = true)
     Effect<@Nullable Void> schedule(Schedule schedule);
+
+    /**
+     * Returns the scenarios that are running right now, in any run, including those that are cleaning up.
+     *
+     * @return a snapshot of the running scenarios
+     */
+    @Contract(pure = true)
+    List<Scenario> running();
+
+    /**
+     * Blocks until no scenario is running, at most for {@code timeout}, for example to let cleanups finish before the
+     * effect runtime is closed. Cancel the runs first; a cancelled scenario still runs its cleanup.
+     * <p>
+     * While it waits, steps of the running scenarios that need the context of the calling thread run on the calling
+     * thread, so a plugin that waits on the server thread when it is disabled does not block cleanups that need the
+     * server thread. Steps that were already queued for that context before the wait started still wait for it.
+     *
+     * @param timeout how long to wait at most
+     * @return the scenarios still running when the time ran out or the calling thread was interrupted; empty if
+     * every scenario finished and was reported
+     */
+    List<Scenario> awaitIdle(Duration timeout);
 }

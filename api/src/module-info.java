@@ -16,6 +16,7 @@ module net.thenextlvl.services {
     exports net.thenextlvl.service.permission;
     exports net.thenextlvl.service;
 
+    requires transitive net.thenextlvl.diagnostics;
     requires transitive net.thenextlvl.effect;
 
     requires com.google.common;
