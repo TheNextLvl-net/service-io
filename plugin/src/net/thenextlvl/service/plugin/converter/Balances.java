@@ -89,7 +89,7 @@ final class Balances {
     }
 
     static String describe(final Account account) {
-        final var world = account.getWorld().map(w -> " in world " + w.getName()).orElse("");
+        final var world = account.getWorld().map(w -> " in world " + w.key()).orElse("");
         if (account instanceof final Bank bank)
             return "bank '" + bank.getName() + "'" + world;
         return "account " + account.getOwner() + world;

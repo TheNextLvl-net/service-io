@@ -102,7 +102,7 @@ public final class VaultUnlockedEconomyServiceWrapper implements EconomyControll
         final var name = player.getName() != null ? player.getName() : player.getUniqueId().toString();
         return Effect.of(() -> economy.createAccount(player.getUniqueId(), name, world.getName(), true)).flatMap(created -> created
                 ? Effect.of(() -> getAccount(player, world).orElseThrow())
-                : Effect.<Account>fail(new IllegalStateException("Failed to create account for " + player.getUniqueId() + " in world " + world.getName() + ", it may already exist")));
+                : Effect.<Account>fail(new IllegalStateException("Failed to create account for " + player.getUniqueId() + " in world " + world.key() + ", it may already exist")));
     }
 
     @Override

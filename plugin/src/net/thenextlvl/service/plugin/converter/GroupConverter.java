@@ -52,6 +52,6 @@ final class GroupConverter extends PlayerConverter<GroupController> {
     }
 
     private static String describe(final Group group) {
-        return "'" + group.getName() + "'" + group.getWorld().map(world -> " in world " + world.getName()).orElse("");
+        return "'" + group.getName() + "'" + group.getWorld().map(world -> " in world " + world.key()).orElse("");
     }
 }

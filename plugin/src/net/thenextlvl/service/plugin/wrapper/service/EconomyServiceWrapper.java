@@ -100,7 +100,7 @@ public final class EconomyServiceWrapper implements EconomyController, Wrapper {
         if (world == null) return createAccount(player);
         return Effect.of(() -> economy.createPlayerAccount(player, world.getName())).flatMap(created -> created
                 ? Effect.of(() -> getAccount(player, world).orElseThrow())
-                : Effect.<Account>fail(new IllegalStateException("Failed to create account for " + player.getUniqueId() + " in world " + world.getName() + ", it may already exist")));
+                : Effect.<Account>fail(new IllegalStateException("Failed to create account for " + player.getUniqueId() + " in world " + world.key() + ", it may already exist")));
     }
 
     @Override

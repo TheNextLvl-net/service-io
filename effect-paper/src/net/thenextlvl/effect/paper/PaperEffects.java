@@ -174,7 +174,7 @@ public final class PaperEffects {
     private record Region(World world, int chunkX, int chunkZ) implements Context {
         @Override
         public String name() {
-            return "region " + world.getName() + " " + chunkX + " " + chunkZ;
+            return "region " + world.key() + " " + chunkX + " " + chunkZ;
         }
 
         @Override
