@@ -1,5 +1,6 @@
 package net.thenextlvl.service.providers.groupmanager;
 
+import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.group.Group;
 import net.thenextlvl.service.group.GroupController;
 import net.thenextlvl.service.group.GroupHolder;
@@ -16,7 +17,6 @@ import org.jspecify.annotations.Nullable;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
 @NullMarked
@@ -24,59 +24,63 @@ public final class GroupManagerGroupController implements GroupController {
     private final GroupManager groupManager = JavaPlugin.getPlugin(GroupManager.class);
 
     @Override
-    public CompletableFuture<Group> createGroup(final String name) {
-        final var group = GroupManager.getGlobalGroups().newGroup(new org.anjocaido.groupmanager.data.Group(name));
-        if (group != null) return CompletableFuture.completedFuture(new GroupManagerGroup(group));
-        return CompletableFuture.completedFuture(null);
+    public Effect<Group> createGroup(final String name) {
+        return Effect.of(() -> {
+            final var group = GroupManager.getGlobalGroups().newGroup(new org.anjocaido.groupmanager.data.Group(name));
+            return group != null ? new GroupManagerGroup(group) : null;
+        });
     }
 
     @Override
-    public CompletableFuture<Group> createGroup(final String name, @Nullable final World world) {
+    public Effect<Group> createGroup(final String name, @Nullable final World world) {
         if (world == null) return createGroup(name);
-        final var holder = groupManager.getWorldsHolder().getWorldData(world.getName());
-        if (holder == null) return CompletableFuture.completedFuture(null);
-        return CompletableFuture.completedFuture(new GroupManagerGroup(holder.createGroup(name)));
+        return Effect.of(() -> {
+            final var holder = groupManager.getWorldsHolder().getWorldData(world.getName());
+            return holder != null ? new GroupManagerGroup(holder.createGroup(name)) : null;
+        });
     }
 
     @Override
-    public CompletableFuture<Group> loadGroup(final String name) {
+    public Effect<Group> loadGroup(final String name) {
         return loadGroup(name, null);
     }
 
     @Override
-    public CompletableFuture<Group> loadGroup(final String name, @Nullable final World world) {
-        return CompletableFuture.completedFuture(getGroup(name, world).orElse(null));
+    public Effect<Group> loadGroup(final String name, @Nullable final World world) {
+        return Effect.of(() -> getGroup(name, world).orElse(null));
     }
 
     @Override
-    public CompletableFuture<GroupHolder> loadGroupHolder(final OfflinePlayer player) {
+    public Effect<GroupHolder> loadGroupHolder(final OfflinePlayer player) {
         return loadGroupHolder(player, null);
     }
 
     @Override
-    public CompletableFuture<GroupHolder> loadGroupHolder(final OfflinePlayer player, @Nullable final World world) {
-        return CompletableFuture.completedFuture(getGroupHolder(player, world).orElse(null));
+    public Effect<GroupHolder> loadGroupHolder(final OfflinePlayer player, @Nullable final World world) {
+        return Effect.of(() -> getGroupHolder(player, world).orElse(null));
     }
 
     @Override
-    public CompletableFuture<@Unmodifiable Set<Group>> loadGroups() {
+    public Effect<@Unmodifiable Set<Group>> loadGroups() {
         return loadGroups(null);
     }
 
     @Override
-    public CompletableFuture<Set<Group>> loadGroups(@Nullable final World world) {
-        return CompletableFuture.completedFuture(getGroups(world));
+    public Effect<Set<Group>> loadGroups(@Nullable final World world) {
+        return Effect.of(() -> getGroups(world));
     }
 
     @Override
-    public CompletableFuture<Boolean> deleteGroup(final String name) {
-        return CompletableFuture.completedFuture(GroupManager.getGlobalGroups().removeGroup(name));
+    public Effect<Boolean> deleteGroup(final String name) {
+        return Effect.of(() -> GroupManager.getGlobalGroups().removeGroup(name));
     }
 
     @Override
-    public CompletableFuture<Boolean> deleteGroup(final String name, final World world) {
-        final var holder = groupManager.getWorldsHolder().getWorldData(world.getName());
-        return CompletableFuture.completedFuture(holder != null && holder.removeGroup(name));
+    public Effect<Boolean> deleteGroup(final String name, final World world) {
+        return Effect.of(() -> {
+            final var holder = groupManager.getWorldsHolder().getWorldData(world.getName());
+            return holder != null && holder.removeGroup(name);
+        });
     }
 
     @Override

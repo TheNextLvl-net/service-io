@@ -7,6 +7,8 @@ import net.citizensnpcs.api.trait.trait.MobType;
 import net.citizensnpcs.api.trait.trait.PlayerFilter;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.thenextlvl.effect.Effect;
+import net.thenextlvl.effect.paper.PaperEffects;
 import net.thenextlvl.service.character.Character;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -23,7 +25,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 
 @NullMarked
 public final class CitizensCharacter implements Character {
@@ -173,11 +174,14 @@ public final class CitizensCharacter implements Character {
     }
 
     @Override
-    public CompletableFuture<Boolean> teleportAsync(final Location location) {
-        return getEntity().map(entity -> entity.teleportAsync(location)).orElseGet(() -> {
-            npc.teleport(location, PlayerTeleportEvent.TeleportCause.PLUGIN);
-            return CompletableFuture.completedFuture(true);
-        });
+    public Effect<Boolean> teleportAsync(final Location location) {
+        return Effect.defer(() -> getEntity()
+                .map(entity -> Effect.on(PaperEffects.entity(entity), () -> entity.teleportAsync(location))
+                        .flatMap(teleport -> Effect.fromFuture(() -> teleport).on(PaperEffects.async())))
+                .orElseGet(() -> Effect.sync(() -> {
+                    npc.teleport(location, PlayerTeleportEvent.TeleportCause.PLUGIN);
+                    return true;
+                })));
     }
 
     @Override

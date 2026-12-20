@@ -1,6 +1,7 @@
 package net.thenextlvl.service.providers.decentholograms;
 
 import eu.decentsoftware.holograms.api.holograms.HologramPage;
+import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.capability.CapabilityException;
 import net.thenextlvl.service.hologram.Hologram;
 import net.thenextlvl.service.hologram.LineType;
@@ -20,7 +21,6 @@ import org.jspecify.annotations.Nullable;
 import java.time.Duration;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
@@ -293,18 +293,18 @@ public class DecentPagedHologramLine implements PagedHologramLine {
     }
 
     @Override
-    public CompletableFuture<Boolean> cyclePage(final Player player) {
-        return CompletableFuture.completedFuture(false);
+    public Effect<Boolean> cyclePage(final Player player) {
+        return Effect.succeed(false);
     }
 
     @Override
-    public CompletableFuture<Boolean> cyclePage(final Player player, final int amount) {
-        return CompletableFuture.completedFuture(false);
+    public Effect<Boolean> cyclePage(final Player player, final int amount) {
+        return Effect.succeed(false);
     }
 
     @Override
-    public CompletableFuture<Boolean> setPage(final Player player, final int page) throws IndexOutOfBoundsException {
-        return CompletableFuture.completedFuture(false);
+    public Effect<Boolean> setPage(final Player player, final int page) throws IndexOutOfBoundsException {
+        return Effect.succeed(false);
     }
 
     @Override

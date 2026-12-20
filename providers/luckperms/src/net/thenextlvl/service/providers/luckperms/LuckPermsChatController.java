@@ -4,6 +4,7 @@ import net.luckperms.api.LuckPerms;
 import net.luckperms.api.LuckPermsProvider;
 import net.luckperms.api.context.ImmutableContextSet;
 import net.luckperms.api.query.QueryOptions;
+import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.DoNotWrap;
 import net.thenextlvl.service.chat.ChatController;
 import net.thenextlvl.service.chat.ChatProfile;
@@ -13,7 +14,6 @@ import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
 
 @DoNotWrap
 @NullMarked
@@ -26,14 +26,14 @@ public final class LuckPermsChatController implements ChatController {
     }
 
     @Override
-    public CompletableFuture<ChatProfile> loadProfile(final OfflinePlayer player) {
-        return luckPerms.getUserManager().loadUser(player.getUniqueId(), player.getName()).thenApply(user ->
+    public Effect<ChatProfile> loadProfile(final OfflinePlayer player) {
+        return Effect.fromFuture(() -> luckPerms.getUserManager().loadUser(player.getUniqueId(), player.getName())).map(user ->
                 new LuckPermsChatProfile(user, QueryOptions.defaultContextualOptions(), null));
     }
 
     @Override
-    public CompletableFuture<ChatProfile> loadProfile(final OfflinePlayer player, final World world) {
-        return luckPerms.getUserManager().loadUser(player.getUniqueId()).thenApply(user -> {
+    public Effect<ChatProfile> loadProfile(final OfflinePlayer player, final World world) {
+        return Effect.fromFuture(() -> luckPerms.getUserManager().loadUser(player.getUniqueId())).map(user -> {
             final var options = QueryOptions.contextual(ImmutableContextSet.of("world", world.getName()));
             return new LuckPermsChatProfile(user, options, world);
         });

@@ -5,6 +5,7 @@ import de.oliver.fancyholograms.api.data.BlockHologramData;
 import de.oliver.fancyholograms.api.data.ItemHologramData;
 import de.oliver.fancyholograms.api.data.TextHologramData;
 import de.oliver.fancyholograms.api.data.property.Visibility;
+import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.capability.CapabilityException;
 import net.thenextlvl.service.hologram.Hologram;
 import net.thenextlvl.service.hologram.HologramCapability;
@@ -29,17 +30,18 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @NullMarked
 public record FancyHologram(de.oliver.fancyholograms.api.hologram.Hologram hologram) implements Hologram {
     @Override
-    public CompletableFuture<Boolean> teleportAsync(final Location location) {
-        hologram().getData().setLocation(location);
-        hologram().refreshForViewersInWorld();
-        return CompletableFuture.completedFuture(true);
+    public Effect<Boolean> teleportAsync(final Location location) {
+        return Effect.of(() -> {
+            hologram().getData().setLocation(location);
+            hologram().refreshForViewersInWorld();
+            return true;
+        });
     }
 
     @Override

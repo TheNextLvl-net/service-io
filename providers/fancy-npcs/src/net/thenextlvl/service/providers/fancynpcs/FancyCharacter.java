@@ -4,6 +4,7 @@ import de.oliver.fancynpcs.api.FancyNpcsPlugin;
 import de.oliver.fancynpcs.api.Npc;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.character.Character;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -19,16 +20,21 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
 @NullMarked
 public record FancyCharacter(Npc npc) implements Character {
     @Override
-    public CompletableFuture<Boolean> teleportAsync(final Location location) {
+    public Effect<Boolean> teleportAsync(final Location location) {
+        return Effect.of(() -> {
+            move(location);
+            return true;
+        });
+    }
+
+    private void move(final Location location) {
         npc().getData().setLocation(location);
         npc().moveForAll(false);
-        return CompletableFuture.completedFuture(true);
     }
 
     @Override
@@ -99,7 +105,7 @@ public record FancyCharacter(Npc npc) implements Character {
     public void lookAt(final Location target) {
         final var location = npc().getData().getLocation().clone();
         final var direction = location.setDirection(target.clone().subtract(location).toVector());
-        teleportAsync(direction);
+        move(direction);
     }
 
     @Override

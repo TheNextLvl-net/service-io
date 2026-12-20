@@ -1,5 +1,6 @@
 package net.thenextlvl.service.providers.groupmanager;
 
+import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.DoNotWrap;
 import net.thenextlvl.service.permission.PermissionController;
 import net.thenextlvl.service.permission.PermissionHolder;
@@ -14,7 +15,6 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 
 @DoNotWrap
 @NullMarked
@@ -22,13 +22,13 @@ public final class GroupManagerPermissionController implements PermissionControl
     private final GroupManager groupManager = JavaPlugin.getPlugin(GroupManager.class);
 
     @Override
-    public CompletableFuture<PermissionHolder> loadPermissionHolder(final OfflinePlayer player) {
+    public Effect<PermissionHolder> loadPermissionHolder(final OfflinePlayer player) {
         return loadPermissionHolder(player, null);
     }
 
     @Override
-    public CompletableFuture<PermissionHolder> loadPermissionHolder(final OfflinePlayer player, @Nullable final World world) {
-        return CompletableFuture.completedFuture(getPermissionHolder(player, world).orElse(null));
+    public Effect<PermissionHolder> loadPermissionHolder(final OfflinePlayer player, @Nullable final World world) {
+        return Effect.of(() -> getPermissionHolder(player, world).orElse(null));
     }
 
     @Override

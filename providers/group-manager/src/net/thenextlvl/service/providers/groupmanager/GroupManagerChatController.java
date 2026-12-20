@@ -1,5 +1,6 @@
 package net.thenextlvl.service.providers.groupmanager;
 
+import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.DoNotWrap;
 import net.thenextlvl.service.chat.ChatController;
 import net.thenextlvl.service.chat.ChatProfile;
@@ -14,7 +15,6 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 
 @DoNotWrap
 @NullMarked
@@ -22,13 +22,13 @@ public final class GroupManagerChatController implements ChatController {
     private final GroupManager groupManager = JavaPlugin.getPlugin(GroupManager.class);
 
     @Override
-    public CompletableFuture<ChatProfile> loadProfile(final OfflinePlayer player) {
+    public Effect<ChatProfile> loadProfile(final OfflinePlayer player) {
         return loadProfile(player, null);
     }
 
     @Override
-    public CompletableFuture<ChatProfile> loadProfile(final OfflinePlayer player, @Nullable final World world) {
-        return CompletableFuture.completedFuture(getProfile(player, world).orElse(null));
+    public Effect<ChatProfile> loadProfile(final OfflinePlayer player, @Nullable final World world) {
+        return Effect.of(() -> getProfile(player, world).orElse(null));
     }
 
     @Override

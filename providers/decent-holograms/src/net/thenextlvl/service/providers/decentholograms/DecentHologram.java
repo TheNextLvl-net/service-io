@@ -1,6 +1,7 @@
 package net.thenextlvl.service.providers.decentholograms;
 
 import eu.decentsoftware.holograms.api.DHAPI;
+import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.capability.CapabilityException;
 import net.thenextlvl.service.hologram.Hologram;
 import net.thenextlvl.service.hologram.line.BlockHologramLine;
@@ -24,15 +25,16 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
 @NullMarked
 public record DecentHologram(eu.decentsoftware.holograms.api.holograms.Hologram hologram) implements Hologram {
     @Override
-    public CompletableFuture<Boolean> teleportAsync(final Location location) {
-        DHAPI.moveHologram(hologram, location);
-        return CompletableFuture.completedFuture(true);
+    public Effect<Boolean> teleportAsync(final Location location) {
+        return Effect.of(() -> {
+            DHAPI.moveHologram(hologram, location);
+            return true;
+        });
     }
 
     @Override

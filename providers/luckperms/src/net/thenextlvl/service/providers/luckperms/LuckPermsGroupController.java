@@ -4,6 +4,7 @@ import net.luckperms.api.LuckPerms;
 import net.luckperms.api.LuckPermsProvider;
 import net.luckperms.api.context.ImmutableContextSet;
 import net.luckperms.api.query.QueryOptions;
+import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.group.Group;
 import net.thenextlvl.service.group.GroupController;
 import net.thenextlvl.service.group.GroupHolder;
@@ -14,7 +15,6 @@ import org.jspecify.annotations.NullMarked;
 
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
 @NullMarked
@@ -27,75 +27,73 @@ public final class LuckPermsGroupController implements GroupController {
     }
 
     @Override
-    public CompletableFuture<Group> createGroup(final String name) {
-        return luckPerms.getGroupManager().createAndLoadGroup(name)
-                .thenApply(group -> new LuckPermsGroup(group, group.getQueryOptions(), null));
+    public Effect<Group> createGroup(final String name) {
+        return Effect.fromFuture(() -> luckPerms.getGroupManager().createAndLoadGroup(name))
+                .map(group -> new LuckPermsGroup(group, group.getQueryOptions(), null));
     }
 
     @Override
-    public CompletableFuture<Group> createGroup(final String name, final World world) {
-        return luckPerms.getGroupManager().createAndLoadGroup(name).thenApply(group -> {
+    public Effect<Group> createGroup(final String name, final World world) {
+        return Effect.fromFuture(() -> luckPerms.getGroupManager().createAndLoadGroup(name)).map(group -> {
             final var context = QueryOptions.contextual(ImmutableContextSet.of("world", world.getName()));
             return new LuckPermsGroup(group, context, null);
         });
     }
 
     @Override
-    public CompletableFuture<Group> loadGroup(final String name) {
-        return luckPerms.getGroupManager().loadGroup(name).thenCompose(optional ->
+    public Effect<Group> loadGroup(final String name) {
+        return Effect.fromFuture(() -> luckPerms.getGroupManager().loadGroup(name)).map(optional ->
                 optional.<Group>map(group -> new LuckPermsGroup(group, group.getQueryOptions(), null))
-                        .map(CompletableFuture::completedFuture)
-                        .orElse(CompletableFuture.completedFuture(null)));
+                        .orElse(null));
     }
 
     @Override
-    public CompletableFuture<Group> loadGroup(final String name, final World world) {
-        return luckPerms.getGroupManager().loadGroup(name).thenCompose(optional -> optional.<Group>map(group -> {
+    public Effect<Group> loadGroup(final String name, final World world) {
+        return Effect.fromFuture(() -> luckPerms.getGroupManager().loadGroup(name)).map(optional -> optional.<Group>map(group -> {
             final var context = QueryOptions.contextual(ImmutableContextSet.of("world", world.getName()));
             return new LuckPermsGroup(group, context, world);
-        })
-                .map(CompletableFuture::completedFuture)
-                .orElse(CompletableFuture.completedFuture(null)));
+        }).orElse(null));
     }
 
     @Override
-    public CompletableFuture<GroupHolder> loadGroupHolder(final OfflinePlayer player) {
-        return luckPerms.getUserManager().loadUser(player.getUniqueId(), player.getName()).thenApply(user ->
+    public Effect<GroupHolder> loadGroupHolder(final OfflinePlayer player) {
+        return Effect.fromFuture(() -> luckPerms.getUserManager().loadUser(player.getUniqueId(), player.getName())).map(user ->
                 new LuckPermsPermissionHolder(user, QueryOptions.defaultContextualOptions()));
     }
 
     @Override
-    public CompletableFuture<GroupHolder> loadGroupHolder(final OfflinePlayer player, final World world) {
-        return luckPerms.getUserManager().loadUser(player.getUniqueId(), player.getName()).thenApply(user -> {
+    public Effect<GroupHolder> loadGroupHolder(final OfflinePlayer player, final World world) {
+        return Effect.fromFuture(() -> luckPerms.getUserManager().loadUser(player.getUniqueId(), player.getName())).map(user -> {
             final var options = QueryOptions.contextual(ImmutableContextSet.of("world", world.getName()));
             return new LuckPermsPermissionHolder(user, options);
         });
     }
 
     @Override
-    public CompletableFuture<Set<Group>> loadGroups() {
-        return luckPerms.getGroupManager().loadAllGroups().thenApply(unused -> getGroups());
+    public Effect<Set<Group>> loadGroups() {
+        return Effect.fromFuture(() -> luckPerms.getGroupManager().loadAllGroups()).map(unused -> getGroups());
     }
 
     @Override
-    public CompletableFuture<Set<Group>> loadGroups(final World world) {
-        return luckPerms.getGroupManager().loadAllGroups().thenApply(unused -> getGroups(world));
+    public Effect<Set<Group>> loadGroups(final World world) {
+        return Effect.fromFuture(() -> luckPerms.getGroupManager().loadAllGroups()).map(unused -> getGroups(world));
     }
 
     @Override
-    public CompletableFuture<Boolean> deleteGroup(final Group group) {
-        return !(group instanceof final LuckPermsGroup luckPermsGroup) ? deleteGroup(group.getName())
-                : luckPerms.getGroupManager().deleteGroup(luckPermsGroup.group()).thenApply(none -> true);
+    public Effect<Boolean> deleteGroup(final Group group) {
+        if (!(group instanceof final LuckPermsGroup luckPermsGroup)) return deleteGroup(group.getName());
+        return Effect.fromFuture(() -> luckPerms.getGroupManager().deleteGroup(luckPermsGroup.group())).map(none -> true);
     }
 
     @Override
-    public CompletableFuture<Boolean> deleteGroup(final String name) {
-        return luckPerms.getGroupManager().loadGroup(name).thenApply(optional ->
-                optional.map(luckPerms.getGroupManager()::deleteGroup).isPresent());
+    public Effect<Boolean> deleteGroup(final String name) {
+        return Effect.fromFuture(() -> luckPerms.getGroupManager().loadGroup(name)).flatMap(optional -> optional
+                .map(group -> Effect.fromFuture(() -> luckPerms.getGroupManager().deleteGroup(group)).map(none -> true))
+                .orElseGet(() -> Effect.succeed(false)));
     }
 
     @Override
-    public CompletableFuture<Boolean> deleteGroup(final String name, final World world) {
+    public Effect<Boolean> deleteGroup(final String name, final World world) {
         return deleteGroup(name);
     }
 

@@ -4,6 +4,7 @@ import net.luckperms.api.LuckPerms;
 import net.luckperms.api.LuckPermsProvider;
 import net.luckperms.api.context.ImmutableContextSet;
 import net.luckperms.api.query.QueryOptions;
+import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.DoNotWrap;
 import net.thenextlvl.service.permission.PermissionController;
 import net.thenextlvl.service.permission.PermissionHolder;
@@ -13,7 +14,6 @@ import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
 
 @DoNotWrap
 @NullMarked
@@ -26,14 +26,14 @@ public final class LuckPermsPermissionController implements PermissionController
     }
 
     @Override
-    public CompletableFuture<PermissionHolder> loadPermissionHolder(final OfflinePlayer player) {
-        return luckPerms.getUserManager().loadUser(player.getUniqueId()).thenApply(user ->
+    public Effect<PermissionHolder> loadPermissionHolder(final OfflinePlayer player) {
+        return Effect.fromFuture(() -> luckPerms.getUserManager().loadUser(player.getUniqueId())).map(user ->
                 new LuckPermsPermissionHolder(user, QueryOptions.defaultContextualOptions()));
     }
 
     @Override
-    public CompletableFuture<PermissionHolder> loadPermissionHolder(final OfflinePlayer player, final World world) {
-        return luckPerms.getUserManager().loadUser(player.getUniqueId()).thenApply(user -> {
+    public Effect<PermissionHolder> loadPermissionHolder(final OfflinePlayer player, final World world) {
+        return Effect.fromFuture(() -> luckPerms.getUserManager().loadUser(player.getUniqueId())).map(user -> {
             final var context = QueryOptions.contextual(ImmutableContextSet.of("world", world.getName()));
             return new LuckPermsPermissionHolder(user, context);
         });

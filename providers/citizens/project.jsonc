@@ -6,6 +6,7 @@
       "version": "2.0.45-SNAPSHOT",
       "exclude": ["org.jspcify"]
     },
+    "workspace:effect-paper": "*",
     "workspace:providers": "*"
   },
   "repositories": [
