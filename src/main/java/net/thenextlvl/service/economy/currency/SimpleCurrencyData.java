@@ -6,6 +6,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.Collections;
 import java.util.Locale;
 import java.util.Map;
+import java.util.OptionalInt;
 
 final class SimpleCurrencyData implements CurrencyData {
     private final Map<Locale, Component> displayNamesPlural;
@@ -13,17 +14,16 @@ final class SimpleCurrencyData implements CurrencyData {
 
     private Component symbol;
     private String name;
-    private int fractions;
+    private OptionalInt fractions;
 
     SimpleCurrencyData(
-            final String name, final Component symbol, final int fractions,
+            final String name, final Component symbol, final OptionalInt fractions,
             final Map<Locale, Component> displayNamesSingular,
             final Map<Locale, Component> displayNamesPlural
     ) {
-        if (fractions < 0) throw new IllegalArgumentException("fractionalDigits must be non-negative");
         this.name = name;
         this.symbol = symbol;
-        this.fractions = fractions;
+        this.fractions = validate(fractions);
         this.displayNamesSingular = displayNamesSingular;
         this.displayNamesPlural = displayNamesPlural;
     }
@@ -39,7 +39,7 @@ final class SimpleCurrencyData implements CurrencyData {
     }
 
     @Override
-    public int fractionalDigits() {
+    public OptionalInt fractionalDigits() {
         return fractions;
     }
 
@@ -66,10 +66,15 @@ final class SimpleCurrencyData implements CurrencyData {
     }
 
     @Override
-    public CurrencyData fractionalDigits(final int fractionalDigits) {
-        if (fractionalDigits < 0) throw new IllegalArgumentException("fractionalDigits must be non-negative");
-        this.fractions = fractionalDigits;
+    public CurrencyData fractionalDigits(final OptionalInt fractionalDigits) {
+        this.fractions = validate(fractionalDigits);
         return this;
+    }
+
+    private static OptionalInt validate(final OptionalInt fractionalDigits) {
+        if (fractionalDigits.isPresent() && fractionalDigits.getAsInt() < 0)
+            throw new IllegalArgumentException("fractionalDigits must be non-negative");
+        return fractionalDigits;
     }
 
     @Override

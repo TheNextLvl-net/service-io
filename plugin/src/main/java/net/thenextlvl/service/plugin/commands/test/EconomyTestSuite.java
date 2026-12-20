@@ -67,7 +67,7 @@ public final class EconomyTestSuite extends TestSuite<EconomyController> {
     private void testCurrencyFractionalDigits() {
         final var currency = controller.getCurrencyController().getDefaultCurrency();
         final var digits = currency.getFractionalDigits();
-        pass("getFractionalDigits", String.valueOf(digits));
+        pass("getFractionalDigits", digits.isPresent() ? String.valueOf(digits.getAsInt()) : "unlimited");
     }
 
     private void testCurrencyDisplayNames() {

@@ -65,7 +65,7 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
 
     @Override
     public int fractionalDigits() {
-        return getCurrency().getFractionalDigits();
+        return getCurrency().getFractionalDigits().orElse(-1);
     }
 
     @Override

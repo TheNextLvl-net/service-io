@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 public record VaultUnlockedCurrency(Economy economy, String currency, String pluginName) implements Currency {
     @Override
@@ -49,7 +50,9 @@ public record VaultUnlockedCurrency(Economy economy, String currency, String plu
     }
 
     @Override
-    public int getFractionalDigits() {
-        return economy.fractionalDigits(pluginName);
+    public OptionalInt getFractionalDigits() {
+        // Vault uses -1 for "no rounding"
+        final var digits = economy.fractionalDigits(pluginName);
+        return digits < 0 ? OptionalInt.empty() : OptionalInt.of(digits);
     }
 }

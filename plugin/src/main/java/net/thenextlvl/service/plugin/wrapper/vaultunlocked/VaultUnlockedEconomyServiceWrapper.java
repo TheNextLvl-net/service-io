@@ -75,7 +75,7 @@ public final class VaultUnlockedEconomyServiceWrapper implements Economy, Wrappe
 
     @Override
     public int fractionalDigits(final String pluginName) {
-        return getCurrency().getFractionalDigits();
+        return getCurrency().getFractionalDigits().orElse(-1);
     }
 
     @Override

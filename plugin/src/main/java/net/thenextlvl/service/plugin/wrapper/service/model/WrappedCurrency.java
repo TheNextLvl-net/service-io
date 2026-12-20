@@ -8,6 +8,7 @@ import net.thenextlvl.service.economy.currency.CurrencyData;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 public record WrappedCurrency(Economy economy) implements Currency {
     @Override
@@ -43,7 +44,9 @@ public record WrappedCurrency(Economy economy) implements Currency {
     }
 
     @Override
-    public int getFractionalDigits() {
-        return economy.fractionalDigits();
+    public OptionalInt getFractionalDigits() {
+        // Vault uses -1 for "no rounding"
+        final var digits = economy.fractionalDigits();
+        return digits < 0 ? OptionalInt.empty() : OptionalInt.of(digits);
     }
 }
