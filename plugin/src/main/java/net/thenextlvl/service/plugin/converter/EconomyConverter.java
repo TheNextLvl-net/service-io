@@ -16,10 +16,13 @@ final class EconomyConverter extends Converter<EconomyController> {
     @Override
     public CompletableFuture<Void> convert() {
         return source.loadAccounts().thenCompose(accounts -> {
+            Balances.checkWorlds(accounts, target, "accounts", report);
+            if (report.isBlocked()) return CompletableFuture.completedFuture(null);
             final var currencies = Balances.mapCurrencies(source.getCurrencyController(),
-                    target.getCurrencyController(), target);
+                    target.getCurrencyController(), target, report);
+            if (currencies == null) return CompletableFuture.completedFuture(null);
             return CompletableFuture.allOf(accounts.stream()
-                    .map(account -> convert(account, currencies))
+                    .map(account -> isolate(Balances.describe(account), () -> convert(account, currencies)))
                     .toArray(CompletableFuture[]::new));
         });
     }
@@ -31,6 +34,6 @@ final class EconomyConverter extends Converter<EconomyController> {
                 .orElseGet(() -> target.resolveAccount(account.getOwner())
                         .thenCompose(existing -> existing.map(CompletableFuture::completedFuture)
                                 .orElseGet(() -> target.createAccount(account.getOwner()))))
-                .thenAccept(targetAccount -> Balances.copy(account, targetAccount, currencies));
+                .thenAccept(targetAccount -> Balances.copy(account, targetAccount, currencies, report));
     }
 }

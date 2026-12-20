@@ -16,10 +16,13 @@ public final class BankConverter extends Converter<BankController> {
     @Override
     public CompletableFuture<Void> convert() {
         return source.loadBanks().thenCompose(banks -> {
+            Balances.checkWorlds(banks, target, "banks", report);
+            if (report.isBlocked()) return CompletableFuture.completedFuture(null);
             final var currencies = Balances.mapCurrencies(source.getCurrencyController(),
-                    target.getCurrencyController(), target);
+                    target.getCurrencyController(), target, report);
+            if (currencies == null) return CompletableFuture.completedFuture(null);
             return CompletableFuture.allOf(banks.stream()
-                    .map(bank -> convert(bank, currencies))
+                    .map(bank -> isolate(Balances.describe(bank), () -> convert(bank, currencies)))
                     .toArray(CompletableFuture[]::new));
         });
     }
@@ -28,8 +31,9 @@ public final class BankConverter extends Converter<BankController> {
         return bank.getWorld().map(world -> target.createBank(bank.getOwner(), bank.getName(), world))
                 .orElseGet(() -> target.createBank(bank.getOwner(), bank.getName()))
                 .thenAccept(targetBank -> {
-                    Balances.copy(bank, targetBank, currencies);
-                    bank.getMembers().forEach(targetBank::addMember);
+                    Balances.copy(bank, targetBank, currencies, report);
+                    bank.getMembers().forEach(member -> report.expect(targetBank.addMember(member),
+                            "Member " + member + " of " + Balances.describe(bank) + " was not added"));
                 });
     }
 }

@@ -15,9 +15,13 @@ final class ChatConverter extends PlayerConverter<ChatController> {
     public CompletableFuture<Void> convert(final OfflinePlayer player) {
         return source.resolveProfile(player).thenCompose(profile -> target.resolveProfile(player)
                 .thenAccept(targetProfile -> {
-                    profile.getPrefixes().forEach((priority, prefix) -> targetProfile.setPrefix(prefix, priority));
-                    profile.getSuffixes().forEach((priority, suffix) -> targetProfile.setSuffix(suffix, priority));
-                    profile.getDisplayName().ifPresent(targetProfile::setDisplayName);
+                    final var who = " of player " + describe(player) + " was not set";
+                    profile.getPrefixes().forEach((priority, prefix) -> report.expect(
+                            targetProfile.setPrefix(prefix, priority), "Prefix '" + prefix + "' (priority " + priority + ")" + who));
+                    profile.getSuffixes().forEach((priority, suffix) -> report.expect(
+                            targetProfile.setSuffix(suffix, priority), "Suffix '" + suffix + "' (priority " + priority + ")" + who));
+                    profile.getDisplayName().ifPresent(name -> report.expect(
+                            targetProfile.setDisplayName(name), "Display name '" + name + "'" + who));
                 }));
     }
 }
