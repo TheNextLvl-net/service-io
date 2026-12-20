@@ -1,0 +1,58 @@
+name: "ServiceIO"
+version: "${version}"
+api-version: "1.21"
+main: "net.thenextlvl.service.plugin.ServicePlugin"
+bootstrapper: "net.thenextlvl.service.plugin.ServiceBootstrapper"
+description: "A Vault replacement, providing services for various plugins"
+load: "STARTUP"
+authors: ["NonSwag"]
+website: "${url}"
+provides: ["Vault", "VaultUnlocked"]
+folia-supported: true
+dependencies:
+  server:
+    Citizens:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    DecentHolograms:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    FancyHolograms:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    FancyNpcs:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    GroupManager:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    LuckPerms:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    PlaceholderAPI:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+permissions:
+  service.admin:
+    description: "Grants access to all /services commands"
+    default: "op"
+    children: ["service.info", "service.convert"]
+  service.convert:
+    description: "Grants access to /service convert"
+    default: "op"
+    children: ["service.command"]
+  service.info:
+    description: "Grants access to /service info"
+    default: "op"
+    children: ["service.command"]
+  vault.admin:
+    description: "Backwards compatibility for Vault permission"
+    default: "op"
+    children: ["service.admin"]
