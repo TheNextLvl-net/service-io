@@ -10,6 +10,8 @@
   "workspace": [
     "api",
     "compat/vault-unlocked-legacy",
+    "effect",
+    "effect-paper",
     "plugin",
     "providers",
     "providers/citizens",
