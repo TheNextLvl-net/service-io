@@ -25,7 +25,6 @@ import java.util.function.Consumer;
  * public void onEnable() {
  *     PaperEffects.install(this);
  * }
- * <p>
  * public void onDisable() {
  *     PaperEffects.uninstall();
  * }

@@ -2,6 +2,7 @@
   "name": "effect",
   "group": "net.thenextlvl.services",
   "sources": true,
+  "javadoc": true,
   "scm": "https://github.com/TheNextLvl-net/service-io",
   "repositories": {
     "thenextlvl": {
