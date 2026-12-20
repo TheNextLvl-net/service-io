@@ -1,0 +1,14 @@
+{
+  "$schema": "https://github.com/java-package-manager/jpm/releases/latest/download/project.schema.json",
+  "name": "diagnostics",
+  "runtime": {
+    "workspace:effect": "*"
+  },
+  "dev": {
+    "org.jetbrains:annotations": "^26.1.0",
+    "org.jspecify:jspecify": "^1.0.0"
+  },
+  "test": {
+    "org.junit.jupiter:junit-jupiter": "^6.0.0"
+  }
+}

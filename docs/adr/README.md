@@ -20,3 +20,4 @@ Each record describes one decision: the context it was made in, what was decided
 | [0015](0015-reporting-problems.md)             | Reporting problems                                   | Accepted |
 | [0016](0016-vaultunlocked-legacy-classes.md)   | Shipping the removed VaultUnlocked classes           | Accepted |
 | [0017](0017-effects.md)                        | Effects instead of futures                           | Accepted |
+| [0018](0018-diagnostics.md)                    | Diagnostics as scenarios with deadlines              | Accepted |

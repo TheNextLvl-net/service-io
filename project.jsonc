@@ -10,6 +10,7 @@
   "workspace": [
     "api",
     "compat/vault-unlocked-legacy",
+    "diagnostics",
     "effect",
     "effect-paper",
     "plugin",
