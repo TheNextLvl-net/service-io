@@ -50,8 +50,8 @@ public final class EconomyServiceWrapper implements EconomyController, Wrapper {
     @Override
     public @Unmodifiable Set<Account> getAccounts(final World world) {
         return Arrays.stream(provider.getServer().getOfflinePlayers())
-                .filter(offlinePlayer -> economy.hasAccount(offlinePlayer, world.key().asString()))
-                .map(player -> new WrappedAccount(null, economy, player))
+                .filter(offlinePlayer -> economy.hasAccount(offlinePlayer, world.getName()))
+                .map(player -> new WrappedAccount(world, economy, player))
                 .collect(Collectors.toUnmodifiableSet());
     }
 

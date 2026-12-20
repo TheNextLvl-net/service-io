@@ -113,7 +113,7 @@ public final class WrappedBank implements Bank {
 
     @Override
     public boolean isMember(final UUID uuid) {
-        return false;
+        return economy.isBankMember(name, provider.getServer().getOfflinePlayer(uuid)).transactionSuccess();
     }
 
     @Override
