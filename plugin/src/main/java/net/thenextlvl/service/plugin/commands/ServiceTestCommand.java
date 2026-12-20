@@ -73,10 +73,20 @@ final class ServiceTestCommand extends BrigadierCommand {
         plugin.bundle().sendMessage(source.getSender(), "service.test.started",
                 Placeholder.component("service", displayName),
                 Placeholder.parsed("provider", controller.getName()));
-        entry.factory().create(plugin, source, controller).execute().whenComplete((ignored, throwable) ->
+        entry.factory().create(plugin, source, controller).execute().whenComplete((ignored, throwable) -> {
+            if (throwable == null) {
                 plugin.bundle().sendMessage(source.getSender(), "service.test.completed",
                         Placeholder.component("service", displayName),
-                        Placeholder.parsed("provider", controller.getName())));
+                        Placeholder.parsed("provider", controller.getName()));
+                return;
+            }
+            plugin.bundle().sendMessage(source.getSender(), "service.test.failed",
+                    Placeholder.component("service", displayName),
+                    Placeholder.parsed("provider", controller.getName()),
+                    Placeholder.unparsed("reason", String.valueOf(throwable.getMessage())));
+            plugin.getComponentLogger().error("The {} tests for {} could not be completed",
+                    entry.controllerType().getSimpleName(), controller.getName(), throwable);
+        });
         return Command.SINGLE_SUCCESS;
     }
 }

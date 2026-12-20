@@ -15,6 +15,8 @@ import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.LongAdder;
 import java.util.function.Consumer;
@@ -22,6 +24,8 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 public abstract class TestSuite<C extends Controller> {
+    private static final long STEP_TIMEOUT_SECONDS = 30;
+
     protected final CommandSourceStack source;
     protected final ServicePlugin plugin;
     protected final C controller;
@@ -232,7 +236,7 @@ public abstract class TestSuite<C extends Controller> {
 
     private CompletableFuture<@Nullable Void> invokeStep(final TestStep step, final @Nullable Player player) {
         try {
-            return step.action.apply(player);
+            return step.action.apply(player).orTimeout(STEP_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         } catch (final Throwable throwable) {
             return CompletableFuture.failedFuture(throwable);
         }
@@ -313,6 +317,7 @@ public abstract class TestSuite<C extends Controller> {
     private String rootMessage(final Throwable throwable) {
         var cause = throwable;
         while (cause.getCause() != null) cause = cause.getCause();
+        if (cause instanceof TimeoutException) return "timed out after " + STEP_TIMEOUT_SECONDS + " seconds";
         final var message = cause.getMessage();
         return message == null || message.isBlank() ? cause.getClass().getSimpleName() : message;
     }

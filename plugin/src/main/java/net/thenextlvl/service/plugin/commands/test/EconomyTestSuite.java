@@ -144,7 +144,13 @@ public final class EconomyTestSuite extends TestSuite<EconomyController> {
                     () -> assertResolveAccount(player),
                     () -> controller.deleteAccount(account).thenAccept(deleted -> {
                         if (deleted) pass("deleteAccount", "deleted disposable account " + player.getUniqueId());
-                        else fail("deleteAccount", "failed to delete account");
+                        else {
+                            final var leftover = "disposable account " + player.getUniqueId() + " with a balance of "
+                                    + account.getBalance(currency).toPlainString() + " " + currency.getName()
+                                    + " could not be deleted and remains in " + controller.getName();
+                            fail("deleteAccount", leftover);
+                            plugin.getComponentLogger().warn("Economy test: {}", leftover);
+                        }
 
                         assertAccountNotCached(player);
                     })
