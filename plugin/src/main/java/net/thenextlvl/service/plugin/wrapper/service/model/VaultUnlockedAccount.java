@@ -45,7 +45,7 @@ public final class VaultUnlockedAccount implements Account {
 
     @Override
     public TransactionResult deposit(final Number amount, final Currency currency) {
-        synchronized (lock()) {
+        return AccountLocks.withLock(economy, owner, currency, amount, () -> {
             if (!canHold(currency)) return TransactionResult.unsupported(currency);
             final var bdAmount = new BigDecimal(amount.toString());
             final var worldName = worldName(currency);
@@ -56,12 +56,12 @@ public final class VaultUnlockedAccount implements Account {
                 case SUCCESS -> TransactionResult.Status.SUCCESS;
                 case FAILURE, NOT_IMPLEMENTED -> TransactionResult.Status.FAILURE;
             });
-        }
+        });
     }
 
     @Override
     public TransactionResult withdraw(final Number amount, final Currency currency) {
-        synchronized (lock()) {
+        return AccountLocks.withLock(economy, owner, currency, amount, () -> {
             if (!canHold(currency)) return TransactionResult.unsupported(currency);
             final var bdAmount = new BigDecimal(amount.toString());
             final var worldName = worldName(currency);
@@ -75,24 +75,21 @@ public final class VaultUnlockedAccount implements Account {
                         : TransactionResult.Status.FAILURE;
                 case NOT_IMPLEMENTED -> TransactionResult.Status.FAILURE;
             });
-        }
+        });
     }
 
     @Override
     public TransactionResult setBalance(final Number balance, final Currency currency) {
-        synchronized (lock()) {
+        return AccountLocks.withLock(economy, owner, currency, balance, () -> {
             if (!canHold(currency)) return TransactionResult.unsupported(currency);
             final var current = getBalance(currency);
             final var difference = new BigDecimal(balance.toString()).subtract(current);
             if (difference.compareTo(BigDecimal.ZERO) > 0) return deposit(difference, currency);
             else if (difference.compareTo(BigDecimal.ZERO) < 0) return withdraw(difference.negate(), currency);
             return new TransactionResult(currency, balance, current, TransactionResult.Status.SUCCESS);
-        }
+        });
     }
 
-    private Object lock() {
-        return AccountLocks.of(economy, owner, world != null ? world.getName() : null);
-    }
 
     /**
      * VaultUnlocked cannot address a currency without a world.
