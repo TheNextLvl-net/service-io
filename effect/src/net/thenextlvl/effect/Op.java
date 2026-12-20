@@ -57,7 +57,7 @@ final class Op {
         @SuppressWarnings("unchecked")
         <S extends @Nullable Object> FlatMap(final Effect<S> source, final Function<? super S, ? extends Effect<? extends T>> next) {
             this.source = Objects.requireNonNull(source, "source");
-            this.next = (Function<@Nullable Object, ? extends Effect<?>>) (Function<?, ?>) Objects.requireNonNull(next, "next");
+            this.next = (Function<@Nullable Object, ? extends Effect<?>>) Objects.requireNonNull(next, "next");
         }
     }
 
@@ -79,7 +79,7 @@ final class Op {
         ) {
             this.source = Objects.requireNonNull(source, "source");
             this.failure = Objects.requireNonNull(failure, "failure");
-            this.success = (Function<@Nullable Object, ? extends Effect<?>>) (Function<?, ?>) Objects.requireNonNull(success, "success");
+            this.success = (Function<@Nullable Object, ? extends Effect<?>>) Objects.requireNonNull(success, "success");
             this.catchesInterruption = catchesInterruption;
         }
     }
