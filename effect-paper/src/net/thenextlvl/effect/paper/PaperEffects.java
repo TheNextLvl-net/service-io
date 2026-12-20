@@ -166,9 +166,16 @@ public final class PaperEffects {
         }
     }
 
+    /**
+     * The plugin's async scheduler. While the plugin is being disabled the scheduler refuses new tasks, so they run
+     * on virtual threads instead, until {@link #uninstall()} closes the runtime and interrupts them.
+     */
     private static final class Async {
-        private static final Context INSTANCE = Context.of("async",
-                task -> Bukkit.getAsyncScheduler().runNow(plugin(), scheduled -> task.run()));
+        private static final Context INSTANCE = Context.of("async", task -> {
+            final var owner = plugin();
+            if (owner.isEnabled()) Bukkit.getAsyncScheduler().runNow(owner, scheduled -> task.run());
+            else Thread.ofVirtual().name(owner.getName() + " shutdown task").start(task);
+        });
     }
 
     private record Region(World world, int chunkX, int chunkZ) implements Context {
