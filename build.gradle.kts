@@ -46,7 +46,7 @@ allprojects {
     }
 
     dependencies {
-        compileOnly("io.papermc.paper:paper-api:26.3.build.238-stable")
+        compileOnly("io.papermc.paper:paper-api:26.4.1.build.79-alpha")
         compileOnly("net.thenextlvl:vault-api:1.7.1")
         compileOnly("net.milkbowl.vault:VaultUnlockedAPI:2.15") {
             exclude("com.github.MilkBowl", "VaultAPI")
