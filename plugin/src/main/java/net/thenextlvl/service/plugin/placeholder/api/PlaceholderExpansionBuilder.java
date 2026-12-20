@@ -6,12 +6,12 @@ import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 
 public final class PlaceholderExpansionBuilder extends PlaceholderExpansion {
-    private final Set<PlaceholderStore<?>> stores = new HashSet<>();
+    private final Set<PlaceholderStore<?>> stores = new LinkedHashSet<>();
     private final String identifier;
 
     private String author;
@@ -28,7 +28,8 @@ public final class PlaceholderExpansionBuilder extends PlaceholderExpansion {
     }
 
     public PlaceholderExpansionBuilder registerStore(final PlaceholderStore<?> store) {
-        if (store.isEnabled()) stores.add(store);
+        // keep disabled stores too, they become available once their service is registered
+        stores.add(store);
         return this;
     }
 
@@ -72,6 +73,6 @@ public final class PlaceholderExpansionBuilder extends PlaceholderExpansion {
         return player == null ? null : stores.stream()
                                        .map(store -> store.resolve(player, params))
                                        .filter(Objects::nonNull)
-                                       .findAny().orElse(null);
+                                       .findFirst().orElse(null);
     }
 }

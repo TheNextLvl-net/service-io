@@ -8,12 +8,22 @@ import org.bukkit.event.server.ServiceUnregisterEvent;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
 
-import java.util.HashMap;
+import java.util.Comparator;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.regex.Pattern;
 
 public abstract class PlaceholderStore<T> implements Listener {
-    private final Map<Pattern, PlaceholderResolver<T>> resolvers = new HashMap<>();
+    // the most specific patterns come first, broad ones like balance_%s would otherwise
+    // swallow params meant for balance_currency_%s_world_%s
+    private static final Comparator<Pattern> SPECIFICITY = Comparator
+            .<Pattern>comparingInt(pattern -> -literalLength(pattern))
+            .thenComparingInt(PlaceholderStore::wildcards)
+            .thenComparing(Pattern::pattern);
+
+    private final Map<Pattern, PlaceholderResolver<T>> resolvers = new TreeMap<>(SPECIFICITY);
+    private static final String WILDCARD = "([^{}]+)";
+
     private final Class<T> providerClass;
     private @Nullable T provider;
 
@@ -34,10 +44,18 @@ public abstract class PlaceholderStore<T> implements Listener {
     }
 
     protected final void registerResolver(final String regex, final PlaceholderResolver<T> resolver) {
-        resolvers.put(Pattern.compile(regex.replace("%s", "([^{}]+)")), resolver);
+        resolvers.put(Pattern.compile(regex.replace("%s", WILDCARD)), resolver);
     }
 
     protected abstract void registerResolvers();
+
+    private static int wildcards(final Pattern pattern) {
+        return pattern.pattern().split(Pattern.quote(WILDCARD), -1).length - 1;
+    }
+
+    private static int literalLength(final Pattern pattern) {
+        return pattern.pattern().length() - wildcards(pattern) * WILDCARD.length();
+    }
 
     public final @Nullable String resolve(final OfflinePlayer player, final String params) {
         try {
