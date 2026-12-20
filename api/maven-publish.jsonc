@@ -8,7 +8,7 @@
     }
   },
   "sources": true,
-  "scm": "https://github.com/TheNextLvl-net/characters",
+  "scm": "https://github.com/TheNextLvl-net/service-io",
   "repositories": {
     "thenextlvl": {
       "url": "https://repo.thenextlvl.net/releases",

@@ -1,6 +1,6 @@
 {
   "name": "effect",
-  "group": "net.thenextlvl",
+  "group": "net.thenextlvl.services",
   "sources": true,
   "scm": "https://github.com/TheNextLvl-net/service-io",
   "repositories": {
