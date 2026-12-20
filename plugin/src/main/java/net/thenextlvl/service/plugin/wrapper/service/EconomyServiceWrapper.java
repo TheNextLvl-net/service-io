@@ -91,14 +91,20 @@ public final class EconomyServiceWrapper implements EconomyController, Wrapper {
     @Override
     public CompletableFuture<Account> createAccount(final OfflinePlayer player) {
         return CompletableFuture.completedFuture(economy.createPlayerAccount(player))
-                .thenApply(account -> getAccount(player).orElseThrow());
+                .thenApply(created -> {
+                    if (!created) throw new IllegalStateException("Failed to create account for " + player.getUniqueId() + "" + ", it may already exist");
+                    return getAccount(player).orElseThrow();
+                });
     }
 
     @Override
     public CompletableFuture<Account> createAccount(final OfflinePlayer player, @Nullable final World world) {
         if (world == null) return createAccount(player);
         return CompletableFuture.completedFuture(economy.createPlayerAccount(player, world.getName()))
-                .thenApply(account -> getAccount(player, world).orElseThrow());
+                .thenApply(created -> {
+                    if (!created) throw new IllegalStateException("Failed to create account for " + player.getUniqueId() + " in world " + world.getName() + ", it may already exist");
+                    return getAccount(player, world).orElseThrow();
+                });
     }
 
     @Override

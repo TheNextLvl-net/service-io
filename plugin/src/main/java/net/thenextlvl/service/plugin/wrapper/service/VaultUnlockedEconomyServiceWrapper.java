@@ -92,7 +92,10 @@ public final class VaultUnlockedEconomyServiceWrapper implements EconomyControll
     public CompletableFuture<Account> createAccount(final OfflinePlayer player) {
         final var name = player.getName() != null ? player.getName() : player.getUniqueId().toString();
         return CompletableFuture.completedFuture(economy.createAccount(player.getUniqueId(), name, true))
-                .thenApply(created -> getAccount(player).orElseThrow());
+                .thenApply(created -> {
+                    if (!created) throw new IllegalStateException("Failed to create account for " + player.getUniqueId() + "" + ", it may already exist");
+                    return getAccount(player).orElseThrow();
+                });
     }
 
     @Override
@@ -100,7 +103,10 @@ public final class VaultUnlockedEconomyServiceWrapper implements EconomyControll
         if (world == null) return createAccount(player);
         final var name = player.getName() != null ? player.getName() : player.getUniqueId().toString();
         return CompletableFuture.completedFuture(economy.createAccount(player.getUniqueId(), name, world.getName(), true))
-                .thenApply(created -> getAccount(player, world).orElseThrow());
+                .thenApply(created -> {
+                    if (!created) throw new IllegalStateException("Failed to create account for " + player.getUniqueId() + " in world " + world.getName() + ", it may already exist");
+                    return getAccount(player, world).orElseThrow();
+                });
     }
 
     @Override
@@ -110,7 +116,8 @@ public final class VaultUnlockedEconomyServiceWrapper implements EconomyControll
 
     @Override
     public CompletableFuture<Boolean> deleteAccount(final OfflinePlayer player, final World world) {
-        return deleteAccount(player);
+        // VaultUnlocked has no world-scoped deletion, and deleting globally would wipe every world's balance
+        return CompletableFuture.completedFuture(false);
     }
 
     @Override
