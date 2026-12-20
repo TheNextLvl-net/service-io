@@ -13,3 +13,4 @@ Both wrappers complete the future exceptionally with `IllegalStateException` whe
 - Callers can no longer mutate an existing account while believing they created a new one.
 - Vault's boolean result does not say why creation failed, so the message says the account "may already exist" even when the cause was something else.
 - Callers that relied on getting the existing account back must resolve it first, as the economy converter does.
+- The Vault bridges check for an existing account before creating one and return `false` for it, as Vault expects, instead of logging the resulting exception as an error.

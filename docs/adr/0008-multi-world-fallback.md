@@ -14,5 +14,6 @@ Vault APIs accept an optional world name. ServiceIO controllers may throw `Capab
 ## Consequences and known problems
 - Single-world providers work with world-aware Vault callers.
 - A missing world account silently resolves to the global one, which callers cannot tell apart.
-- `createPlayerAccount(player, world)` in the Vault bridge and `createAccount(uuid, name, world)` in the VaultUnlocked bridge also fall back to creating a global account when world-scoped creation fails, not only when it is unsupported. This predates v3 and is unchanged.
+- Account creation in the bridges only falls back to a global account when the world is unknown or the controller lacks `MULTI_WORLD`. A failed world-scoped creation returns `false` and is logged, instead of silently creating a global account.
+- An unknown world name resolves to the global scope in lookups and creation, as Vault expects for providers without world support; this is not reported, since it is valid Vault usage.
 - Chat profile lookups do not check capabilities before world-scoped calls; only economy bridges do.
