@@ -10,7 +10,7 @@ Accepted
 
 ## Decision
 
-Both wrappers complete the future exceptionally with `IllegalStateException` when the provider returns `false`.
+Both wrappers fail the effect with an `IllegalStateException` (`Cause.Kind.FAILURE`, see [ADR 17](0017-effects.md)) when the provider returns `false`.
 
 ## Consequences
 

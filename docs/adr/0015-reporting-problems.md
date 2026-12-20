@@ -14,7 +14,8 @@ ServiceIO always reports when something goes wrong, for example timeouts, failed
 
 - **Conversions** check for data the target cannot hold before writing anything, and abort with a list of blockers if they find any (see [ADR 10](0010-conversion-semantics.md)). During the conversion, data that was not copied completely is a warning, and items that could not be converted are failures. Both are logged in full and summarized to the command sender.
 - **Diagnostics** fail a step that does not finish within 30 seconds, report a suite that could not be completed, and report disposable accounts that could not be cleaned up (see [ADR 6](0006-economy-diagnostics.md)).
-- **Vault bridges** never wait without a limit; every timeout, failure and interruption is logged with the service involved (see [ADR 7](0007-synchronous-bridge-resolution.md)).
+- **Vault bridges** never wait without a limit; every timeout, failure and interruption of an awaited effect is logged with the service involved (see [ADR 7](0007-synchronous-bridge-resolution.md)).
+- **Effects** that nobody observes report their failures to the runtime's reporter, which logs to ServiceIO's logger once the Paper runtime is installed (see [ADR 17](0017-effects.md)). `/service convert` runs its conversion with `fork()` and reports the outcome itself.
 - **Balance locks** log every transaction that is rejected because the lock could not be acquired in time (see [ADR 3](0003-account-locking.md)).
 
 ## Consequences

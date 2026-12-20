@@ -17,16 +17,18 @@ Accepted
 - **Items are isolated:** each account, bank, group, player, hologram and character is converted on its own. A failure is recorded with its cause and the remaining items are still converted.
 - **Losses are warnings:** a setter that reports failure, or a value that reads back differently from the source, is recorded as a warning naming the item and the value. Items that already exist in a hologram or character target are skipped with a warning.
 - **Results:** the command reports success, success with warnings, or incomplete (failures), and logs every warning and failure. At most 5 details are sent to the sender.
-- Every conversion's future completes only after all destination work.
+- Every conversion is a lazy effect (see [ADR 17](0017-effects.md)) that completes only after all destination work. `/service convert` runs it with `fork()`; the items run with `Effect.all`, each wrapped so that its failure is recorded instead of failing the conversion.
 - Groups are created before group memberships are copied.
 - Each economy account is resolved or created once, then every currency is copied. Banks copy every currency too.
 - Currencies are matched by name. A missing currency is created if the target has `CURRENCY_CREATION`; otherwise the source default currency maps to the target default (reported as a warning before writing); otherwise the conversion is blocked. Currencies are only created after all checks passed.
-- Failures before a converter returns its future, including sending the start message, still release the conversion lock.
+- Failures before the conversion runs, including sending the start message, and an interruption of the conversion (for example when the plugin is disabled) still release the conversion lock, which is released in an `ensuring` finalizer.
+- Hologram and character conversions run their preflight on the server thread (`Effect.sync`, the global region on Folia) and convert each item in the region that owns its location (`PaperEffects.region`); characters without a location are converted on the global region. Economy, bank, chat, group and permission conversions do not switch threads themselves; their steps run wherever the providers' effects end.
 
 ## Consequences and known problems
 
 - There is no rollback. Items converted before a failure stay in the target; a partially converted item (e.g. a hologram whose third line failed) stays partially converted.
 - Name matching means a source "Dollars" default is copied into a newly created "Dollars" currency on a target whose default is "Coins", rather than into "Coins".
 - Read-back comparisons warn whenever a provider normalizes a value (e.g. reformats text, clamps a range), even if nothing meaningful was lost.
-- Hologram and character conversions run on an asynchronous thread. Providers that require the main thread for entity operations fail every item; these failures are reported, but such conversions cannot succeed yet.
+- Hologram and character conversions used to run on an asynchronous thread, so providers that require the main thread for entity operations failed every item. They now run on the region that owns the item's location, which is the main thread on Paper. The source and the new item share that location, so both are read and written there; a character without a location is converted on the global region, which on Folia does not own any entity.
+- A conversion runs once per command; its report collects the problems of every run, so the same converter must not be run twice.
 - Group and permission conversion have no capability checks, because the group API has no capabilities.

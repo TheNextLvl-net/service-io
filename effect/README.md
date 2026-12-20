@@ -109,7 +109,7 @@ Effect.all(Effect.async(() -> loadA()), Effect.async(() -> loadB()))
 
 ## Setup
 
-Install the Paper runtime when the plugin is enabled and uninstall it when it is disabled (ServiceIO does not do this yet):
+Install the Paper runtime when the plugin is enabled and uninstall it when it is disabled, as `ServicePlugin` does:
 
 ```java
 PaperEffects.install(this);   // onEnable
