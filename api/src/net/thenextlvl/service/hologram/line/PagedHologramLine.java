@@ -1,13 +1,15 @@
 package net.thenextlvl.service.hologram.line;
 
+import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.capability.CapabilityException;
 import net.thenextlvl.service.hologram.HologramCapability;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.CheckReturnValue;
+import org.jetbrains.annotations.Contract;
 
 import java.time.Duration;
 import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
@@ -16,6 +18,12 @@ import java.util.stream.Stream;
  * Each page can be of any static line type (text, item, block, entity),
  * allowing for animations, GIF-like effects, and dynamic content.
  *
+ * @implSpec Methods returning an {@link Effect} must not do any work when they are called: they only describe the
+ * work, and loading, saving and every other side effect happen when the returned effect is run, again on
+ * every run. This is what makes them {@code @Contract(pure = true)}, so that static analysis can warn about
+ * effects that are created and never run.
+ * Problems listed under {@code @throws} for such a method are either thrown when it is called or make the
+ * effect fail when it runs, so callers must expect both.
  * @see HologramCapability#PAGINATION
  * @since 3.0.0
  */
@@ -300,11 +308,13 @@ public interface PagedHologramLine extends HologramLine {
      * This is equivalent to calling {@link #cyclePage(Player, int)} with an amount of one.
      *
      * @param player the player
-     * @return a future that completes when the page has been cycled
+     * @return a lazy effect that completes when the page has been cycled
      * @see #cyclePage(Player, int)
      * @since 3.0.0
      */
-    CompletableFuture<Boolean> cyclePage(Player player);
+    @CheckReturnValue
+    @Contract(pure = true)
+    Effect<Boolean> cyclePage(Player player);
 
     /**
      * Cycles the page of this line for the given player by the given amount.
@@ -314,22 +324,26 @@ public interface PagedHologramLine extends HologramLine {
      *
      * @param player the player
      * @param amount the amount to cycle by; negative amounts cycle backwards
-     * @return a future that completes when the page has been cycled
+     * @return a lazy effect that completes when the page has been cycled
      * @since 3.0.0
      */
-    CompletableFuture<Boolean> cyclePage(Player player, int amount);
+    @CheckReturnValue
+    @Contract(pure = true)
+    Effect<Boolean> cyclePage(Player player, int amount);
 
     /**
      * Sets the page of this line for the given player.
      *
      * @param player the player
      * @param page   the page index
-     * @return a future that completes when the page has been set
+     * @return a lazy effect that completes when the page has been set
      * @throws IndexOutOfBoundsException if the page index is out of bounds
      * @see #getPageCount()
      * @since 3.0.0
      */
-    CompletableFuture<Boolean> setPage(Player player, int page) throws IndexOutOfBoundsException;
+    @CheckReturnValue
+    @Contract(pure = true)
+    Effect<Boolean> setPage(Player player, int page) throws IndexOutOfBoundsException;
 
     /**
      * Gets the current page index of this line for the given player.

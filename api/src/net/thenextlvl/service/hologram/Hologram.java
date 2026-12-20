@@ -1,5 +1,6 @@
 package net.thenextlvl.service.hologram;
 
+import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.capability.CapabilityException;
 import net.thenextlvl.service.hologram.line.BlockHologramLine;
 import net.thenextlvl.service.hologram.line.EntityHologramLine;
@@ -12,6 +13,8 @@ import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.CheckReturnValue;
+import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.Nullable;
 
@@ -19,7 +22,6 @@ import java.util.Collection;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
 /**
@@ -27,6 +29,12 @@ import java.util.stream.Stream;
  * This interface provides methods for managing the hologram's lines, visibility, position,
  * and persistence.
  *
+ * @implSpec Methods returning an {@link Effect} must not do any work when they are called: they only describe the
+ * work, and loading, saving and every other side effect happen when the returned effect is run, again on
+ * every run. This is what makes them {@code @Contract(pure = true)}, so that static analysis can warn about
+ * effects that are created and never run.
+ * Problems listed under {@code @throws} for such a method are either thrown when it is called or make the
+ * effect fail when it runs, so callers must expect both.
  * @since 2.2.0
  */
 public interface Hologram extends Iterable<HologramLine> {
@@ -92,11 +100,13 @@ public interface Hologram extends Iterable<HologramLine> {
      * Asynchronously teleports the hologram to the specified location.
      *
      * @param location the target location to teleport the hologram to
-     * @return a {@link CompletableFuture} that completes with {@code true}
+     * @return a lazy effect that produces {@code true}
      * if the hologram was teleported, {@code false} otherwise
      * @since 3.0.0
      */
-    CompletableFuture<Boolean> teleportAsync(Location location);
+    @CheckReturnValue
+    @Contract(pure = true)
+    Effect<Boolean> teleportAsync(Location location);
 
     /**
      * Returns all lines of this hologram.

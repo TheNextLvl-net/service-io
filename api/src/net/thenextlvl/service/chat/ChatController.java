@@ -1,18 +1,26 @@
 package net.thenextlvl.service.chat;
 
+import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.Controller;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.World;
+import org.jetbrains.annotations.CheckReturnValue;
+import org.jetbrains.annotations.Contract;
 
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 
 /**
  * The ChatController interface provides methods to retrieve a chat profile of a player.
  *
  * @implSpec Implementations must be thread-safe. All methods may be called from any thread,
  * including the main server thread and asynchronous task threads concurrently.
+ * Methods returning an {@link Effect} must not do any work when they are called: they only describe the
+ * work, and loading, saving and every other side effect happen when the returned effect is run, again on
+ * every run. This is what makes them {@code @Contract(pure = true)}, so that static analysis can warn about
+ * effects that are created and never run.
+ * Problems listed under {@code @throws} for such a method are either thrown when it is called or make the
+ * effect fail when it runs, so callers must expect both.
  * @since 1.0.0
  */
 public interface ChatController extends Controller {
@@ -20,30 +28,36 @@ public interface ChatController extends Controller {
      * Loads the chat profile for the given OfflinePlayer.
      *
      * @param player The OfflinePlayer whose ChatProfile is to be retrieved.
-     * @return a CompletableFuture that will complete with the chat profile
+     * @return a lazy effect that produces the chat profile
      * @since 3.0.0
      */
-    CompletableFuture<ChatProfile> loadProfile(OfflinePlayer player);
+    @CheckReturnValue
+    @Contract(pure = true)
+    Effect<ChatProfile> loadProfile(OfflinePlayer player);
 
     /**
      * Loads the chat profile for the given OfflinePlayer in the specified world.
      *
      * @param player The OfflinePlayer whose chat profile is to be retrieved.
      * @param world  The world for which the chat profile is requested.
-     * @return A CompletableFuture that will complete with the chat profile.
+     * @return a lazy effect that produces the chat profile.
      * @since 3.0.0
      */
-    CompletableFuture<ChatProfile> loadProfile(OfflinePlayer player, World world);
+    @CheckReturnValue
+    @Contract(pure = true)
+    Effect<ChatProfile> loadProfile(OfflinePlayer player, World world);
 
     /**
      * Loads the chat profile for the given UUID.
      *
      * @param uuid The UUID of the player whose ChatProfile is to be retrieved.
-     * @return A CompletableFuture that will complete with the chat profile.
+     * @return a lazy effect that produces the chat profile.
      * @since 3.0.0
      */
-    default CompletableFuture<ChatProfile> loadProfile(final UUID uuid) {
-        return loadProfile(getPlugin().getServer().getOfflinePlayer(uuid));
+    @CheckReturnValue
+    @Contract(pure = true)
+    default Effect<ChatProfile> loadProfile(final UUID uuid) {
+        return Effect.defer(() -> loadProfile(getPlugin().getServer().getOfflinePlayer(uuid)));
     }
 
     /**
@@ -51,24 +65,28 @@ public interface ChatController extends Controller {
      *
      * @param uuid  The UUID of the player whose ChatProfile is to be retrieved.
      * @param world The world for which the ChatProfile is requested.
-     * @return A CompletableFuture that will complete with the chat profile.
+     * @return a lazy effect that produces the chat profile.
      * @since 3.0.0
      */
-    default CompletableFuture<ChatProfile> loadProfile(final UUID uuid, final World world) {
-        return loadProfile(getPlugin().getServer().getOfflinePlayer(uuid), world);
+    @CheckReturnValue
+    @Contract(pure = true)
+    default Effect<ChatProfile> loadProfile(final UUID uuid, final World world) {
+        return Effect.defer(() -> loadProfile(getPlugin().getServer().getOfflinePlayer(uuid), world));
     }
 
     /**
      * Resolves the chat profile for the given OfflinePlayer, loading from the backing store if not cached.
      *
      * @param player The OfflinePlayer whose ChatProfile is to be resolved.
-     * @return a CompletableFuture that will complete with the chat profile
+     * @return a lazy effect that produces the chat profile
      * @since 3.0.0
      */
-    default CompletableFuture<ChatProfile> resolveProfile(final OfflinePlayer player) {
-        return getProfile(player)
-                .map(CompletableFuture::completedFuture)
-                .orElseGet(() -> loadProfile(player));
+    @CheckReturnValue
+    @Contract(pure = true)
+    default Effect<ChatProfile> resolveProfile(final OfflinePlayer player) {
+        return Effect.defer(() -> getProfile(player)
+                .map(Effect::succeed)
+                .orElseGet(() -> loadProfile(player)));
     }
 
     /**
@@ -76,26 +94,30 @@ public interface ChatController extends Controller {
      *
      * @param player The OfflinePlayer whose chat profile is to be resolved.
      * @param world  The world for which the chat profile is requested.
-     * @return A CompletableFuture that will complete with the chat profile.
+     * @return a lazy effect that produces the chat profile.
      * @since 3.0.0
      */
-    default CompletableFuture<ChatProfile> resolveProfile(final OfflinePlayer player, final World world) {
-        return getProfile(player, world)
-                .map(CompletableFuture::completedFuture)
-                .orElseGet(() -> loadProfile(player, world));
+    @CheckReturnValue
+    @Contract(pure = true)
+    default Effect<ChatProfile> resolveProfile(final OfflinePlayer player, final World world) {
+        return Effect.defer(() -> getProfile(player, world)
+                .map(Effect::succeed)
+                .orElseGet(() -> loadProfile(player, world)));
     }
 
     /**
      * Resolves the chat profile for the given UUID, loading from the backing store if not cached.
      *
      * @param uuid The UUID of the player whose ChatProfile is to be resolved.
-     * @return A CompletableFuture that will complete with the chat profile.
+     * @return a lazy effect that produces the chat profile.
      * @since 3.0.0
      */
-    default CompletableFuture<ChatProfile> resolveProfile(final UUID uuid) {
-        return getProfile(uuid)
-                .map(CompletableFuture::completedFuture)
-                .orElseGet(() -> loadProfile(uuid));
+    @CheckReturnValue
+    @Contract(pure = true)
+    default Effect<ChatProfile> resolveProfile(final UUID uuid) {
+        return Effect.defer(() -> getProfile(uuid)
+                .map(Effect::succeed)
+                .orElseGet(() -> loadProfile(uuid)));
     }
 
     /**
@@ -103,13 +125,15 @@ public interface ChatController extends Controller {
      *
      * @param uuid  The UUID of the player whose ChatProfile is to be resolved.
      * @param world The world for which the ChatProfile is requested.
-     * @return A CompletableFuture that will complete with the chat profile.
+     * @return a lazy effect that produces the chat profile.
      * @since 3.0.0
      */
-    default CompletableFuture<ChatProfile> resolveProfile(final UUID uuid, final World world) {
-        return getProfile(uuid, world)
-                .map(CompletableFuture::completedFuture)
-                .orElseGet(() -> loadProfile(uuid, world));
+    @CheckReturnValue
+    @Contract(pure = true)
+    default Effect<ChatProfile> resolveProfile(final UUID uuid, final World world) {
+        return Effect.defer(() -> getProfile(uuid, world)
+                .map(Effect::succeed)
+                .orElseGet(() -> loadProfile(uuid, world)));
     }
 
     /**

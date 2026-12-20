@@ -1,18 +1,19 @@
 package net.thenextlvl.service.economy;
 
+import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.Controller;
 import net.thenextlvl.service.capability.CapabilityException;
 import net.thenextlvl.service.capability.CapabilityProvider;
 import net.thenextlvl.service.economy.currency.CurrencyController;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.World;
+import org.jetbrains.annotations.CheckReturnValue;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 
 /**
  * Central controller for managing player accounts and currencies.
@@ -22,6 +23,12 @@ import java.util.concurrent.CompletableFuture;
  *
  * @implSpec Implementations must be thread-safe. All methods may be called from any thread,
  * including the main server thread and asynchronous task threads concurrently.
+ * Methods returning an {@link Effect} must not do any work when they are called: they only describe the
+ * work, and loading, saving and every other side effect happen when the returned effect is run, again on
+ * every run. This is what makes them {@code @Contract(pure = true)}, so that static analysis can warn about
+ * effects that are created and never run.
+ * Problems listed under {@code @throws} for such a method are either thrown when it is called or make the
+ * effect fail when it runs, so callers must expect both.
  * @since 1.0.0
  */
 public interface EconomyController extends Controller, CapabilityProvider<EconomyCapability> {
@@ -104,31 +111,37 @@ public interface EconomyController extends Controller, CapabilityProvider<Econom
     /**
      * Loads all accounts from the backing store.
      *
-     * @return a future that completes with an unmodifiable set of all accounts
+     * @return a lazy effect that produces an unmodifiable set of all accounts
      * @since 3.0.0
      */
-    CompletableFuture<@Unmodifiable Set<Account>> loadAccounts();
+    @CheckReturnValue
+    @Contract(pure = true)
+    Effect<@Unmodifiable Set<Account>> loadAccounts();
 
     /**
      * Loads all accounts from the backing store.
      *
      * @param world the world from which to load all accounts
-     * @return a future that completes with an unmodifiable set of all accounts
+     * @return a lazy effect that produces an unmodifiable set of all accounts
      * @since 3.0.0
      */
-    CompletableFuture<@Unmodifiable Set<Account>> loadAccounts(World world);
+    @CheckReturnValue
+    @Contract(pure = true)
+    Effect<@Unmodifiable Set<Account>> loadAccounts(World world);
 
     /**
      * Retrieves the account for the specified player, loading from the backing store if not cached.
      *
      * @param player the player whose account is being resolved
-     * @return a future that completes with the account, or empty if it does not exist
+     * @return a lazy effect that produces the account, or empty if it does not exist
      * @since 3.0.0
      */
-    default CompletableFuture<Optional<Account>> resolveAccount(final OfflinePlayer player) {
-        return getAccount(player)
-                .map(account -> CompletableFuture.completedFuture(Optional.of(account)))
-                .orElseGet(() -> loadAccount(player));
+    @CheckReturnValue
+    @Contract(pure = true)
+    default Effect<Optional<Account>> resolveAccount(final OfflinePlayer player) {
+        return Effect.defer(() -> getAccount(player)
+                .map(account -> Effect.succeed(Optional.of(account)))
+                .orElseGet(() -> loadAccount(player)));
     }
 
     /**
@@ -136,25 +149,29 @@ public interface EconomyController extends Controller, CapabilityProvider<Econom
      *
      * @param player the player whose account is being resolved
      * @param world  the world scope of the account
-     * @return a future that completes with the account, or empty if it does not exist
+     * @return a lazy effect that produces the account, or empty if it does not exist
      * @throws CapabilityException if multi-world is not supported
      * @since 3.0.0
      */
-    default CompletableFuture<Optional<Account>> resolveAccount(final OfflinePlayer player, final World world) {
-        return getAccount(player, world)
-                .map(account -> CompletableFuture.completedFuture(Optional.of(account)))
-                .orElseGet(() -> loadAccount(player, world));
+    @CheckReturnValue
+    @Contract(pure = true)
+    default Effect<Optional<Account>> resolveAccount(final OfflinePlayer player, final World world) {
+        return Effect.defer(() -> getAccount(player, world)
+                .map(account -> Effect.succeed(Optional.of(account)))
+                .orElseGet(() -> loadAccount(player, world)));
     }
 
     /**
      * Retrieves the account with the specified UUID, loading from the backing store if not cached.
      *
      * @param uuid the UUID of the account owner
-     * @return a future that completes with the account, or empty if it does not exist
+     * @return a lazy effect that produces the account, or empty if it does not exist
      * @since 3.0.0
      */
-    default CompletableFuture<Optional<Account>> resolveAccount(final UUID uuid) {
-        return resolveAccount(getPlugin().getServer().getOfflinePlayer(uuid));
+    @CheckReturnValue
+    @Contract(pure = true)
+    default Effect<Optional<Account>> resolveAccount(final UUID uuid) {
+        return Effect.defer(() -> resolveAccount(getPlugin().getServer().getOfflinePlayer(uuid)));
     }
 
     /**
@@ -162,43 +179,51 @@ public interface EconomyController extends Controller, CapabilityProvider<Econom
      *
      * @param uuid  the UUID of the account owner
      * @param world the world scope of the account
-     * @return a future that completes with the account, or empty if it does not exist
+     * @return a lazy effect that produces the account, or empty if it does not exist
      * @throws CapabilityException if multi-world is not supported
      * @since 3.0.0
      */
-    default CompletableFuture<Optional<Account>> resolveAccount(final UUID uuid, final World world) {
-        return resolveAccount(getPlugin().getServer().getOfflinePlayer(uuid), world);
+    @CheckReturnValue
+    @Contract(pure = true)
+    default Effect<Optional<Account>> resolveAccount(final UUID uuid, final World world) {
+        return Effect.defer(() -> resolveAccount(getPlugin().getServer().getOfflinePlayer(uuid), world));
     }
 
     /**
      * Loads the account for the specified player from the backing store.
      *
      * @param player the player whose account is being loaded
-     * @return a future that completes with the account, or empty if it does not exist
+     * @return a lazy effect that produces the account, or empty if it does not exist
      * @since 3.0.0
      */
-    CompletableFuture<Optional<Account>> loadAccount(OfflinePlayer player);
+    @CheckReturnValue
+    @Contract(pure = true)
+    Effect<Optional<Account>> loadAccount(OfflinePlayer player);
 
     /**
      * Loads the account for the specified player in the given world from the backing store.
      *
      * @param player the player whose account is being loaded
      * @param world  the world scope of the account
-     * @return a future that completes with the account, or empty if it does not exist
+     * @return a lazy effect that produces the account, or empty if it does not exist
      * @throws CapabilityException if multi-world is not supported
      * @since 3.0.0
      */
-    CompletableFuture<Optional<Account>> loadAccount(OfflinePlayer player, World world);
+    @CheckReturnValue
+    @Contract(pure = true)
+    Effect<Optional<Account>> loadAccount(OfflinePlayer player, World world);
 
     /**
      * Loads the account with the specified UUID from the backing store.
      *
      * @param uuid the UUID of the account owner
-     * @return a future that completes with the account, or empty if it does not exist
+     * @return a lazy effect that produces the account, or empty if it does not exist
      * @since 3.0.0
      */
-    default CompletableFuture<Optional<Account>> loadAccount(final UUID uuid) {
-        return loadAccount(getPlugin().getServer().getOfflinePlayer(uuid));
+    @CheckReturnValue
+    @Contract(pure = true)
+    default Effect<Optional<Account>> loadAccount(final UUID uuid) {
+        return Effect.defer(() -> loadAccount(getPlugin().getServer().getOfflinePlayer(uuid)));
     }
 
     /**
@@ -206,46 +231,54 @@ public interface EconomyController extends Controller, CapabilityProvider<Econom
      *
      * @param uuid  the UUID of the account owner
      * @param world the world scope of the account
-     * @return a future that completes with the account, or empty if it does not exists
+     * @return a lazy effect that produces the account, or empty if it does not exists
      * @throws CapabilityException if multi-world is not supported
      * @since 3.0.0
      */
-    default CompletableFuture<Optional<Account>> loadAccount(final UUID uuid, final World world) {
-        return loadAccount(getPlugin().getServer().getOfflinePlayer(uuid), world);
+    @CheckReturnValue
+    @Contract(pure = true)
+    default Effect<Optional<Account>> loadAccount(final UUID uuid, final World world) {
+        return Effect.defer(() -> loadAccount(getPlugin().getServer().getOfflinePlayer(uuid), world));
     }
 
     /**
      * Creates an account for the specified player.
      *
      * @param player the player for whom the account will be created
-     * @return a future that completes with the created account
+     * @return a lazy effect that produces the created account
      * @throws IllegalStateException if a similar account already exists
      * @since 3.0.0
      */
-    CompletableFuture<Account> createAccount(OfflinePlayer player);
+    @CheckReturnValue
+    @Contract(pure = true)
+    Effect<Account> createAccount(OfflinePlayer player);
 
     /**
      * Creates an account for the specified player in the given world.
      *
      * @param player the player for whom the account will be created
      * @param world  the world scope of the account
-     * @return a future that completes with the created account
+     * @return a lazy effect that produces the created account
      * @throws IllegalStateException if a similar account already exists
      * @throws CapabilityException   if multi-world is not supported
      * @since 3.0.0
      */
-    CompletableFuture<Account> createAccount(OfflinePlayer player, World world);
+    @CheckReturnValue
+    @Contract(pure = true)
+    Effect<Account> createAccount(OfflinePlayer player, World world);
 
     /**
      * Creates an account with the given UUID.
      *
      * @param uuid the UUID of the account owner
-     * @return a future that completes with the created account
+     * @return a lazy effect that produces the created account
      * @throws IllegalStateException if a similar account already exists
      * @since 3.0.0
      */
-    default CompletableFuture<Account> createAccount(final UUID uuid) {
-        return createAccount(getPlugin().getServer().getOfflinePlayer(uuid));
+    @CheckReturnValue
+    @Contract(pure = true)
+    default Effect<Account> createAccount(final UUID uuid) {
+        return Effect.defer(() -> createAccount(getPlugin().getServer().getOfflinePlayer(uuid)));
     }
 
     /**
@@ -253,57 +286,67 @@ public interface EconomyController extends Controller, CapabilityProvider<Econom
      *
      * @param uuid  the UUID of the account owner
      * @param world the world scope of the account
-     * @return a future that completes with the created account
+     * @return a lazy effect that produces the created account
      * @throws IllegalStateException if a similar account already exists
      * @throws CapabilityException   if multi-world is not supported
      * @since 3.0.0
      */
-    default CompletableFuture<Account> createAccount(final UUID uuid, final World world) {
-        return createAccount(getPlugin().getServer().getOfflinePlayer(uuid), world);
+    @CheckReturnValue
+    @Contract(pure = true)
+    default Effect<Account> createAccount(final UUID uuid, final World world) {
+        return Effect.defer(() -> createAccount(getPlugin().getServer().getOfflinePlayer(uuid), world));
     }
 
     /**
      * Deletes the specified account.
      *
      * @param account the account to delete
-     * @return a future that completes with {@code true} if the account was deleted
+     * @return a lazy effect that produces {@code true} if the account was deleted
      * @since 3.0.0
      */
-    default CompletableFuture<Boolean> deleteAccount(final Account account) {
-        return account.getWorld()
+    @CheckReturnValue
+    @Contract(pure = true)
+    default Effect<Boolean> deleteAccount(final Account account) {
+        return Effect.defer(() -> account.getWorld()
                 .map(world -> deleteAccount(account.getOwner(), world))
-                .orElseGet(() -> deleteAccount(account.getOwner()));
+                .orElseGet(() -> deleteAccount(account.getOwner())));
     }
 
     /**
      * Deletes the account of the specified player.
      *
      * @param player the player whose account will be deleted
-     * @return a future that completes with {@code true} if the account was deleted
+     * @return a lazy effect that produces {@code true} if the account was deleted
      * @since 3.0.0
      */
-    CompletableFuture<Boolean> deleteAccount(OfflinePlayer player);
+    @CheckReturnValue
+    @Contract(pure = true)
+    Effect<Boolean> deleteAccount(OfflinePlayer player);
 
     /**
      * Deletes the account of the specified player in the given world.
      *
      * @param player the player whose account will be deleted
      * @param world  the world scope of the account
-     * @return a future that completes with {@code true} if the account was deleted
+     * @return a lazy effect that produces {@code true} if the account was deleted
      * @throws CapabilityException if multi-world is not supported
      * @since 3.0.0
      */
-    CompletableFuture<Boolean> deleteAccount(OfflinePlayer player, World world);
+    @CheckReturnValue
+    @Contract(pure = true)
+    Effect<Boolean> deleteAccount(OfflinePlayer player, World world);
 
     /**
      * Deletes the account with the specified UUID.
      *
      * @param uuid the UUID of the account owner
-     * @return a future that completes with {@code true} if the account was deleted
+     * @return a lazy effect that produces {@code true} if the account was deleted
      * @since 3.0.0
      */
-    default CompletableFuture<Boolean> deleteAccount(final UUID uuid) {
-        return deleteAccount(getPlugin().getServer().getOfflinePlayer(uuid));
+    @CheckReturnValue
+    @Contract(pure = true)
+    default Effect<Boolean> deleteAccount(final UUID uuid) {
+        return Effect.defer(() -> deleteAccount(getPlugin().getServer().getOfflinePlayer(uuid)));
     }
 
     /**
@@ -311,11 +354,13 @@ public interface EconomyController extends Controller, CapabilityProvider<Econom
      *
      * @param uuid  the UUID of the account owner
      * @param world the world scope of the account
-     * @return a future that completes with {@code true} if the account was deleted
+     * @return a lazy effect that produces {@code true} if the account was deleted
      * @throws CapabilityException if multi-world is not supported
      * @since 3.0.0
      */
-    default CompletableFuture<Boolean> deleteAccount(final UUID uuid, final World world) {
-        return deleteAccount(getPlugin().getServer().getOfflinePlayer(uuid), world);
+    @CheckReturnValue
+    @Contract(pure = true)
+    default Effect<Boolean> deleteAccount(final UUID uuid, final World world) {
+        return Effect.defer(() -> deleteAccount(getPlugin().getServer().getOfflinePlayer(uuid), world));
     }
 }

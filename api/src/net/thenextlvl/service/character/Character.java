@@ -1,18 +1,20 @@
 package net.thenextlvl.service.character;
 
 import net.kyori.adventure.text.Component;
+import net.thenextlvl.effect.Effect;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.CheckReturnValue;
+import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.Collection;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 
 /**
  * Represents a managed character exposed by a {@link CharacterController}.
@@ -20,6 +22,12 @@ import java.util.concurrent.CompletableFuture;
  * A character may or may not be backed by a real server entity, depending on
  * provider capabilities and spawn state.
  *
+ * @implSpec Methods returning an {@link Effect} must not do any work when they are called: they only describe the
+ * work, and loading, saving and every other side effect happen when the returned effect is run, again on
+ * every run. This is what makes them {@code @Contract(pure = true)}, so that static analysis can warn about
+ * effects that are created and never run.
+ * Problems listed under {@code @throws} for such a method are either thrown when it is called or make the
+ * effect fail when it runs, so callers must expect both.
  * @since 2.2.0
  */
 public interface Character {
@@ -27,11 +35,13 @@ public interface Character {
      * Asynchronously teleports the character to the specified location.
      *
      * @param location the target location to teleport the character to
-     * @return a {@link CompletableFuture} that completes with {@code true}
+     * @return a lazy effect that produces {@code true}
      * if the character was teleported, {@code false} otherwise
      * @since 2.2.0
      */
-    CompletableFuture<Boolean> teleportAsync(Location location);
+    @CheckReturnValue
+    @Contract(pure = true)
+    Effect<Boolean> teleportAsync(Location location);
 
     /**
      * Returns the name of the character.

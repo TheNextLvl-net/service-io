@@ -1,0 +1,12 @@
+{
+  "name": "effect",
+  "group": "net.thenextlvl",
+  "sources": true,
+  "scm": "https://github.com/TheNextLvl-net/service-io",
+  "repositories": {
+    "thenextlvl": {
+      "url": "https://repo.thenextlvl.net/releases",
+      "snapshots": "https://repo.thenextlvl.net/snapshots"
+    }
+  }
+}
