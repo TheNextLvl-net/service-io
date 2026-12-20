@@ -14,6 +14,7 @@ import net.thenextlvl.service.plugin.commands.brigadier.BrigadierCommand;
 import net.thenextlvl.service.plugin.converter.Converters;
 
 import java.text.DecimalFormat;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 final class ServiceConvertCommand extends BrigadierCommand {
@@ -68,20 +69,21 @@ final class ServiceConvertCommand extends BrigadierCommand {
                     Placeholder.parsed("target", target.getName()));
 
             final var now = System.currentTimeMillis();
-
-            factory.create(plugin, source, target).convert().thenAccept(unused -> {
+            CompletableFuture<Void> conversion;
+            try {
+                conversion = factory.create(plugin, source, target).convert();
+            } catch (final Throwable throwable) {
+                conversion = CompletableFuture.failedFuture(throwable);
+            }
+            conversion.whenComplete((unused, throwable) -> {
                 conversionRunning.set(false);
-
                 final var time = new DecimalFormat("0.000").format((System.currentTimeMillis() - now) / 1000d);
-                plugin.bundle().sendMessage(sender, "service.convert.done", Placeholder.parsed("time", time));
-
-            }).exceptionally(throwable -> {
-                conversionRunning.set(false);
-
-                final var time = new DecimalFormat("0.000").format((System.currentTimeMillis() - now) / 1000d);
+                if (throwable == null) {
+                    plugin.bundle().sendMessage(sender, "service.convert.done", Placeholder.parsed("time", time));
+                    return;
+                }
                 plugin.bundle().sendMessage(sender, "service.convert.failed", Placeholder.parsed("time", time));
                 plugin.getComponentLogger().error("Data conversion failed after {} seconds", time, throwable);
-                return null;
             });
         });
         return Command.SINGLE_SUCCESS;

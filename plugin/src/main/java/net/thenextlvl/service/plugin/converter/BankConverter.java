@@ -2,8 +2,10 @@ package net.thenextlvl.service.plugin.converter;
 
 import net.thenextlvl.service.economy.bank.Bank;
 import net.thenextlvl.service.economy.bank.BankController;
+import net.thenextlvl.service.economy.currency.Currency;
 import org.bukkit.plugin.Plugin;
 
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 public final class BankConverter extends Converter<BankController> {
@@ -13,18 +15,20 @@ public final class BankConverter extends Converter<BankController> {
 
     @Override
     public CompletableFuture<Void> convert() {
-        return source.loadBanks().thenCompose(banks -> CompletableFuture.allOf(banks.stream()
-                .map(this::convert)
-                .toArray(CompletableFuture[]::new)));
+        return source.loadBanks().thenCompose(banks -> {
+            final var currencies = Balances.mapCurrencies(source.getCurrencyController(),
+                    target.getCurrencyController(), target);
+            return CompletableFuture.allOf(banks.stream()
+                    .map(bank -> convert(bank, currencies))
+                    .toArray(CompletableFuture[]::new));
+        });
     }
 
-    private CompletableFuture<Void> convert(final Bank bank) {
+    private CompletableFuture<Void> convert(final Bank bank, final Map<Currency, Currency> currencies) {
         return bank.getWorld().map(world -> target.createBank(bank.getOwner(), bank.getName(), world))
                 .orElseGet(() -> target.createBank(bank.getOwner(), bank.getName()))
                 .thenAccept(targetBank -> {
-                    final var currency = source.getCurrencyController().getDefaultCurrency();
-                    final var targetCurrency = target.getCurrencyController().getDefaultCurrency();
-                    targetBank.setBalance(bank.getBalance(currency), targetCurrency);
+                    Balances.copy(bank, targetBank, currencies);
                     bank.getMembers().forEach(targetBank::addMember);
                 });
     }
