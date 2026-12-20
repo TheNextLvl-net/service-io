@@ -10,6 +10,7 @@ import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.TransactionResult;
 import net.thenextlvl.service.economy.bank.BankController;
 import net.thenextlvl.service.economy.currency.Currency;
+import net.thenextlvl.service.plugin.wrapper.Blocking;
 import net.thenextlvl.service.plugin.wrapper.Wrapper;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.Contract;
@@ -133,6 +134,7 @@ public final class VaultUnlockedEconomyServiceWrapper implements Economy, Wrappe
 
     @Override
     public boolean createAccount(final UUID accountID, final String name) {
+        if (tryResolve(economyController.resolveAccount(accountID), Optional.empty()).isPresent()) return false;
         return tryResolve(economyController.createAccount(accountID), null) != null;
     }
 
@@ -143,11 +145,11 @@ public final class VaultUnlockedEconomyServiceWrapper implements Economy, Wrappe
 
     @Override
     public boolean createAccount(final UUID accountID, final String name, final String worldName) {
-        return Optional.ofNullable(plugin.getServer().getWorld(worldName))
-                .filter(world -> economyController.hasCapability(EconomyCapability.MULTI_WORLD))
-                .map(world -> tryResolve(economyController.createAccount(accountID, world), null))
-                .or(() -> Optional.ofNullable(tryResolve(economyController.createAccount(accountID), null)))
-                .isPresent();
+        final var world = plugin.getServer().getWorld(worldName);
+        if (world == null || !economyController.hasCapability(EconomyCapability.MULTI_WORLD))
+            return createAccount(accountID, name);
+        if (tryResolve(economyController.resolveAccount(accountID, world), Optional.empty()).isPresent()) return false;
+        return tryResolve(economyController.createAccount(accountID, world), null) != null;
     }
 
     @Override
@@ -369,16 +371,11 @@ public final class VaultUnlockedEconomyServiceWrapper implements Economy, Wrappe
     }
 
     private <T> T resolve(final CompletableFuture<T> future) throws ExecutionException, InterruptedException, TimeoutException {
-        return future.get(5, TimeUnit.SECONDS);
+        return future.get(Blocking.TIMEOUT_SECONDS, TimeUnit.SECONDS);
     }
 
     @Contract("_, !null -> !null")
     private <T> @Nullable T tryResolve(final CompletableFuture<T> future, @Nullable final T defaultValue) {
-        try {
-            return resolve(future);
-        } catch (final InterruptedException | ExecutionException | TimeoutException e) {
-            plugin.getComponentLogger().error("Failed to get future synchronously", e);
-            return defaultValue;
-        }
+        return Blocking.await(future, defaultValue, economyController.getName());
     }
 }

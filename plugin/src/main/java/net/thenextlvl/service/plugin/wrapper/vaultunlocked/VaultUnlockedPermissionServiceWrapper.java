@@ -7,6 +7,7 @@ import net.thenextlvl.service.group.GroupController;
 import net.thenextlvl.service.group.GroupHolder;
 import net.thenextlvl.service.permission.PermissionController;
 import net.thenextlvl.service.permission.PermissionHolder;
+import net.thenextlvl.service.plugin.wrapper.Blocking;
 import net.thenextlvl.service.plugin.wrapper.Wrapper;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
@@ -158,8 +159,8 @@ public final class VaultUnlockedPermissionServiceWrapper extends Permission impl
                 .map(getPlugin().getServer()::getOfflinePlayerIfCached)
                 .map(offline -> Optional.ofNullable(world)
                         .map(getPlugin().getServer()::getWorld)
-                        .map(target -> permissionController.loadPermissionHolder(offline, target).join())
-                        .orElseGet(() -> permissionController.loadPermissionHolder(offline).join()));
+                        .map(target -> Blocking.await(permissionController.loadPermissionHolder(offline, target), null, permissionController.getName()))
+                        .orElseGet(() -> Blocking.await(permissionController.loadPermissionHolder(offline), null, permissionController.getName())));
     }
 
     private Optional<GroupHolder> getGroupHolder(@Nullable final String player, @Nullable final String world) {
@@ -168,8 +169,8 @@ public final class VaultUnlockedPermissionServiceWrapper extends Permission impl
                 .map(getPlugin().getServer()::getOfflinePlayerIfCached)
                 .map(offline -> Optional.ofNullable(world)
                         .map(getPlugin().getServer()::getWorld)
-                        .map(target -> groupController.resolveGroupHolder(offline, target).join())
-                        .orElseGet(() -> groupController.resolveGroupHolder(offline).join()));
+                        .map(target -> Blocking.await(groupController.resolveGroupHolder(offline, target), null, groupController.getName()))
+                        .orElseGet(() -> Blocking.await(groupController.resolveGroupHolder(offline), null, groupController.getName())));
     }
 
     private Plugin getPlugin() {
