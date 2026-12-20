@@ -21,7 +21,7 @@ final class CharacterConverter extends Converter<CharacterController> {
             createdCharacter.setTablistEntryHidden(character.isTablistEntryHidden());
             createdCharacter.setVisibleByDefault(character.isVisibleByDefault());
             character.getLocation().ifPresent(createdCharacter::spawn);
-            character.addViewers(createdCharacter.getViewers());
+            createdCharacter.addViewers(character.getViewers());
             return createdCharacter;
         }));
         return CompletableFuture.completedFuture(null);
