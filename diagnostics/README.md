@@ -86,6 +86,7 @@ registration.unregister();
   Background runs execute read-only and self-cleaning scenarios only.
 
 - **Steps** run in order. `setup` prepares, `step` checks, and `check` is a step without an effect (`scope -> Expect.that(...)`). A step passes if its effect succeeds in time. The first step that fails or times out ends the scenario, and later steps are reported as not run.
+- **Optional steps.** `.onlyIf(scope -> ..., "reason")` after a step runs it only if the condition holds, for example a capability the provider claims. Otherwise the step is `SKIPPED` with the reason and the scenario goes on. A condition that throws fails the step.
 - **Deadlines.** Each step gets 30 seconds unless `.within(...)` follows it, or `.stepDeadline(...)` changes the default. The setup and test steps together must finish within `.deadline(...)`, which defaults to the sum of their deadlines. Cleanup has its own `.cleanupDeadline(...)`.
 - **Shared state.** `step(name, key, action)` stores the step's value under a `Key`. Later steps read it with `scope.get(key)`, and cleanup reads it with `scope.find(key)`. Each run starts with an empty scope.
 - **Cleanup always runs**, after a failure, a timeout, or a cancelled run. Every cleanup step runs, even if an earlier one failed. `cleanup(name, key, action)` only runs if the key was stored, so it never tries to delete an account that was never created. A failed cleanup gives the scenario the status `CLEANUP_FAILED`, the most visible status, because something may have been left behind.

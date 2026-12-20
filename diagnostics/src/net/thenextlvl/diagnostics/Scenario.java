@@ -428,6 +428,33 @@ public final class Scenario {
         }
 
         /**
+         * Runs the step added last only if a condition holds when it is the step's turn, for example a capability
+         * the provider claims. Otherwise the step is {@link Status#SKIPPED skipped} with the reason, and the scenario
+         * goes on with the next step. A condition that throws fails the step.
+         *
+         * <pre>{@code
+         * .step("text lines", scope -> addTextLine(scope.get(HOLOGRAM)))
+         * .onlyIf(scope -> controller.hasCapability(TEXT_LINES), "the provider does not support text lines")
+         * }</pre>
+         *
+         * @param condition whether the step runs
+         * @param reason    why the step is skipped otherwise
+         * @return a new builder
+         * @throws IllegalStateException if no step was added yet
+         */
+        @Contract(value = "_, _ -> new", pure = true)
+        public Builder onlyIf(final StepCondition condition, final String reason) {
+            Objects.requireNonNull(condition, "condition");
+            requireText(reason, "reason");
+            if (steps.isEmpty())
+                throw new IllegalStateException("onlyIf() applies to the step added last, but there is none");
+            final var changed = new ArrayList<>(steps);
+            changed.set(changed.size() - 1, changed.getLast().withCondition(condition, reason));
+            return new Builder(subject, name, description, impact, requirements, changed, stepDeadline,
+                    deadline, cleanupDeadline);
+        }
+
+        /**
          * Sets the deadline of steps that do not set their own with {@link #within(Duration)}. Defaults to
          * {@link #DEFAULT_STEP_DEADLINE}.
          *

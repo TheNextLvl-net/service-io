@@ -19,6 +19,7 @@ import java.util.stream.Stream;
  * outcome recorded for a step wins, so a step that finishes after its phase timed out cannot change the report.
  */
 final class ScenarioRun {
+    private static final Object NOT_RUN = new Object();
     private final Scenario scenario;
     private final RunOptions options;
     private final long runDeadlineAt;
@@ -171,7 +172,10 @@ final class ScenarioRun {
                     currentStarted = start;
                 }
             }
-            return onWorker(Effect.<Effect<?>>of(() -> Objects.requireNonNull(step.action().run(scope), "The step returned no effect"))
+            final var condition = step.condition();
+            return onWorker(Effect.<Effect<?>>of(() -> condition != null && !condition.test(scope)
+                    ? Effect.succeed(NOT_RUN)
+                    : Objects.requireNonNull(step.action().run(scope), "The step returned no effect"))
                     .<@Nullable Object>flatMap(effect -> effect))
                     .timeout(step.deadline())
                     .exit()
@@ -185,6 +189,10 @@ final class ScenarioRun {
             if (current == step) current = null;
             if (cleanupCurrent == step) cleanupCurrent = null;
             final var elapsed = since(start);
+            if (exit instanceof Exit.Success<?>(final var value) && value == NOT_RUN) {
+                results.put(step, new StepResult(step.name(), step.phase(), Status.SKIPPED, elapsed, step.skipReason(), notesOf(step), null));
+                return true;
+            }
             if (exit instanceof Exit.Success<?>(final var value)) {
                 final var key = step.stores();
                 if (key == null || value != null) {

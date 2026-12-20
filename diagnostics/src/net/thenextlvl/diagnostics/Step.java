@@ -16,15 +16,25 @@ public final class Step {
     private final @Nullable Key<?> stores;
     private final @Nullable Key<?> needs;
     private final StepAction<?> action;
+    private final @Nullable StepCondition condition;
+    private final @Nullable String skipReason;
 
     Step(final String name, final Phase phase, @Nullable final Duration deadline,
          @Nullable final Key<?> stores, @Nullable final Key<?> needs, final StepAction<?> action) {
+        this(name, phase, deadline, stores, needs, action, null, null);
+    }
+
+    private Step(final String name, final Phase phase, @Nullable final Duration deadline,
+                 @Nullable final Key<?> stores, @Nullable final Key<?> needs, final StepAction<?> action,
+                 @Nullable final StepCondition condition, @Nullable final String skipReason) {
         this.name = Objects.requireNonNull(name, "name");
         this.phase = Objects.requireNonNull(phase, "phase");
         this.deadline = deadline;
         this.stores = stores;
         this.needs = needs;
         this.action = Objects.requireNonNull(action, "action");
+        this.condition = condition;
+        this.skipReason = skipReason;
     }
 
     /**
@@ -76,8 +86,21 @@ public final class Step {
         return action;
     }
 
+    @Nullable
+    StepCondition condition() {
+        return condition;
+    }
+
+    String skipReason() {
+        return Objects.requireNonNullElse(skipReason, "its condition does not hold");
+    }
+
     Step withDeadline(final Duration deadline) {
-        return new Step(name, phase, deadline, stores, needs, action);
+        return new Step(name, phase, deadline, stores, needs, action, condition, skipReason);
+    }
+
+    Step withCondition(final StepCondition condition, final String reason) {
+        return new Step(name, phase, deadline, stores, needs, action, condition, reason);
     }
 
     @Override
