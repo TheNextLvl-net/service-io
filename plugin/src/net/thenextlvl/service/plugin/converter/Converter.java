@@ -1,12 +1,16 @@
 package net.thenextlvl.service.plugin.converter;
 
+import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.Controller;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.CheckReturnValue;
+import org.jetbrains.annotations.Contract;
+import org.jspecify.annotations.Nullable;
 
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionException;
+import java.util.Collection;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 public abstract class Converter<C extends Controller> {
@@ -26,10 +30,15 @@ public abstract class Converter<C extends Controller> {
      * <p>
      * Implementations check for data the target cannot hold before writing anything,
      * record it as {@linkplain ConversionReport#block(String) blockers} and write nothing in that case.
+     * <p>
+     * Nothing happens until the returned effect is run, and it should only be run once, because the
+     * {@link #report()} collects the problems of every run.
      *
-     * @return a future that completes once all work is done, problems are recorded in the {@link #report()}
+     * @return a lazy effect that completes once all work is done, problems are recorded in the {@link #report()}
      */
-    public abstract CompletableFuture<Void> convert();
+    @CheckReturnValue
+    @Contract(pure = true)
+    public abstract Effect<@Nullable Void> convert();
 
     public final ConversionReport report() {
         return report;
@@ -40,19 +49,35 @@ public abstract class Converter<C extends Controller> {
      *
      * @param item a description of the item
      * @param work the conversion of the item
-     * @return a future that completes once the item is done, successfully or not
+     * @return a lazy effect that completes once the item is done, successfully or not; it only fails if interrupted
      */
-    protected final CompletableFuture<Void> isolate(final String item, final Supplier<? extends CompletableFuture<?>> work) {
-        CompletableFuture<?> future;
-        try {
-            future = work.get();
-        } catch (final Throwable throwable) {
-            future = CompletableFuture.failedFuture(throwable);
-        }
-        return future.handle((ignored, throwable) -> {
-            if (throwable != null) report.fail(item, unwrap(throwable));
+    @CheckReturnValue
+    @Contract(pure = true)
+    protected final Effect<@Nullable Void> isolate(final String item, final Supplier<? extends Effect<?>> work) {
+        return Effect.defer(work).<@Nullable Void>map(ignored -> null).recover(throwable -> {
+            report.fail(item, throwable);
             return null;
         });
+    }
+
+    /**
+     * Converts every item on its own with {@link #isolate(String, Supplier)} and completes once all are done.
+     *
+     * @param items    the items to convert
+     * @param describe describes an item for the report
+     * @param work     the conversion of an item
+     * @param <T>      the item type
+     * @return a lazy effect that completes once every item is done
+     */
+    @CheckReturnValue
+    @Contract(pure = true)
+    protected final <T> Effect<@Nullable Void> isolateAll(
+            final Collection<? extends T> items, final Function<? super T, String> describe,
+            final Function<? super T, ? extends Effect<?>> work
+    ) {
+        return Effect.all(items.stream()
+                .map(item -> isolate(describe.apply(item), () -> work.apply(item)))
+                .toList()).map(ignored -> null);
     }
 
     /**
@@ -72,10 +97,5 @@ public abstract class Converter<C extends Controller> {
     protected static String describe(final OfflinePlayer player) {
         final var name = player.getName();
         return name != null ? name + " (" + player.getUniqueId() + ")" : player.getUniqueId().toString();
-    }
-
-    private static Throwable unwrap(final Throwable throwable) {
-        return throwable instanceof CompletionException && throwable.getCause() != null
-                ? throwable.getCause() : throwable;
     }
 }

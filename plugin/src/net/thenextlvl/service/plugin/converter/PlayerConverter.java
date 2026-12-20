@@ -1,11 +1,14 @@
 package net.thenextlvl.service.plugin.converter;
 
+import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.Controller;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.CheckReturnValue;
+import org.jetbrains.annotations.Contract;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
-import java.util.concurrent.CompletableFuture;
 
 abstract class PlayerConverter<C extends Controller> extends Converter<C> {
     protected PlayerConverter(final Plugin plugin, final C source, final C target) {
@@ -13,11 +16,18 @@ abstract class PlayerConverter<C extends Controller> extends Converter<C> {
     }
 
     @Override
-    public CompletableFuture<Void> convert() {
-        return CompletableFuture.allOf(Arrays.stream(plugin.getServer().getOfflinePlayers())
-                .map(player -> isolate("player " + describe(player), () -> convert(player)))
-                .toArray(CompletableFuture[]::new));
+    public Effect<@Nullable Void> convert() {
+        return Effect.defer(() -> isolateAll(Arrays.asList(plugin.getServer().getOfflinePlayers()),
+                player -> "player " + describe(player), this::convert));
     }
 
-    public abstract CompletableFuture<Void> convert(OfflinePlayer player);
+    /**
+     * Converts the data of one player.
+     *
+     * @param player the player
+     * @return a lazy effect that completes once the player's data is converted
+     */
+    @CheckReturnValue
+    @Contract(pure = true)
+    public abstract Effect<@Nullable Void> convert(OfflinePlayer player);
 }

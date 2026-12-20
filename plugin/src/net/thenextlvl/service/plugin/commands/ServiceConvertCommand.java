@@ -8,18 +8,18 @@ import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import net.thenextlvl.effect.Effect;
+import net.thenextlvl.effect.Exit;
 import net.thenextlvl.service.Controller;
 import net.thenextlvl.service.plugin.ServicePlugin;
 import net.thenextlvl.service.plugin.commands.arguments.ControllerArgumentType;
 import net.thenextlvl.service.plugin.commands.brigadier.BrigadierCommand;
 import net.thenextlvl.service.plugin.converter.ConversionReport;
-import net.thenextlvl.service.plugin.converter.Converter;
 import net.thenextlvl.service.plugin.converter.Converters;
 import org.bukkit.command.CommandSender;
 
 import java.text.DecimalFormat;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 final class ServiceConvertCommand extends BrigadierCommand {
@@ -106,32 +106,28 @@ final class ServiceConvertCommand extends BrigadierCommand {
             return 0;
         }
 
-        plugin.getServer().getAsyncScheduler().runNow(plugin, scheduledTask -> {
-            final var now = System.currentTimeMillis();
-            Converter<C> converter = null;
-            CompletableFuture<Void> conversion;
-            try {
-                plugin.bundle().sendMessage(sender, "service.convert.start",
-                        Placeholder.parsed("source", source.getName()),
-                        Placeholder.parsed("target", target.getName()));
-                converter = factory.create(plugin, source, target);
-                conversion = converter.convert();
-            } catch (final Throwable throwable) {
-                conversion = CompletableFuture.failedFuture(throwable);
-            }
-            final var report = converter != null ? converter.report() : null;
-            conversion.whenComplete((unused, throwable) -> {
-                try {
+        final var now = System.currentTimeMillis();
+        Effect.async(() -> {
+                    plugin.bundle().sendMessage(sender, "service.convert.start",
+                            Placeholder.parsed("source", source.getName()),
+                            Placeholder.parsed("target", target.getName()));
+                    return factory.create(plugin, source, target);
+                })
+                .flatMap(converter -> converter.convert().map(ignored -> converter.report()))
+                .exit()
+                .map(exit -> {
                     final var time = new DecimalFormat("0.000").format((System.currentTimeMillis() - now) / 1000d);
-                    if (throwable != null || report == null) {
-                        plugin.bundle().sendMessage(sender, "service.convert.failed", Placeholder.parsed("time", time));
-                        plugin.getComponentLogger().error("Data conversion failed after {} seconds", time, throwable);
-                    } else report(sender, report, time);
-                } finally {
-                    conversionRunning.set(false);
-                }
-            });
-        });
+                    switch (exit) {
+                        case Exit.Success<ConversionReport>(final var report) -> report(sender, report, time);
+                        case Exit.Failure<ConversionReport>(final var cause) -> {
+                            plugin.bundle().sendMessage(sender, "service.convert.failed", Placeholder.parsed("time", time));
+                            plugin.getComponentLogger().error("Data conversion failed after {} seconds", time, cause.error());
+                        }
+                    }
+                    return null;
+                })
+                .ensuring(() -> conversionRunning.set(false))
+                .fork();
         return Command.SINGLE_SUCCESS;
     }
 }

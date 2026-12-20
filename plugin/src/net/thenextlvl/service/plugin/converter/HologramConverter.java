@@ -1,5 +1,7 @@
 package net.thenextlvl.service.plugin.converter;
 
+import net.thenextlvl.effect.Effect;
+import net.thenextlvl.effect.paper.PaperEffects;
 import net.thenextlvl.service.hologram.Hologram;
 import net.thenextlvl.service.hologram.HologramCapability;
 import net.thenextlvl.service.hologram.HologramController;
@@ -12,8 +14,9 @@ import net.thenextlvl.service.hologram.line.PagedHologramLine;
 import net.thenextlvl.service.hologram.line.StaticHologramLine;
 import net.thenextlvl.service.hologram.line.TextHologramLine;
 import org.bukkit.plugin.Plugin;
+import org.jspecify.annotations.Nullable;
 
-import java.util.concurrent.CompletableFuture;
+import java.util.List;
 
 final class HologramConverter extends Converter<HologramController> {
     public HologramConverter(final Plugin plugin, final HologramController source, final HologramController target) {
@@ -21,23 +24,22 @@ final class HologramConverter extends Converter<HologramController> {
     }
 
     @Override
-    public CompletableFuture<Void> convert() {
+    public Effect<@Nullable Void> convert() {
+        return Effect.sync(this::pending).flatMap(pending -> isolateAll(pending,
+                hologram -> "hologram '" + hologram.getName() + "'",
+                hologram -> Effect.on(PaperEffects.region(hologram.getLocation()), () -> convert(hologram))));
+    }
+
+    private List<Hologram> pending() {
         final var holograms = source.getHolograms().toList();
         holograms.forEach(this::checkCapabilities);
-        if (report.isBlocked()) return CompletableFuture.completedFuture(null);
+        if (report.isBlocked()) return List.of();
 
-        final var pending = holograms.stream().filter(hologram -> {
+        return holograms.stream().filter(hologram -> {
             if (target.getHologram(hologram.getName()).isEmpty()) return true;
             report.warn("Hologram '" + hologram.getName() + "' already exists in the target and was not converted");
             return false;
         }).toList();
-
-        return CompletableFuture.allOf(pending.stream()
-                .map(hologram -> isolate("hologram '" + hologram.getName() + "'", () -> {
-                    convert(hologram);
-                    return CompletableFuture.completedFuture(null);
-                }))
-                .toArray(CompletableFuture[]::new));
     }
 
     private void checkCapabilities(final Hologram hologram) {
@@ -68,7 +70,7 @@ final class HologramConverter extends Converter<HologramController> {
             report.block(reason + ", but the target lacks the " + capability.name() + " capability");
     }
 
-    private void convert(final Hologram hologram) {
+    private @Nullable Void convert(final Hologram hologram) {
         final var created = target.createHologram(hologram.getName(), hologram.getLocation());
         final var name = "Hologram '" + hologram.getName() + "'";
         var index = 0;
@@ -91,6 +93,7 @@ final class HologramConverter extends Converter<HologramController> {
         copy(name + ": view permission", hologram.getViewPermission(),
                 permission -> created.setViewPermission(permission.orElse(null)), created::getViewPermission);
         created.persist();
+        return null;
     }
 
     private void copyFromPaged(final PagedHologramLine paged, final PagedHologramLine newLine, final String where) {
