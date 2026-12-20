@@ -43,11 +43,18 @@ permissions:
   service.admin:
     description: "Grants access to all /services commands"
     default: "op"
-    children: ["service.info", "service.convert"]
+    children: ["service.info", "service.convert", "service.test", "service.diagnostics.notify"]
   service.convert:
     description: "Grants access to /service convert"
     default: "op"
     children: ["service.command"]
+  service.test:
+    description: "Grants access to /service test"
+    default: "op"
+    children: ["service.command"]
+  service.diagnostics.notify:
+    description: "Shows the problems the diagnostics found on join"
+    default: "op"
   service.info:
     description: "Grants access to /service info"
     default: "op"

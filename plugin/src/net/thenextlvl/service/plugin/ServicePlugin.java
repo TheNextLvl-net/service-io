@@ -18,6 +18,7 @@ import net.thenextlvl.service.group.GroupController;
 import net.thenextlvl.service.hologram.HologramController;
 import net.thenextlvl.service.permission.PermissionController;
 import net.thenextlvl.service.plugin.commands.ServiceCommand;
+import net.thenextlvl.service.plugin.diagnostics.PluginDiagnostics;
 import net.thenextlvl.service.plugin.listeners.PluginListener;
 import net.thenextlvl.service.plugin.listeners.ServiceListener;
 import net.thenextlvl.service.plugin.version.PluginVersionChecker;
@@ -28,6 +29,7 @@ import org.bstats.bukkit.Metrics;
 import org.bstats.charts.SimplePie;
 import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.ServicePriority;
+import org.jspecify.annotations.Nullable;
 
 import java.nio.file.Path;
 import java.util.Locale;
@@ -65,21 +67,32 @@ public final class ServicePlugin extends Vault {
         registerCommands();
     }
 
+    private @Nullable PluginDiagnostics diagnostics;
+
     @Override
     public void onEnable() {
         PaperEffects.install(this);
+        final var diagnostics = new PluginDiagnostics(this);
+        this.diagnostics = diagnostics;
         context.ready();
-        registerListeners();
+        registerListeners(diagnostics);
+        diagnostics.start();
         addCustomCharts();
     }
 
     @Override
     public void onDisable() {
         try {
-            metrics.shutdown();
-            context.shutdown();
+            final var diagnostics = this.diagnostics;
+            this.diagnostics = null;
+            if (diagnostics != null) diagnostics.shutdown();
         } finally {
-            PaperEffects.uninstall();
+            try {
+                metrics.shutdown();
+                context.shutdown();
+            } finally {
+                PaperEffects.uninstall();
+            }
         }
     }
 
@@ -90,8 +103,8 @@ public final class ServicePlugin extends Vault {
         getComponentLogger().debug("Added SuperPerms as backup permission provider (Lowest)");
     }
 
-    private void registerListeners() {
-        getServer().getPluginManager().registerEvents(new ServiceListener(this), this);
+    private void registerListeners(final PluginDiagnostics diagnostics) {
+        getServer().getPluginManager().registerEvents(new ServiceListener(this, diagnostics), this);
         getServer().getPluginManager().registerEvents(new PluginListener(this), this);
     }
 
@@ -103,6 +116,18 @@ public final class ServicePlugin extends Vault {
 
     public ComponentBundle bundle() {
         return bundle;
+    }
+
+    /**
+     * Returns ServiceIO's diagnostics.
+     *
+     * @return the diagnostics
+     * @throws IllegalStateException if the plugin is not enabled
+     */
+    public PluginDiagnostics diagnostics() {
+        final var diagnostics = this.diagnostics;
+        if (diagnostics == null) throw new IllegalStateException("ServiceIO is not enabled");
+        return diagnostics;
     }
 
     private void addCustomCharts() {
