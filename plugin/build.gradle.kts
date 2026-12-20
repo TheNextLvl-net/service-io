@@ -24,7 +24,7 @@ dependencies {
         exclude("org.jetbrains", "annotations")
     }
 
-    implementation("net.thenextlvl.version-checker:modrinth-paper:1.0.1")
+    implementation("net.thenextlvl.version-checker:modrinth-paper:1.0.2")
     implementation("net.thenextlvl:i18n:1.2.0")
 
     implementation("dev.faststats.metrics:bukkit:0.31.0")
