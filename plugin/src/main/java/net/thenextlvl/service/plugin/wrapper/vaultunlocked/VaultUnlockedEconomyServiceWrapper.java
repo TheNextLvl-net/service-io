@@ -343,7 +343,6 @@ public final class VaultUnlockedEconomyServiceWrapper implements Economy, Wrappe
     }
 
     private Optional<Account> getAccount(final UUID uuid, @Nullable final String worldName) {
-        // resolve instead of get: getAccount only consults the cache and misses persisted offline accounts
         return Optional.ofNullable(worldName)
                 .map(plugin.getServer()::getWorld)
                 .filter(world -> economyController.hasCapability(EconomyCapability.MULTI_WORLD))

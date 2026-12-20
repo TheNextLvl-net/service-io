@@ -28,7 +28,6 @@ public final class PlaceholderExpansionBuilder extends PlaceholderExpansion {
     }
 
     public PlaceholderExpansionBuilder registerStore(final PlaceholderStore<?> store) {
-        // keep disabled stores too, they become available once their service is registered
         stores.add(store);
         return this;
     }

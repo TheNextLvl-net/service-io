@@ -23,7 +23,6 @@ final class GroupConverter extends PlayerConverter<GroupController> {
 
     @Override
     public CompletableFuture<Void> convert() {
-        // groups must exist in the target before memberships can be copied
         return source.loadGroups().thenCompose(groups -> CompletableFuture.allOf(groups.stream()
                 .map(group -> group.getWorld()
                         .map(world -> target.createGroup(group.getName(), world))

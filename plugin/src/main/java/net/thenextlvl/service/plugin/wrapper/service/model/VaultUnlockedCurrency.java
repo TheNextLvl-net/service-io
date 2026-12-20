@@ -51,7 +51,6 @@ public record VaultUnlockedCurrency(Economy economy, String currency, String plu
 
     @Override
     public OptionalInt getFractionalDigits() {
-        // Vault uses -1 for "no rounding"
         final var digits = economy.fractionalDigits(pluginName);
         return digits < 0 ? OptionalInt.empty() : OptionalInt.of(digits);
     }

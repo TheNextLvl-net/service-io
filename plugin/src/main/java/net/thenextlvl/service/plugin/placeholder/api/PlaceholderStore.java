@@ -14,8 +14,6 @@ import java.util.TreeMap;
 import java.util.regex.Pattern;
 
 public abstract class PlaceholderStore<T> implements Listener {
-    // the most specific patterns come first, broad ones like balance_%s would otherwise
-    // swallow params meant for balance_currency_%s_world_%s
     private static final Comparator<Pattern> SPECIFICITY = Comparator
             .<Pattern>comparingInt(pattern -> -literalLength(pattern))
             .thenComparingInt(PlaceholderStore::wildcards)

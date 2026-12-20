@@ -82,7 +82,6 @@ public final class BankServiceWrapper implements BankController, Wrapper {
 
     @Override
     public Optional<Bank> getBank(final String name) {
-        // Vault has no existence check for banks, a successful balance query is the closest equivalent
         if (!economy.bankBalance(name).transactionSuccess()) return Optional.empty();
         return Optional.of(new WrappedBank(name, economy, provider));
     }

@@ -45,7 +45,6 @@ public record WrappedCurrency(Economy economy) implements Currency {
 
     @Override
     public OptionalInt getFractionalDigits() {
-        // Vault uses -1 for "no rounding"
         final var digits = economy.fractionalDigits();
         return digits < 0 ? OptionalInt.empty() : OptionalInt.of(digits);
     }

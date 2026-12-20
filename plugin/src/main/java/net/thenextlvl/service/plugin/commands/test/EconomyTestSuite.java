@@ -119,7 +119,6 @@ public final class EconomyTestSuite extends TestSuite<EconomyController> {
 
     private CompletableFuture<Void> testAccountLifecycle() {
         final var currency = controller.getCurrencyController().getDefaultCurrency();
-        // never run mutations against a real account, use a throwaway identity instead
         final var player = plugin.getServer().getOfflinePlayer(UUID.randomUUID());
 
         return controller.resolveAccount(player).thenCompose(existing -> {

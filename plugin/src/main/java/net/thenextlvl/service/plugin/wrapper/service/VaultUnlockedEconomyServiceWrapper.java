@@ -116,7 +116,6 @@ public final class VaultUnlockedEconomyServiceWrapper implements EconomyControll
 
     @Override
     public CompletableFuture<Boolean> deleteAccount(final OfflinePlayer player, final World world) {
-        // VaultUnlocked has no world-scoped deletion, and deleting globally would wipe every world's balance
         return CompletableFuture.completedFuture(false);
     }
 
