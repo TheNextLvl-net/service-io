@@ -80,7 +80,7 @@ public record FancyCharacter(Npc npc) implements Character {
 
     @Override
     public boolean isSpawned() {
-        return true;
+        return npc().getData().isSpawnEntity();
     }
 
     @Override
@@ -90,6 +90,7 @@ public record FancyCharacter(Npc npc) implements Character {
 
     @Override
     public boolean spawn(final Location location) {
+        if (isSpawned()) return false;
         npc().getData().setLocation(location);
         npc().getData().setSpawnEntity(true);
         npc().spawnForAll();
@@ -110,6 +111,7 @@ public record FancyCharacter(Npc npc) implements Character {
 
     @Override
     public boolean despawn() {
+        if (!isSpawned()) return false;
         npc().getData().setSpawnEntity(false);
         npc().removeForAll();
         return true;
@@ -122,6 +124,7 @@ public record FancyCharacter(Npc npc) implements Character {
 
     @Override
     public boolean respawn() {
+        if (!isSpawned()) return false;
         npc().removeForAll();
         npc().spawnForAll();
         return true;
@@ -243,11 +246,13 @@ public record FancyCharacter(Npc npc) implements Character {
 
     @Override
     public double getDisplayRange() {
-        return FancyNpcsPlugin.get().getFancyNpcConfig().getVisibilityDistance();
+        final var distance = npc().getData().getVisibilityDistance();
+        return distance >= 0 ? distance : FancyNpcsPlugin.get().getFancyNpcConfig().getVisibilityDistance();
     }
 
     @Override
     public void setDisplayRange(final double range) {
+        npc().getData().setVisibilityDistance((int) Math.ceil(range));
     }
 
     @Override

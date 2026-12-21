@@ -40,6 +40,7 @@ public final class FancyCharacterController implements CharacterController {
         final var location = new Location(this.plugin.getServer().getWorlds().getFirst(), 0, 0, 0);
         final var data = new NpcData(name, new UUID(0, 0), location);
         data.setType(type);
+        data.setSpawnEntity(false);
         final var npc = plugin.getNpcAdapter().apply(data);
 
         plugin.getNpcManager().registerNpc(npc);
