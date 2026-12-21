@@ -57,15 +57,17 @@ public final class EconomyServiceWrapper implements EconomyController, Wrapper {
 
     @Override
     public Optional<Account> getAccount(final OfflinePlayer player) {
-        if (!economy.hasAccount(player)) return Optional.empty();
-        return Optional.of(new WrappedAccount(null, economy, player));
+        final var named = Accounts.named(player);
+        if (!economy.hasAccount(named)) return Optional.empty();
+        return Optional.of(new WrappedAccount(null, economy, named));
     }
 
     @Override
     public Optional<Account> getAccount(final OfflinePlayer player, @Nullable final World world) {
         if (world == null) return getAccount(player);
-        if (!economy.hasAccount(player, world.getName())) return Optional.empty();
-        return Optional.of(new WrappedAccount(world, economy, player));
+        final var named = Accounts.named(player);
+        if (!economy.hasAccount(named, world.getName())) return Optional.empty();
+        return Optional.of(new WrappedAccount(world, economy, named));
     }
 
     @Override
@@ -90,17 +92,19 @@ public final class EconomyServiceWrapper implements EconomyController, Wrapper {
 
     @Override
     public Effect<Account> createAccount(final OfflinePlayer player) {
-        return Effect.of(() -> economy.createPlayerAccount(player)).flatMap(created -> created
+        final var named = Accounts.named(player);
+        return Effect.of(() -> economy.createPlayerAccount(named)).flatMap(created -> created
                 ? Effect.of(() -> getAccount(player).orElseThrow())
-                : Effect.fail(Accounts.notCreated(player, null, economy.hasAccount(player))));
+                : Effect.fail(Accounts.notCreated(player, null, economy.hasAccount(named))));
     }
 
     @Override
     public Effect<Account> createAccount(final OfflinePlayer player, @Nullable final World world) {
         if (world == null) return createAccount(player);
-        return Effect.of(() -> economy.createPlayerAccount(player, world.getName())).flatMap(created -> created
+        final var named = Accounts.named(player);
+        return Effect.of(() -> economy.createPlayerAccount(named, world.getName())).flatMap(created -> created
                 ? Effect.of(() -> getAccount(player, world).orElseThrow())
-                : Effect.fail(Accounts.notCreated(player, world, economy.hasAccount(player, world.getName()))));
+                : Effect.fail(Accounts.notCreated(player, world, economy.hasAccount(named, world.getName()))));
     }
 
     @Override

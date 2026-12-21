@@ -78,9 +78,9 @@ final class EconomyScenarios {
      */
     private static Scenario lifecycle(final String subject, final EconomyController controller) {
         final var impact = controller instanceof EconomyServiceWrapper ? Impact.MUTATING : Impact.SELF_CLEANING;
-        return Scenario.builder(subject, "account lifecycle")
+        final var scenario = Scenario.builder(subject, "account lifecycle")
                 .description(impact == Impact.MUTATING
-                        ? "Creates a disposable account and uses it; Vault cannot delete it, so it is left behind"
+                        ? "Creates a disposable account and uses it; Vault cannot delete it, so it is emptied and left behind"
                         : "Creates a disposable account, uses it and deletes it again")
                 .impact(impact)
                 .setup("pick an unused id", ID, scope -> {
@@ -111,7 +111,12 @@ final class EconomyScenarios {
                 .step("load account", scope -> controller.loadAccount(scope.get(ID))
                         .tap(account -> Expect.present(account, "loadAccount")))
                 .step("resolve account", scope -> controller.resolveAccount(scope.get(ID))
-                        .tap(account -> Expect.present(account, "resolveAccount")))
+                        .tap(account -> Expect.present(account, "resolveAccount")));
+        if (impact == Impact.MUTATING) return scenario
+                .cleanup("empty account", ACCOUNT, account -> Effect.run(() ->
+                        Checks.setBalance(account, defaultCurrency(controller), 0)))
+                .build();
+        return scenario
                 .cleanup("delete account", ACCOUNT, account -> controller.deleteAccount(account).tap(deleted -> {
                     if (deleted) return;
                     final var currency = controller.getCurrencyController().getDefaultCurrency();

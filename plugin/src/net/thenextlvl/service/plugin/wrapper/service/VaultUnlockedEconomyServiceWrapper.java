@@ -90,7 +90,7 @@ public final class VaultUnlockedEconomyServiceWrapper implements EconomyControll
 
     @Override
     public Effect<Account> createAccount(final OfflinePlayer player) {
-        final var name = accountName(player);
+        final var name = Accounts.name(player);
         return Effect.of(() -> economy.createAccount(player.getUniqueId(), name, true)).flatMap(created -> created
                 ? Effect.of(() -> getAccount(player).orElseThrow())
                 : Effect.fail(Accounts.notCreated(player, null, economy.hasAccount(player.getUniqueId()))));
@@ -99,15 +99,10 @@ public final class VaultUnlockedEconomyServiceWrapper implements EconomyControll
     @Override
     public Effect<Account> createAccount(final OfflinePlayer player, @Nullable final World world) {
         if (world == null) return createAccount(player);
-        final var name = accountName(player);
+        final var name = Accounts.name(player);
         return Effect.of(() -> economy.createAccount(player.getUniqueId(), name, world.getName(), true)).flatMap(created -> created
                 ? Effect.of(() -> getAccount(player, world).orElseThrow())
                 : Effect.fail(Accounts.notCreated(player, world, economy.hasAccount(player.getUniqueId(), world.getName()))));
-    }
-
-    private static String accountName(final OfflinePlayer player) {
-        final var name = player.getName();
-        return name != null ? name : player.getUniqueId().toString().replace("-", "").substring(0, 16);
     }
 
     @Override
