@@ -1,7 +1,9 @@
 package net.thenextlvl.diagnostics;
 
 import net.thenextlvl.effect.Cause;
+import net.thenextlvl.effect.Context;
 import net.thenextlvl.effect.Effect;
+import net.thenextlvl.effect.EffectRuntime;
 import net.thenextlvl.effect.Exit;
 import org.jspecify.annotations.Nullable;
 
@@ -11,6 +13,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 /**
@@ -379,7 +382,29 @@ final class ScenarioRun {
      * so without this hop a step that blocks without switching context would delay its own timeout.
      */
     private static <T extends @Nullable Object> Effect<T> onWorker(final Effect<T> effect) {
-        return Effect.async(() -> null).andThen(Effect.sleep(Duration.ZERO)).andThen(effect);
+        return effect.on(FreshTask.INSTANCE);
+    }
+
+    /**
+     * The async context, as a context that is never the current one, so switching to it always starts a new task.
+     */
+    private static final class FreshTask implements Context {
+        static final FreshTask INSTANCE = new FreshTask();
+
+        @Override
+        public String name() {
+            return "fresh async task";
+        }
+
+        @Override
+        public boolean isCurrent() {
+            return false;
+        }
+
+        @Override
+        public void dispatch(final Runnable task, final Consumer<? super Throwable> rejected) {
+            EffectRuntime.current().async().dispatch(task, rejected);
+        }
     }
 
     private List<Step> mainSteps() {
