@@ -51,10 +51,51 @@ final class Nodes {
      * @return whether a node was removed
      */
     static boolean remove(final net.luckperms.api.model.PermissionHolder holder, final ContextSet context, final Predicate<? super Node> filter) {
-        final var present = holder.data().toCollection().stream()
-                .anyMatch(node -> node.getContexts().equals(context) && filter.test(node));
-        if (present) holder.data().clear(context, filter);
-        return present;
+        final var matching = holder.data().toCollection().stream()
+                .filter(node -> node.getContexts().equals(context) && filter.test(node))
+                .toList();
+        matching.forEach(node -> holder.data().remove(node));
+        return !matching.isEmpty();
+    }
+
+    /**
+     * Checks whether a node that matches the filter exists in the given context.
+     *
+     * @return whether such a node exists
+     */
+    static boolean has(final net.luckperms.api.model.PermissionHolder holder, final ContextSet context, final Predicate<? super Node> filter) {
+        return holder.data().toCollection().stream().anyMatch(node -> node.getContexts().equals(context) && filter.test(node));
+    }
+
+    /**
+     * Matches the nodes whose key is the given permission, whatever their value or type, so that {@code group.<name>}
+     * matches the inheritance node.
+     *
+     * @param permission the permission
+     * @return the filter
+     */
+    static Predicate<Node> permission(final String permission) {
+        return node -> node.getKey().equalsIgnoreCase(permission);
+    }
+
+    /**
+     * Matches the prefix nodes with the given priority.
+     *
+     * @param priority the priority
+     * @return the filter
+     */
+    static Predicate<Node> prefix(final int priority) {
+        return NodeType.PREFIX.predicate(node -> node.getPriority() == priority);
+    }
+
+    /**
+     * Matches the suffix nodes with the given priority.
+     *
+     * @param priority the priority
+     * @return the filter
+     */
+    static Predicate<Node> suffix(final int priority) {
+        return NodeType.SUFFIX.predicate(node -> node.getPriority() == priority);
     }
 
     private static Predicate<Node> meta(final String key) {

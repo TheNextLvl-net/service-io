@@ -42,14 +42,14 @@ public final class LuckPermsGroupController implements GroupController {
 
     @Override
     public Effect<Group> loadGroup(final String name) {
-        return Effect.fromFuture(() -> luckPerms.getGroupManager().loadGroup(name)).map(optional ->
+        return Effect.fromFuture(() -> Saves.loadGroup(name)).map(optional ->
                 optional.<Group>map(group -> new LuckPermsGroup(group, group.getQueryOptions(), null))
                         .orElse(null));
     }
 
     @Override
     public Effect<Group> loadGroup(final String name, final World world) {
-        return Effect.fromFuture(() -> luckPerms.getGroupManager().loadGroup(name)).map(optional -> optional.<Group>map(group -> {
+        return Effect.fromFuture(() -> Saves.loadGroup(name)).map(optional -> optional.<Group>map(group -> {
             final var context = QueryOptions.contextual(ImmutableContextSet.of("world", world.getName()));
             return new LuckPermsGroup(group, context, world);
         }).orElse(null));
@@ -57,13 +57,13 @@ public final class LuckPermsGroupController implements GroupController {
 
     @Override
     public Effect<GroupHolder> loadGroupHolder(final OfflinePlayer player) {
-        return Effect.fromFuture(() -> luckPerms.getUserManager().loadUser(player.getUniqueId(), player.getName())).map(user ->
+        return Effect.fromFuture(() -> Saves.loadUser(player.getUniqueId(), player.getName())).map(user ->
                 new LuckPermsPermissionHolder(user, QueryOptions.defaultContextualOptions()));
     }
 
     @Override
     public Effect<GroupHolder> loadGroupHolder(final OfflinePlayer player, final World world) {
-        return Effect.fromFuture(() -> luckPerms.getUserManager().loadUser(player.getUniqueId(), player.getName())).map(user -> {
+        return Effect.fromFuture(() -> Saves.loadUser(player.getUniqueId(), player.getName())).map(user -> {
             final var options = QueryOptions.contextual(ImmutableContextSet.of("world", world.getName()));
             return new LuckPermsPermissionHolder(user, options);
         });
@@ -87,7 +87,7 @@ public final class LuckPermsGroupController implements GroupController {
 
     @Override
     public Effect<Boolean> deleteGroup(final String name) {
-        return Effect.fromFuture(() -> luckPerms.getGroupManager().loadGroup(name)).flatMap(optional -> optional
+        return Effect.fromFuture(() -> Saves.loadGroup(name)).flatMap(optional -> optional
                 .map(group -> Effect.fromFuture(() -> luckPerms.getGroupManager().deleteGroup(group)).map(none -> true))
                 .orElseGet(() -> Effect.succeed(false)));
     }

@@ -1,7 +1,6 @@
 package net.thenextlvl.service.providers.luckperms;
 
 import net.kyori.adventure.util.TriState;
-import net.luckperms.api.LuckPermsProvider;
 import net.luckperms.api.model.user.User;
 import net.luckperms.api.node.Node;
 import net.luckperms.api.node.types.MetaNode;
@@ -42,16 +41,18 @@ public record LuckPermsPermissionHolder(User user, QueryOptions options) impleme
 
     @Override
     public boolean removePermission(final String permission) {
-        final var result = user().data().remove(Node.builder(permission).context(options().context()).build());
-        LuckPermsProvider.get().getUserManager().saveUser(user());
-        return result.wasSuccessful();
+        final var result = Nodes.remove(user(), options().context(), Nodes.permission(permission));
+        Saves.save(user());
+        return result;
     }
 
     @Override
     public boolean setPermission(final String permission, final boolean value) {
-        final var result = user().data().add(Node.builder(permission).value(value).context(options().context()).build());
-        LuckPermsProvider.get().getUserManager().saveUser(user());
-        return result.wasSuccessful();
+        if (Nodes.has(user(), options().context(), Nodes.permission(permission).and(node -> node.getValue() == value)))
+            return false;
+        final var result = Nodes.replace(user(), options(), Nodes.permission(permission), Node.builder(permission).value(value).context(options().context()).build());
+        Saves.save(user());
+        return result;
     }
 
     @Override
@@ -62,21 +63,21 @@ public record LuckPermsPermissionHolder(User user, QueryOptions options) impleme
     @Override
     public boolean setInfoNode(final String key, final String value) {
         final var result = Nodes.setMeta(user(), options(), key, value);
-        LuckPermsProvider.get().getUserManager().saveUser(user());
+        Saves.save(user());
         return result;
     }
 
     @Override
     public boolean removeInfoNode(final String key) {
         final var result = Nodes.removeMeta(user(), options(), key);
-        LuckPermsProvider.get().getUserManager().saveUser(user());
+        Saves.save(user());
         return result;
     }
 
     @Override
     public boolean removeInfoNode(final String key, final String value) {
         final var result = user().data().remove(MetaNode.builder(key, value).context(options().context()).build());
-        LuckPermsProvider.get().getUserManager().saveUser(user());
+        Saves.save(user());
         return result.wasSuccessful();
     }
 
@@ -129,6 +130,9 @@ public record LuckPermsPermissionHolder(User user, QueryOptions options) impleme
 
     @Override
     public boolean setPrimaryGroup(final String name) {
-        return user.setPrimaryGroup(name).wasSuccessful();
+        if (name.equalsIgnoreCase(user().getPrimaryGroup())) return false;
+        if (!user().setPrimaryGroup(name).wasSuccessful()) return false;
+        Saves.save(user());
+        return name.equalsIgnoreCase(user().getPrimaryGroup());
     }
 }

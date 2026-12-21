@@ -27,13 +27,13 @@ public final class LuckPermsChatController implements ChatController {
 
     @Override
     public Effect<ChatProfile> loadProfile(final OfflinePlayer player) {
-        return Effect.fromFuture(() -> luckPerms.getUserManager().loadUser(player.getUniqueId(), player.getName())).map(user ->
+        return Effect.fromFuture(() -> Saves.loadUser(player.getUniqueId(), player.getName())).map(user ->
                 new LuckPermsChatProfile(user, QueryOptions.defaultContextualOptions(), null));
     }
 
     @Override
     public Effect<ChatProfile> loadProfile(final OfflinePlayer player, final World world) {
-        return Effect.fromFuture(() -> luckPerms.getUserManager().loadUser(player.getUniqueId())).map(user -> {
+        return Effect.fromFuture(() -> Saves.loadUser(player.getUniqueId(), player.getName())).map(user -> {
             final var options = QueryOptions.contextual(ImmutableContextSet.of("world", world.getName()));
             return new LuckPermsChatProfile(user, options, world);
         });

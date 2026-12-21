@@ -1,9 +1,7 @@
 package net.thenextlvl.service.providers.luckperms;
 
-import net.luckperms.api.LuckPermsProvider;
 import net.luckperms.api.model.group.Group;
 import net.luckperms.api.model.user.User;
-import net.luckperms.api.node.types.DisplayNameNode;
 import net.luckperms.api.node.types.MetaNode;
 import net.luckperms.api.node.types.PrefixNode;
 import net.luckperms.api.node.types.SuffixNode;
@@ -25,9 +23,11 @@ import java.util.stream.Collectors;
 public record LuckPermsChatProfile(
         User user, QueryOptions options, @Nullable World world
 ) implements ChatProfile, MetadataHolder {
+    private static final String DISPLAY_NAME = "DISPLAY_NAME";
+
     @Override
     public Optional<String> getDisplayName() {
-        return getInfoNode("DISPLAY_NAME");
+        return getInfoNode(DISPLAY_NAME);
     }
 
     @Override
@@ -84,45 +84,28 @@ public record LuckPermsChatProfile(
 
     @Override
     public boolean setDisplayName(@Nullable final String displayName) {
-        if (displayName == null) return unsetDisplayName();
-        final var result = user().data().add(DisplayNameNode.builder(displayName).build());
-        LuckPermsProvider.get().getUserManager().saveUser(user());
-        return result.wasSuccessful();
-    }
-
-    private boolean unsetDisplayName() {
-        user().data().clear(options().context(), node -> node instanceof DisplayNameNode);
-        LuckPermsProvider.get().getUserManager().saveUser(user());
-        return true;
+        return displayName == null ? removeInfoNode(DISPLAY_NAME) : setInfoNode(DISPLAY_NAME, displayName);
     }
 
     @Override
     public boolean setPrefix(@Nullable final String prefix, final int priority) {
-        if (prefix == null) return unsetPrefix(priority);
-        final var result = user().data().add(PrefixNode.builder(prefix, priority).context(options().context()).build());
-        LuckPermsProvider.get().getUserManager().saveUser(user());
-        return result.wasSuccessful();
+        final var result = prefix == null
+                ? Nodes.remove(user(), options().context(), Nodes.prefix(priority))
+                : Nodes.replace(user(), options(), Nodes.prefix(priority), PrefixNode.builder(prefix, priority).context(options().context()).build());
+        Saves.save(user());
+        return result;
     }
 
-    private boolean unsetPrefix(final int priority) {
-        user().data().clear(options().context(), node -> node instanceof final PrefixNode prefix && prefix.getPriority() == priority);
-        LuckPermsProvider.get().getUserManager().saveUser(user());
-        return true;
-    }
 
     @Override
     public boolean setSuffix(@Nullable final String suffix, final int priority) {
-        if (suffix == null) return unsetSuffix(priority);
-        final var result = user().data().add(SuffixNode.builder(suffix, priority).context(options().context()).build());
-        LuckPermsProvider.get().getUserManager().saveUser(user());
-        return result.wasSuccessful();
+        final var result = suffix == null
+                ? Nodes.remove(user(), options().context(), Nodes.suffix(priority))
+                : Nodes.replace(user(), options(), Nodes.suffix(priority), SuffixNode.builder(suffix, priority).context(options().context()).build());
+        Saves.save(user());
+        return result;
     }
 
-    private boolean unsetSuffix(final int priority) {
-        user().data().clear(options().context(), node -> node instanceof final SuffixNode suffix && suffix.getPriority() == priority);
-        LuckPermsProvider.get().getUserManager().saveUser(user());
-        return true;
-    }
 
     @Override
     public <T> Optional<T> getInfoNode(final String key, final Function<@Nullable String, @Nullable T> mapper) {
@@ -132,21 +115,21 @@ public record LuckPermsChatProfile(
     @Override
     public boolean setInfoNode(final String key, final String value) {
         final var result = Nodes.setMeta(user(), options(), key, value);
-        LuckPermsProvider.get().getUserManager().saveUser(user());
+        Saves.save(user());
         return result;
     }
 
     @Override
     public boolean removeInfoNode(final String key) {
         final var result = Nodes.removeMeta(user(), options(), key);
-        LuckPermsProvider.get().getUserManager().saveUser(user());
+        Saves.save(user());
         return result;
     }
 
     @Override
     public boolean removeInfoNode(final String key, final String value) {
         final var result = user().data().remove(MetaNode.builder(key, value).context(options().context()).build());
-        LuckPermsProvider.get().getUserManager().saveUser(user());
+        Saves.save(user());
         return result.wasSuccessful();
     }
 }

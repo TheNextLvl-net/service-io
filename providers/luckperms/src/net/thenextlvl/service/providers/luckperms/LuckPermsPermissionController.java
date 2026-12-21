@@ -27,13 +27,13 @@ public final class LuckPermsPermissionController implements PermissionController
 
     @Override
     public Effect<PermissionHolder> loadPermissionHolder(final OfflinePlayer player) {
-        return Effect.fromFuture(() -> luckPerms.getUserManager().loadUser(player.getUniqueId())).map(user ->
+        return Effect.fromFuture(() -> Saves.loadUser(player.getUniqueId(), player.getName())).map(user ->
                 new LuckPermsPermissionHolder(user, QueryOptions.defaultContextualOptions()));
     }
 
     @Override
     public Effect<PermissionHolder> loadPermissionHolder(final OfflinePlayer player, final World world) {
-        return Effect.fromFuture(() -> luckPerms.getUserManager().loadUser(player.getUniqueId())).map(user -> {
+        return Effect.fromFuture(() -> Saves.loadUser(player.getUniqueId(), player.getName())).map(user -> {
             final var context = QueryOptions.contextual(ImmutableContextSet.of("world", world.getName()));
             return new LuckPermsPermissionHolder(user, context);
         });
