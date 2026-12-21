@@ -29,7 +29,7 @@ public record SuperPermsPermissionController(Plugin plugin) implements Permissio
     @Override
     public Optional<PermissionHolder> getPermissionHolder(final OfflinePlayer player) {
         final var onlinePlayer = player.getPlayer();
-        return Optional.ofNullable(onlinePlayer).map(SuperPermsPermissionHolder::new);
+        return Optional.ofNullable(onlinePlayer).map(online -> new SuperPermsPermissionHolder(plugin, online));
     }
 
     @Override
@@ -38,7 +38,7 @@ public record SuperPermsPermissionController(Plugin plugin) implements Permissio
     }
 
     private Optional<PermissionHolder> getPermissionHolder(@Nullable final Player player) {
-        return Optional.ofNullable(player).map(SuperPermsPermissionHolder::new);
+        return Optional.ofNullable(player).map(online -> new SuperPermsPermissionHolder(plugin, online));
     }
 
     @Override
