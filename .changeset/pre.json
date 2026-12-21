@@ -18,6 +18,22 @@
     "superperms": "2.6.0",
     "plugin": "2.6.0"
   },
-  "changesets": [],
-  "counters": {}
+  "changesets": ["proud-pens-apples", "silly-trees-pens"],
+  "counters": {
+    "effect": 1,
+    "diagnostics": 1,
+    "api": 1,
+    "vault-unlocked-legacy": 1,
+    "effect-paper": 1,
+    "providers": 1,
+    "citizens": 1,
+    "decent-holograms": 1,
+    "fancy-holograms-v2": 1,
+    "fancy-holograms-v3": 1,
+    "fancy-npcs": 1,
+    "group-manager": 1,
+    "luckperms": 1,
+    "superperms": 1,
+    "plugin": 1
+  }
 }
