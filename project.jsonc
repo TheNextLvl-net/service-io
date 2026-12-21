@@ -24,6 +24,20 @@
     "providers/luckperms",
     "providers/superperms"
   ],
+  "repositories": [
+    "https://repo.opencollab.dev/maven-releases",
+    "https://repo.opencollab.dev/maven-snapshots"
+  ],
+  "scripts": {
+    "integrity": {
+      "run": "scripts/Integrity.java",
+      "dependencies": {
+        "dev.jpm:jpm-api": "0.34.0",
+        "org.geysermc.mcprotocollib:protocol": "26.4.1-20261220.183522-2",
+        "org.slf4j:slf4j-nop": "2.0.9"
+      }
+    }
+  },
   "extensions": {
     "github:java-package-manager/jpm-changeset": "^0.9.0",
     "github:java-package-manager/jpm-format": "^0.17.4",

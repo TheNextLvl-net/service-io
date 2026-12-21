@@ -1,0 +1,835 @@
+import dev.jpm.api.log.Log;
+import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
+import org.geysermc.mcprotocollib.network.ClientSession;
+import org.geysermc.mcprotocollib.network.Session;
+import org.geysermc.mcprotocollib.network.event.session.DisconnectedEvent;
+import org.geysermc.mcprotocollib.network.event.session.SessionAdapter;
+import org.geysermc.mcprotocollib.network.factory.ClientNetworkSessionFactory;
+import org.geysermc.mcprotocollib.network.packet.Packet;
+import org.geysermc.mcprotocollib.protocol.MinecraftProtocol;
+import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.ClientboundLoginPacket;
+import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.player.ClientboundPlayerPositionPacket;
+import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.level.ClientboundChunkBatchFinishedPacket;
+import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.ServerboundPlayerLoadedPacket;
+import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.level.ServerboundAcceptTeleportationPacket;
+import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.level.ServerboundChunkBatchReceivedPacket;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.PrintWriter;
+import java.io.UncheckedIOException;
+import java.io.Writer;
+import java.net.ServerSocket;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.channels.FileChannel;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+/**
+ * Integrity check: builds ServiceIO, starts real Paper servers with the plugins ServiceIO supports natively and runs
+ * {@code /service test} on each from the console.
+ * <p>
+ * A bot named {@value #BOT_NAME} joins each server before the diagnostics start, so the scenarios that need an online
+ * player run too. The servers are disposable, so {@code --mutating} is passed by default and the scenarios that change
+ * real data run as well.
+ * <p>
+ * Run it with {@code jpm run integrity [options] [test arguments]}. The test arguments are appended to
+ * {@code service test}, for example {@code economy}. Options:
+ * <ul>
+ *     <li>{@code --profile <name>}: run only this profile; repeatable. By default every profile except
+ *     {@code bare} runs:
+ *     <ul>
+ *         <li>{@code default}: LuckPerms, PlaceholderAPI, Citizens, FancyNpcs, DecentHolograms, FancyHolograms 3</li>
+ *         <li>{@code legacy}: GroupManager and FancyHolograms 2, which cannot share a server with the above</li>
+ *         <li>{@code holograms}: TheNextLvl's Holograms, which implements ServiceIO's hologram service itself</li>
+ *         <li>{@code vault}: EssentialsX, an economy on the Vault API</li>
+ *         <li>{@code vaultunlocked-2.15}: iConomyRevamped, an economy that only uses the VaultUnlocked API of 2.15</li>
+ *         <li>{@code vaultunlocked-2.21}: OpenEco, an economy that uses the VaultUnlocked API of 2.21</li>
+ *         <li>{@code bare}: ServiceIO alone</li>
+ *     </ul>
+ *     </li>
+ *     <li>{@code --plugin <path or URL>}: another plugin jar to install in every profile, for example an economy
+ *     plugin; repeatable</li>
+ *     <li>{@code --paper <version>[@<build>]}: the Paper version to run; by default the version and build of the
+ *     {@code paper-api} locked in {@code project.lock}</li>
+ *     <li>{@code --allow-empty}: do not fail when no scenario ran</li>
+ *     <li>{@code --no-build}: use the jar already in {@code plugin/dist} instead of running {@code jpm build}</li>
+ *     <li>{@code --no-bot}: do not let a bot join; the scenarios that need an online player are skipped</li>
+ *     <li>{@code --no-mutating}: do not pass {@code --mutating}; the scenarios that change real data are skipped</li>
+ *     <li>{@code --startup-timeout <seconds>}: how long a server may take to start, 300 by default</li>
+ *     <li>{@code --test-timeout <seconds>}: how long the diagnostics may take, 600 by default</li>
+ * </ul>
+ * Plugins are pinned to one version each and checked against their published checksums before they are installed.
+ * Every profile starts a fresh server in {@code .cache/integrity/server}; downloads and Paper's library cache are kept
+ * between runs.
+ * <p>
+ * Exit status: 0 when scenarios ran and none had problems, 1 when a scenario had problems, ServiceIO logged an error
+ * or no scenario ran, 2 when the check itself could not be completed (download, a plugin that did not enable, a bot
+ * that could not join, startup or timeout).
+ */
+public final class Integrity {
+    private static final String USER_AGENT = "service-io-integrity (https://github.com/TheNextLvl-net/service-io)";
+    private static final String FILL = "https://fill.papermc.io/v3/projects/paper/versions/";
+    private static final List<String> SERVICES = List.of("economy", "bank", "chat", "permission", "group", "character", "hologram");
+
+    private static final Plugin LUCKPERMS = new Plugin("LuckPerms", "LuckPerms-Bukkit-5.5.95.jar",
+            "https://cdn.modrinth.com/data/Vebnzrzj/versions/kDV5uNjT/LuckPerms-Bukkit-5.5.95.jar", "SHA-512",
+            "4d9fab157dafa710fb3277b2b5ade1d01590e14cef17e0210acc36360aa3d5a0987d5878424c8c4f643ea1922870c63e2026180092a49cf33d6eaa0db111648f");
+    private static final Plugin PLACEHOLDER_API = new Plugin("PlaceholderAPI", "PlaceholderAPI-2.12.3.jar",
+            "https://cdn.modrinth.com/data/lKEzGugV/versions/pIvQcXW8/PlaceholderAPI-2.12.3.jar", "SHA-512",
+            "f048d55b633fd816c08e2e4472bd54a75fc4d13534682e6e7745408253d2f393706efdc389d12ca2cf28d4dc035a9afdda3eed9ecde51c7e332831391d9b6479");
+    private static final Plugin CITIZENS = new Plugin("Citizens", "Citizens-2.0.45-b4287.jar",
+            "https://ci.citizensnpcs.co/job/Citizens2/4287/artifact/dist/target/Citizens-2.0.45-b4287.jar", "SHA-256",
+            "35cbb4c4e987c149f7db4b38ef56452cf3887081d0475f275ac217e79555c3ce");
+    private static final Plugin FANCY_NPCS = new Plugin("FancyNpcs", "FancyNpcs-2.13.0.jar",
+            "https://cdn.modrinth.com/data/EeyAn23L/versions/dUW8LoKR/FancyNpcs-2.13.0.jar", "SHA-512",
+            "6d020627056fd77efffa98e14d8022364708e56f20cb41c44fb1d54d9fb5cca092c0cb92b04125b419f507b1d3710d963c7dc46a76c472eda88c53515518538f");
+    private static final Plugin DECENT_HOLOGRAMS = new Plugin("DecentHolograms", "DecentHolograms-2.10.2.jar",
+            "https://cdn.modrinth.com/data/w02MKsTg/versions/fbE7wARc/DecentHolograms-2.10.2.jar", "SHA-512",
+            "f2247802a175cf0c71f0e069ab4c3b2ff2aba683051e474ff54f2ad3ea08da5156de7e11f768087fadbf7bdeac491b5935b2ebb2f4d8fc9f48b3df41558936ce");
+    private static final Plugin FANCY_HOLOGRAMS_3 = new Plugin("FancyHolograms", "FancyHolograms-3.0.0-SNAPSHOT.97.jar",
+            "https://cdn.modrinth.com/data/5QNgOj66/versions/BWz0l76b/FancyHolograms-3.0.0-SNAPSHOT.97.jar", "SHA-512",
+            "22c5443d224a0746eaed9af9f7c1fe393e77c8f46b45bbf6d6276deabc1e261f2a16e6523bce6d76a8cece8469c80871505018842765003c80894dce00f4f9f5");
+    private static final Plugin FANCY_HOLOGRAMS_2 = new Plugin("FancyHolograms", "FancyHolograms-2.13.0.jar",
+            "https://cdn.modrinth.com/data/5QNgOj66/versions/ieoBW9v7/FancyHolograms-2.13.0.jar", "SHA-512",
+            "66c61526bb005760dded9fd7d9881a7cc3be454457c8c1c94d0e60977a701c2118d26da4975a75d46ca2f8baa79c13f8cc65230366011b0c4cf77eaefa571c65");
+    private static final Plugin GROUP_MANAGER = new Plugin("GroupManager", "GroupManager-3.2.jar",
+            "https://github.com/ElgarL/GroupManager/releases/download/v3.2/GroupManager.jar", "SHA-256",
+            "7c9fa7e2ea5b3ff2b114be876b2521976408e78ec1587ee56f4aae65521f30ef");
+    private static final Plugin HOLOGRAMS = new Plugin("Holograms", "holograms-1.5.5-all.jar",
+            "https://hangarcdn.papermc.io/plugins/TheNextLvl/Holograms/versions/1.5.5/PAPER/holograms-1.5.5-all.jar", "SHA-256",
+            "296e3d546d409928f0e67a017049310ce8be439712315620153754cc833f4586");
+    private static final Plugin ESSENTIALS = new Plugin("Essentials", "EssentialsX-2.22.0.jar",
+            "https://cdn.modrinth.com/data/hXiIvTyT/versions/nY6VN1XH/EssentialsX-2.22.0.jar", "SHA-512",
+            "472ecf71924801723643ca6e1f9931297de5aa0874a544f8a719e2e2f7c81af81ef7bcbd38b6e43f0260a9dae6abe42c97907e70e2430e326ff8cff12ebd61cf");
+    private static final Plugin ICONOMY_REVAMPED = new Plugin("iConomyRevamped", "iConomyRevamped-0.2.0.jar",
+            "https://cdn.modrinth.com/data/nGkruLst/versions/OJoKJMbE/iConomyRevamped-0.2.0.jar", "SHA-512",
+            "3c8bc7afdcaf49d4c22e378b499937b7a99313912de16ac927b59158e0f2028bbca13c5f349835dc47d2d9679d9bebaf8378d2945b5bdac34b4ce17854606a00");
+    private static final Plugin OPEN_ECO = new Plugin("openeco", "OpenEco-1.7.0.jar",
+            "https://cdn.modrinth.com/data/ygCWx7VX/versions/Zreyu977/OpenEco-1.7.0.jar", "SHA-512",
+            "682691360f7f0460986167fad3f322b7ab6dea381553a2ae2b9f56837929ef7a773b635a8477fb5a903cfaa119b279dd58b48351bf492a6469fbd4ec2c77af96");
+
+    private static final Map<String, List<Plugin>> PROFILES = profiles();
+    private static final List<String> DEFAULT_PROFILES = List.of("default", "legacy", "holograms", "vault", "vaultunlocked-2.15", "vaultunlocked-2.21");
+
+    private static final Pattern LOCKED_PAPER = Pattern.compile(
+            "\"io\\.papermc\\.paper:paper-api\":\\s*\\{\\s*\"version\":\\s*\"(\\d+(?:\\.\\d+)*)\\.build\\.(\\d+)");
+    private static final Pattern ANSI = Pattern.compile("\u001B\\[[;\\d]*[A-Za-z]");
+    private static final Pattern LOG_PREFIX = Pattern.compile("^\\[[^\\]]*(?:INFO|WARN|ERROR)\\]:? ");
+    private static final String BOT_NAME = "ServiceIOBot";
+    private static final Duration BOT_TIMEOUT = Duration.ofSeconds(60);
+    private static final Pattern BOT_JOINED = Pattern.compile("\\b" + BOT_NAME + " joined the game");
+    private static final Pattern BOT_LEFT = Pattern.compile("\\b" + BOT_NAME + " lost connection: (.*)");
+    private static final Pattern DONE = Pattern.compile("Done \\(\\d+(?:[.,]\\d+)?s\\)!");
+    private static final Pattern ENABLING = Pattern.compile("\\[([^\\]]+)\\] Enabling \\1");
+    private static final Pattern DISABLING = Pattern.compile("\\[([^\\]]+)\\] Disabling \\1");
+    private static final Pattern PLUGIN_FAILED = Pattern.compile(
+            "(?:Error occurred while enabling (\\S+))|(?:Could not load '[^']*?([^/\\\\']+)\\.jar')");
+    private static final Pattern SCENARIO = Pattern.compile(
+            "^(passed|failed|timed out|skipped|cleanup failed) ([a-z]+): (.+?) / (.+?) \\(([^)]*)\\)(.*)$");
+    private static final Pattern STEP = Pattern.compile("^ +- (.+)$");
+    private static final Pattern FINISHED = Pattern.compile(
+            "Diagnostics finished in (.+?): (\\d+) passed, (\\d+) with problems, (\\d+) skipped");
+    private static final Pattern NOT_COMPLETED = Pattern.compile("The diagnostics could not be completed: (.*)");
+    private static final Pattern NONE = Pattern.compile("No diagnostics are registered for (.*)");
+    private static final Pattern SERVICE_IO_ERROR = Pattern.compile(
+            "(?:ERROR\\]:? .*(?:ServiceIO|net\\.thenextlvl))|(?:Error occurred while enabling ServiceIO)");
+    private static final Pattern SERVICE_IO_WARNING = Pattern.compile("WARN\\]:? \\[ServiceIO\\]");
+    private static final Set<String> KEPT = Set.of("cache", "libraries", "versions");
+
+    private final HttpClient http = HttpClient.newBuilder()
+            .followRedirects(HttpClient.Redirect.NORMAL)
+            .connectTimeout(Duration.ofSeconds(20))
+            .build();
+    private final Path project;
+    private final Path work;
+    private final Path server;
+
+    private final List<String> extraPlugins = new ArrayList<>();
+    private final List<String> testArguments = new ArrayList<>();
+    private final Set<String> selectedProfiles = new LinkedHashSet<>();
+    private String paper = "";
+    private boolean build = true;
+    private boolean allowEmpty;
+    private boolean bot = true;
+    private boolean mutating = true;
+    private int port;
+    private Duration startupTimeout = Duration.ofSeconds(300);
+    private Duration testTimeout = Duration.ofSeconds(600);
+
+    private Integrity(final Path project) {
+        this.project = project;
+        this.work = project.resolve(".cache").resolve("integrity");
+        this.server = work.resolve("server");
+    }
+
+    /**
+     * Runs the integrity check.
+     *
+     * @param args options and test arguments, see the class documentation
+     */
+    public static void main(final String[] args) {
+        final var dir = Optional.ofNullable(System.getenv("JPM_PROJECT_DIR")).map(Path::of)
+                .orElseGet(() -> Path.of("").toAbsolutePath());
+        final var integrity = new Integrity(dir);
+        int status;
+        try {
+            integrity.parse(args);
+            status = integrity.run();
+        } catch (final Failure failure) {
+            Log.error(failure.getMessage());
+            status = 2;
+        } catch (final Exception exception) {
+            Log.error("the check could not be completed");
+            Log.stackTrace(exception);
+            status = 2;
+        }
+        System.exit(status);
+    }
+
+    private static Map<String, List<Plugin>> profiles() {
+        final var profiles = new LinkedHashMap<String, List<Plugin>>();
+        profiles.put("default", List.of(LUCKPERMS, PLACEHOLDER_API, CITIZENS, FANCY_NPCS, DECENT_HOLOGRAMS, FANCY_HOLOGRAMS_3));
+        profiles.put("legacy", List.of(GROUP_MANAGER, FANCY_HOLOGRAMS_2));
+        profiles.put("holograms", List.of(HOLOGRAMS));
+        profiles.put("vault", List.of(ESSENTIALS));
+        profiles.put("vaultunlocked-2.15", List.of(ICONOMY_REVAMPED));
+        profiles.put("vaultunlocked-2.21", List.of(OPEN_ECO));
+        profiles.put("bare", List.of());
+        return profiles;
+    }
+
+    private void parse(final String[] args) {
+        for (var i = 0; i < args.length; i++) {
+            switch (args[i]) {
+                case "--profile" -> {
+                    final var name = value(args, ++i, "--profile");
+                    if (!PROFILES.containsKey(name))
+                        throw new Failure("unknown profile " + name + ", known: " + PROFILES.keySet());
+                    selectedProfiles.add(name);
+                }
+                case "--plugin" -> extraPlugins.add(value(args, ++i, "--plugin"));
+                case "--paper" -> paper = value(args, ++i, "--paper");
+                case "--allow-empty" -> allowEmpty = true;
+                case "--no-build" -> build = false;
+                case "--no-bot" -> bot = false;
+                case "--no-mutating" -> mutating = false;
+                case "--startup-timeout" -> startupTimeout = seconds(value(args, ++i, "--startup-timeout"));
+                case "--test-timeout" -> testTimeout = seconds(value(args, ++i, "--test-timeout"));
+                case "--" -> {
+                }
+                default -> testArguments.add(args[i]);
+            }
+        }
+        if (selectedProfiles.isEmpty()) selectedProfiles.addAll(DEFAULT_PROFILES);
+        if (mutating && !testArguments.contains("--mutating")) testArguments.add("--mutating");
+    }
+
+    private static String value(final String[] args, final int index, final String option) {
+        if (index >= args.length) throw new Failure(option + " needs a value");
+        return args[index];
+    }
+
+    private static Duration seconds(final String value) {
+        try {
+            return Duration.ofSeconds(Long.parseLong(value));
+        } catch (final NumberFormatException e) {
+            throw new Failure("not a number of seconds: " + value);
+        }
+    }
+
+    private int run() throws Exception {
+        Files.createDirectories(work);
+        try (final var channel = FileChannel.open(work.resolve("integrity.lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+             final var lock = channel.tryLock()) {
+            if (lock == null) throw new Failure("another integrity run is using " + project.relativize(work));
+            return runLocked();
+        }
+    }
+
+    private int runLocked() throws Exception {
+        final var plugin = buildPlugin();
+        final var jar = downloadPaper();
+        final var results = new ArrayList<ProfileResult>();
+        for (final var profile : selectedProfiles) {
+            final var plugins = new ArrayList<Path>();
+            for (final var entry : PROFILES.get(profile)) plugins.add(download(entry));
+            for (final var extra : extraPlugins) plugins.add(resolveExtra(extra));
+            step("Profile", profile + ": " + (plugins.isEmpty() ? "ServiceIO only"
+                    : plugins.stream().map(path -> path.getFileName().toString()).collect(Collectors.joining(", "))));
+            prepareServer(plugin, plugins);
+            final var expected = new LinkedHashSet<String>();
+            PROFILES.get(profile).forEach(entry -> expected.add(entry.name()));
+            results.add(new Run(profile, expected).execute(jar));
+        }
+        return summarize(results);
+    }
+
+    private Path buildPlugin() throws IOException, InterruptedException {
+        if (build) {
+            step("Building", "ServiceIO");
+            final var jpm = Optional.ofNullable(System.getenv("JPM_EXE")).orElse("jpm");
+            final var process = new ProcessBuilder(jpm, "build").directory(project.toFile()).inheritIO().start();
+            if (process.waitFor() != 0) throw new Failure("jpm build failed");
+        }
+        final var dist = project.resolve("plugin").resolve("dist");
+        try (final var files = Files.list(dist)) {
+            return files.filter(file -> file.getFileName().toString().endsWith("-bundle.jar"))
+                    .max(Comparator.comparing(Integrity::modified))
+                    .orElseThrow(() -> new Failure("no plugin bundle in " + project.relativize(dist) + ", run jpm build"));
+        } catch (final NoSuchFileException e) {
+            throw new Failure("no " + project.relativize(dist) + " folder, run jpm build");
+        }
+    }
+
+    private Path downloadPaper() throws IOException, InterruptedException {
+        final String version;
+        final String build;
+        if (paper.isBlank()) {
+            final var lock = Files.readString(project.resolve("project.lock"));
+            final var matcher = LOCKED_PAPER.matcher(lock);
+            if (!matcher.find()) throw new Failure("project.lock has no paper-api version, pass --paper <version>");
+            version = matcher.group(1);
+            build = matcher.group(2);
+        } else {
+            final var parts = paper.split("@", 2);
+            version = parts[0];
+            build = parts.length > 1 ? parts[1] : "latest";
+        }
+
+        step("Resolving", "Paper " + version + " build " + build);
+        final var metadata = get(FILL + version + "/builds/" + build);
+        final var download = downloadSection(metadata);
+        return download(new Plugin("Paper", field(download, "name"), field(download, "url"), "SHA-256", field(download, "sha256")));
+    }
+
+    private Path download(final Plugin plugin) throws IOException, InterruptedException {
+        final var folder = Files.createDirectories(work.resolve("downloads"));
+        final var target = folder.resolve(plugin.file());
+        if (Files.isRegularFile(target) && hash(target, plugin.algorithm()).equalsIgnoreCase(plugin.hash()))
+            return target;
+
+        step("Downloading", plugin.file());
+        final var partial = folder.resolve(plugin.file() + ".part");
+        final var request = HttpRequest.newBuilder(URI.create(plugin.url())).header("User-Agent", USER_AGENT)
+                .timeout(Duration.ofMinutes(10)).build();
+        final var response = http.send(request, HttpResponse.BodyHandlers.ofFile(partial));
+        if (response.statusCode() != 200) {
+            Files.deleteIfExists(partial);
+            throw new Failure("downloading " + plugin.url() + " failed with HTTP " + response.statusCode());
+        }
+        final var actual = hash(partial, plugin.algorithm());
+        if (!actual.equalsIgnoreCase(plugin.hash())) {
+            Files.deleteIfExists(partial);
+            throw new Failure(plugin.file() + " has " + plugin.algorithm() + " " + actual + ", expected " + plugin.hash());
+        }
+        Files.move(partial, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        return target;
+    }
+
+    private Path resolveExtra(final String source) throws IOException, InterruptedException {
+        if (!source.startsWith("https://") && !source.startsWith("http://")) {
+            final var path = project.resolve(source);
+            if (!Files.isRegularFile(path)) throw new Failure("no plugin jar at " + path);
+            return path;
+        }
+        final var name = source.substring(source.lastIndexOf('/') + 1).replaceAll("[?#].*", "");
+        final var target = Files.createDirectories(work.resolve("extra")).resolve(name.endsWith(".jar") ? name : name + ".jar");
+        step("Downloading", source + " (not checksum-verified)");
+        final var request = HttpRequest.newBuilder(URI.create(source)).header("User-Agent", USER_AGENT)
+                .timeout(Duration.ofMinutes(5)).build();
+        final var response = http.send(request, HttpResponse.BodyHandlers.ofFile(target));
+        if (response.statusCode() != 200)
+            throw new Failure("downloading " + source + " failed with HTTP " + response.statusCode());
+        return target;
+    }
+
+    private static String downloadSection(final String metadata) {
+        final var start = metadata.indexOf("\"server:default\"");
+        if (start < 0) throw new Failure("the Paper build has no server download");
+        final var end = metadata.indexOf('}', metadata.indexOf('}', start) + 1);
+        return metadata.substring(start, end < 0 ? metadata.length() : end);
+    }
+
+    private static String field(final String json, final String name) {
+        final var matcher = Pattern.compile("\"" + Pattern.quote(name) + "\"\\s*:\\s*\"([^\"]+)\"").matcher(json);
+        if (!matcher.find()) throw new Failure("the Paper download has no " + name);
+        return matcher.group(1);
+    }
+
+    private String get(final String url) throws IOException, InterruptedException {
+        final var request = HttpRequest.newBuilder(URI.create(url)).header("User-Agent", USER_AGENT)
+                .timeout(Duration.ofSeconds(30)).build();
+        final var response = http.send(request, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() == 404) throw new Failure("Paper has no such version or build: " + url);
+        if (response.statusCode() != 200) throw new Failure(url + " answered HTTP " + response.statusCode());
+        return response.body();
+    }
+
+    private void prepareServer(final Path plugin, final List<Path> extra) throws IOException {
+        Files.createDirectories(server);
+        try (final var entries = Files.list(server)) {
+            for (final var entry : entries.toList()) {
+                if (!KEPT.contains(entry.getFileName().toString())) delete(entry);
+            }
+        }
+        final var plugins = Files.createDirectories(server.resolve("plugins"));
+        Files.copy(plugin, plugins.resolve("ServiceIO.jar"));
+        for (final var jar : extra)
+            Files.copy(jar, plugins.resolve(jar.getFileName()), StandardCopyOption.REPLACE_EXISTING);
+
+        Files.writeString(server.resolve("eula.txt"), "eula=true\n");
+        Files.writeString(server.resolve("server.properties"), String.join("\n",
+                "server-port=" + (port = freePort()),
+                "online-mode=false",
+                "white-list=false",
+                "level-type=minecraft\\:flat",
+                "generate-structures=false",
+                "spawn-protection=0",
+                "max-players=1",
+                "view-distance=2",
+                "simulation-distance=2",
+                "enable-query=false",
+                "enable-rcon=false",
+                "motd=ServiceIO integrity check",
+                ""));
+    }
+
+    private int summarize(final List<ProfileResult> results) {
+        Log.out("");
+        Log.out(Log.bold("ServiceIO integrity"));
+        var status = 0;
+        var ran = 0;
+        for (final var result : results) {
+            Log.out("");
+            Log.out(Log.bold("Profile " + result.profile()));
+            result.failedPlugins().forEach(name -> Log.warn("plugin did not enable: " + name));
+            final var missing = new LinkedHashSet<>(result.expectedPlugins());
+            missing.removeAll(result.enabledPlugins());
+            missing.removeAll(result.failedPlugins());
+            missing.forEach(name -> Log.warn("plugin was not seen enabling: " + name));
+
+            Log.out("  Coverage:");
+            for (final var service : SERVICES) {
+                final var scenarios = result.scenarios().stream().filter(scenario -> scenario.service().equals(service)).toList();
+                if (scenarios.isEmpty()) {
+                    Log.out("    " + "%-10s".formatted(service) + " " + Log.dim("no provider installed"));
+                    continue;
+                }
+                final var providers = scenarios.stream().map(Scenario::provider).distinct().collect(Collectors.joining(", "));
+                final var counts = scenarios.stream().collect(Collectors.groupingBy(Scenario::status, LinkedHashMap::new, Collectors.counting()));
+                Log.out("    " + "%-10s".formatted(service) + " " + providers + ": " + counts.entrySet().stream()
+                        .map(entry -> paint(entry.getKey(), entry.getValue() + " " + entry.getKey()))
+                        .collect(Collectors.joining(", ")));
+            }
+
+            Log.out("  Scenarios:");
+            if (result.scenarios().isEmpty()) Log.out("    " + Log.dim("(none)"));
+            for (final var scenario : result.scenarios()) {
+                Log.out("    " + paint(scenario.status(), "%-14s".formatted(scenario.status())) + " " + scenario.service()
+                        + ": " + scenario.provider() + " / " + Log.bold(scenario.name()) + " "
+                        + Log.dim("(" + scenario.duration() + ")") + (scenario.isProblem()
+                        ? paint("failed", scenario.message()) : Log.dim(scenario.message())));
+                scenario.steps().forEach(line -> Log.out("        " + paint("failed", "- " + line)));
+            }
+            result.warnings().forEach(line -> Log.warn(stripLogPrefix(line)));
+            result.errors().forEach(line -> Log.error(stripLogPrefix(line)));
+
+            final var problems = result.scenarios().stream().filter(Scenario::isProblem).count();
+            final var passed = result.scenarios().stream().filter(scenario -> scenario.status().equals("passed")).count();
+            ran += (int) (passed + problems);
+            final String verdict;
+            if (result.problem() != null) {
+                verdict = paint("incomplete", "INCOMPLETE") + ": " + result.problem();
+                status = Math.max(status, 2);
+            } else if (!result.failedPlugins().isEmpty() || !missing.isEmpty()) {
+                verdict = paint("incomplete", "INCOMPLETE") + ": not every plugin of the profile enabled";
+                status = Math.max(status, 2);
+            } else if (result.botProblem() != null) {
+                verdict = paint("incomplete", "INCOMPLETE") + ": no player was online, " + result.botProblem();
+                status = Math.max(status, 2);
+            } else if (problems > 0 || !result.errors().isEmpty()) {
+                verdict = paint("failed", "FAILED");
+                status = Math.max(status, 1);
+            } else {
+                verdict = paint("passed", "PASSED");
+            }
+            Log.out("  " + paint("passed", passed + " passed") + ", " + paint(problems > 0 ? "failed" : "", problems + " with problems")
+                    + ", " + paint("skipped", (result.scenarios().size() - passed - problems) + " skipped") + ": " + verdict);
+        }
+
+        Log.out("");
+        if (ran == 0 && status == 0 && !allowEmpty) {
+            Log.error("no scenario ran, so nothing was tested (pass --allow-empty to accept that)");
+            return 1;
+        }
+        Log.out(Log.bold(switch (status) {
+            case 0 -> paint("passed", "PASSED");
+            case 1 -> paint("failed", "FAILED");
+            default -> paint("incomplete", "INCOMPLETE");
+        }));
+        return status;
+    }
+
+    private static String paint(final String status, final String text) {
+        if (!Log.color() || text.isEmpty()) return text;
+        final var code = switch (status) {
+            case "passed" -> "32";
+            case "skipped" -> "33";
+            case "incomplete" -> "38;5;208";
+            case "failed", "timed out", "cleanup failed" -> "31";
+            default -> null;
+        };
+        return code == null ? text : "\u001B[" + code + "m" + text + "\u001B[0m";
+    }
+
+    private static String stripLogPrefix(final String line) {
+        return LOG_PREFIX.matcher(line).replaceFirst("");
+    }
+
+    private static int freePort() throws IOException {
+        try (final var socket = new ServerSocket(0)) {
+            return socket.getLocalPort();
+        }
+    }
+
+    private static String hash(final Path file, final String algorithm) throws IOException {
+        try (final var input = Files.newInputStream(file)) {
+            final var digest = MessageDigest.getInstance(algorithm);
+            final var buffer = new byte[1 << 16];
+            int read;
+            while ((read = input.read(buffer)) > 0) digest.update(buffer, 0, read);
+            return HexFormat.of().formatHex(digest.digest());
+        } catch (final NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void delete(final Path path) throws IOException {
+        if (!Files.exists(path)) return;
+        try (final Stream<Path> walk = Files.walk(path)) {
+            for (final var entry : walk.sorted(Comparator.reverseOrder()).toList()) Files.delete(entry);
+        }
+    }
+
+    private static Instant modified(final Path file) {
+        try {
+            return Files.getLastModifiedTime(file).toInstant();
+        } catch (final IOException e) {
+            return Instant.EPOCH;
+        }
+    }
+
+    private static boolean isWindows() {
+        return System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win");
+    }
+
+    private static void step(final String verb, final String message) {
+        Log.step(verb, message);
+    }
+
+    private static <T> T await(final CompletableFuture<T> future, final Duration timeout, final String message)
+            throws InterruptedException {
+        try {
+            return future.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (final TimeoutException e) {
+            throw new Failure(message);
+        } catch (final ExecutionException e) {
+            if (e.getCause() instanceof final Failure failure) throw failure;
+            throw new Failure(String.valueOf(e.getCause()));
+        }
+    }
+
+    /**
+     * One server run of a profile: starts Paper, waits until it is up, runs the diagnostics and stops it.
+     */
+    private final class Run {
+        private final String profile;
+        private final Set<String> expected;
+        private final List<String> errors = new CopyOnWriteArrayList<>();
+        private final List<String> warnings = new CopyOnWriteArrayList<>();
+        private final Set<String> enabled = new LinkedHashSet<>();
+        private final Set<String> failed = new LinkedHashSet<>();
+        private final List<Scenario> scenarios = new CopyOnWriteArrayList<>();
+        private final CompletableFuture<Void> started = new CompletableFuture<>();
+        private final CompletableFuture<String> finished = new CompletableFuture<>();
+        private final CompletableFuture<Void> joined = new CompletableFuture<>();
+        private volatile boolean testing;
+        private volatile boolean stopping;
+
+        private Run(final String profile, final Set<String> expected) {
+            this.profile = profile;
+            this.expected = expected;
+        }
+
+        private ProfileResult execute(final Path jar) throws IOException, InterruptedException {
+            final var java = Optional.ofNullable(System.getenv("JPM_JAVA_HOME")).map(Path::of)
+                    .orElseGet(() -> Path.of(System.getProperty("java.home")))
+                    .resolve("bin").resolve(isWindows() ? "java.exe" : "java");
+            final var command = List.of(java.toString(),
+                    "-Xms1G", "-Xmx2G",
+                    "-Dterminal.jline=false",
+                    "-Dterminal.ansi=false",
+                    "-Dserviceio.diagnostics.enabled=false",
+                    "-jar", jar.toString(), "--nogui");
+
+            final var logFile = work.resolve("integrity-" + profile + ".log");
+            step("Starting", "Paper for profile " + profile + " (log: " + project.relativize(logFile) + ")");
+            final var startedAt = Instant.now();
+            final var process = new ProcessBuilder(command).directory(server.toFile()).redirectErrorStream(true).start();
+            final var cleanup = Thread.ofPlatform().unstarted(() -> {
+                process.destroy();
+                try {
+                    if (!process.waitFor(30, TimeUnit.SECONDS)) process.destroyForcibly();
+                } catch (final InterruptedException e) {
+                    process.destroyForcibly();
+                }
+            });
+            Runtime.getRuntime().addShutdownHook(cleanup);
+            String problem = null;
+            String botProblem = null;
+            Bot player = null;
+            try (final var log = Files.newBufferedWriter(logFile, StandardCharsets.UTF_8)) {
+                final var reader = Thread.ofPlatform().name("integrity console").daemon().start(() -> read(process, log));
+                final var console = new PrintWriter(process.getOutputStream(), true, StandardCharsets.UTF_8);
+                process.onExit().thenRun(() -> {
+                    started.completeExceptionally(new Failure("the server stopped during startup"));
+                    finished.completeExceptionally(new Failure("the server stopped before the diagnostics finished"));
+                });
+                try {
+                    await(started, startupTimeout, "the server did not start within " + startupTimeout.toSeconds() + " seconds");
+                    final var test = ("service test " + String.join(" ", testArguments)).strip();
+                    step("Started", "in " + Duration.between(startedAt, Instant.now()).toSeconds() + "s");
+                    if (bot) {
+                        step("Joining", "as " + BOT_NAME);
+                        try {
+                            player = Bot.join(port);
+                            await(joined, BOT_TIMEOUT, "the bot did not join within " + BOT_TIMEOUT.toSeconds() + " seconds");
+                        } catch (final Failure failure) {
+                            botProblem = player != null && player.reason() != null
+                                    ? "the bot was disconnected: " + player.reason() : failure.getMessage();
+                            Log.warn(botProblem + "; the scenarios that need an online player are skipped");
+                        }
+                    }
+                    step("Running", test);
+                    testing = true;
+                    console.println(test);
+                    problem = await(finished, testTimeout, "the diagnostics did not finish within " + testTimeout.toSeconds() + " seconds");
+                } catch (final Failure failure) {
+                    problem = failure.getMessage();
+                } finally {
+                    testing = false;
+                    stopping = true;
+                    if (player != null) player.close();
+                    stop(process, console);
+                    reader.join(Duration.ofSeconds(5));
+                    Runtime.getRuntime().removeShutdownHook(cleanup);
+                }
+            }
+            return new ProfileResult(profile, expected, Set.copyOf(enabled), Set.copyOf(failed), List.copyOf(scenarios),
+                    List.copyOf(warnings), List.copyOf(errors), problem, botProblem);
+        }
+
+        private void read(final Process process, final Writer log) {
+            try (final var reader = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
+                String raw;
+                while ((raw = reader.readLine()) != null) {
+                    final var line = ANSI.matcher(raw).replaceAll("");
+                    Log.out(Log.dim("  | " + line));
+                    log.write(line);
+                    log.write(System.lineSeparator());
+                    classify(line);
+                }
+            } catch (final IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+
+        private void classify(final String line) {
+            if (SERVICE_IO_ERROR.matcher(line).find()) errors.add(line.strip());
+            else if (SERVICE_IO_WARNING.matcher(line).find()) warnings.add(line.strip());
+            final var enabling = ENABLING.matcher(line);
+            if (enabling.find()) enabled.add(enabling.group(1));
+            final var failure = PLUGIN_FAILED.matcher(line);
+            if (failure.find()) failed.add(failure.group(1) != null ? failure.group(1) : failure.group(2));
+            final var disabling = DISABLING.matcher(line);
+            if (!stopping && disabling.find()) failed.add(disabling.group(1) + " (disabled itself)");
+            if (!started.isDone() && DONE.matcher(line).find()) started.complete(null);
+            if (!joined.isDone() && BOT_JOINED.matcher(line).find()) joined.complete(null);
+            final var left = BOT_LEFT.matcher(line);
+            if (!joined.isDone() && left.find())
+                joined.completeExceptionally(new Failure("the bot was disconnected: " + left.group(1)));
+            if (!testing) return;
+
+            final var message = LOG_PREFIX.matcher(line).replaceFirst("");
+            final Matcher matcher;
+            if ((matcher = SCENARIO.matcher(message)).find()) {
+                scenarios.add(new Scenario(matcher.group(1), matcher.group(2), matcher.group(3), matcher.group(4),
+                        matcher.group(5), matcher.group(6), new CopyOnWriteArrayList<>()));
+            } else if (STEP.matcher(message).find() && !scenarios.isEmpty()) {
+                scenarios.getLast().steps().add(message.strip().substring(2));
+            } else if (FINISHED.matcher(message).find()) {
+                finished.complete(null);
+            } else if (NOT_COMPLETED.matcher(message).find()) {
+                finished.complete("the diagnostics could not be completed: " + after(message, NOT_COMPLETED));
+            } else if (NONE.matcher(message).find()) {
+                finished.complete(null);
+            }
+        }
+
+        private static String after(final String line, final Pattern pattern) {
+            final var matcher = pattern.matcher(line);
+            return matcher.find() ? matcher.group(1) : line;
+        }
+
+        private static void stop(final Process process, final PrintWriter console) throws InterruptedException {
+            if (!process.isAlive()) return;
+            step("Stopping", "the server");
+            console.println("stop");
+            if (process.waitFor(90, TimeUnit.SECONDS)) return;
+            Log.warn("the server did not stop within 90 seconds, killing it");
+            process.destroyForcibly();
+            process.waitFor(10, TimeUnit.SECONDS);
+        }
+    }
+
+    /**
+     * A headless client that joins the server as {@value #BOT_NAME} and stays connected, so scenarios that need an
+     * online player can run. It answers what the server waits for: the teleport after joining, the chunk batches and
+     * the loaded state. Login, configuration and keep-alives are handled by MCProtocolLib.
+     */
+    private static final class Bot extends SessionAdapter implements AutoCloseable {
+        private final ClientSession session;
+        private volatile String reason;
+
+        private Bot(final int port) {
+            this.session = ClientNetworkSessionFactory.factory()
+                    .setAddress("127.0.0.1", port)
+                    .setProtocol(new MinecraftProtocol(BOT_NAME))
+                    .create();
+            session.addListener(this);
+        }
+
+        private static Bot join(final int port) {
+            final var bot = new Bot(port);
+            bot.session.connect(true);
+            return bot;
+        }
+
+        @Override
+        public void packetReceived(final Session session, final Packet packet) {
+            switch (packet) {
+                case final ClientboundLoginPacket ignored -> session.send(ServerboundPlayerLoadedPacket.INSTANCE);
+                case final ClientboundPlayerPositionPacket position ->
+                        session.send(new ServerboundAcceptTeleportationPacket(
+                                position.getId(), position.getPosition().getX(), position.getPosition().getY(),
+                                position.getPosition().getZ(), position.getYRot(), position.getXRot()));
+                case final ClientboundChunkBatchFinishedPacket ignored ->
+                        session.send(new ServerboundChunkBatchReceivedPacket(64));
+                default -> {
+                }
+            }
+        }
+
+        @Override
+        public void disconnected(final DisconnectedEvent event) {
+            reason = event.getReason() != null ? GsonComponentSerializer.gson().serialize(event.getReason()) : null;
+        }
+
+        private String reason() {
+            return reason;
+        }
+
+        @Override
+        public void close() {
+            if (session.isConnected()) session.disconnect("the integrity check is done");
+        }
+    }
+
+    /**
+     * A plugin jar pinned to one version.
+     *
+     * @param name      the plugin's name as Paper logs it
+     * @param file      the file name to store it under
+     * @param url       where to download it
+     * @param algorithm the {@link MessageDigest} algorithm of {@code hash}
+     * @param hash      the published checksum, in hex
+     */
+    private record Plugin(String name, String file, String url, String algorithm, String hash) {
+    }
+
+    /**
+     * One scenario as {@code /service test} reported it.
+     *
+     * @param status   passed, failed, timed out, skipped or cleanup failed
+     * @param service  the service, such as economy
+     * @param provider the provider the scenario tested
+     * @param name     the scenario's name
+     * @param duration how long it took
+     * @param message  the reason or problem, if any
+     * @param steps    the steps that reported a problem
+     */
+    private record Scenario(String status, String service, String provider, String name, String duration,
+                            String message, List<String> steps) {
+        private boolean isProblem() {
+            return !status.equals("passed") && !status.equals("skipped");
+        }
+    }
+
+    /**
+     * The outcome of one profile.
+     *
+     * @param profile         the profile's name
+     * @param expectedPlugins the plugins the profile installs
+     * @param enabledPlugins  the plugins Paper enabled
+     * @param failedPlugins   the plugins that failed to load or enable
+     * @param scenarios       the scenarios that ran or were skipped
+     * @param warnings        warnings ServiceIO logged
+     * @param errors          errors ServiceIO logged
+     * @param problem         why the run could not be completed, or {@code null}
+     */
+    private record ProfileResult(String profile, Set<String> expectedPlugins, Set<String> enabledPlugins,
+                                 Set<String> failedPlugins, List<Scenario> scenarios, List<String> warnings,
+                                 List<String> errors, String problem, String botProblem) {
+    }
+
+    /**
+     * A reason the integrity check could not be completed, reported without a stack trace.
+     */
+    private static final class Failure extends RuntimeException {
+        private Failure(final String message) {
+            super(message);
+        }
+    }
+}
