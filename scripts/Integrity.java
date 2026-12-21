@@ -87,6 +87,8 @@ import java.util.stream.Stream;
  *     <li>{@code --no-build}: use the jar already in {@code plugin/dist} instead of running {@code jpm build}</li>
  *     <li>{@code --no-bot}: do not let a bot join; the scenarios that need an online player are skipped</li>
  *     <li>{@code --no-mutating}: do not pass {@code --mutating}; the scenarios that change real data are skipped</li>
+ *     <li>{@code --command <command>}: a console command to run after the diagnostics, before the server stops, for
+ *     example to inspect what a scenario left behind; repeatable</li>
  *     <li>{@code --startup-timeout <seconds>}: how long a server may take to start, 300 by default</li>
  *     <li>{@code --test-timeout <seconds>}: how long the diagnostics may take, 600 by default</li>
  * </ul>
@@ -178,6 +180,7 @@ public final class Integrity {
 
     private final List<String> extraPlugins = new ArrayList<>();
     private final List<String> testArguments = new ArrayList<>();
+    private final List<String> commands = new ArrayList<>();
     private final Set<String> selectedProfiles = new LinkedHashSet<>();
     private String paper = "";
     private boolean build = true;
@@ -245,6 +248,7 @@ public final class Integrity {
                 case "--no-build" -> build = false;
                 case "--no-bot" -> bot = false;
                 case "--no-mutating" -> mutating = false;
+                case "--command" -> commands.add(value(args, ++i, "--command"));
                 case "--startup-timeout" -> startupTimeout = seconds(value(args, ++i, "--startup-timeout"));
                 case "--test-timeout" -> testTimeout = seconds(value(args, ++i, "--test-timeout"));
                 case "--" -> {
@@ -646,6 +650,12 @@ public final class Integrity {
                     testing = true;
                     console.println(test);
                     problem = await(finished, testTimeout, "the diagnostics did not finish within " + testTimeout.toSeconds() + " seconds");
+                    testing = false;
+                    for (final var extra : commands) {
+                        step("Running", extra);
+                        console.println(extra);
+                    }
+                    if (!commands.isEmpty()) Thread.sleep(Duration.ofSeconds(2));
                 } catch (final Failure failure) {
                     problem = failure.getMessage();
                 } finally {
