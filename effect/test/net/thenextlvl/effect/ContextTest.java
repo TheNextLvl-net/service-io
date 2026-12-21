@@ -8,6 +8,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
@@ -32,6 +34,38 @@ class ContextTest extends EffectTestBase {
         assertEquals("fake-sync", threads.get(2));
         assertEquals("fake-region", threads.get(3));
         assertTrue(threads.get(4).startsWith("fake-async-"), threads.toString());
+    }
+
+    @Test
+    void hopContinuesInTheTargetContextWhenItArrivesWhileRegistering() {
+        final var executor = Executors.newSingleThreadExecutor(runnable -> new Thread(runnable, "eager"));
+        final var eager = new Context() {
+            @Override
+            public String name() {
+                return "eager";
+            }
+
+            @Override
+            public boolean isCurrent() {
+                return thread().equals("eager");
+            }
+
+            @Override
+            public void dispatch(final Runnable task, final Consumer<? super Throwable> rejected) {
+                try {
+                    executor.submit(task).get(1, TimeUnit.SECONDS);
+                } catch (final TimeoutException e) {
+                    return;
+                } catch (final Exception e) {
+                    rejected.accept(e);
+                }
+            }
+        };
+        try {
+            assertEquals("eager", Effect.of(EffectTestBase::thread).on(eager).runAsync().await(WAIT));
+        } finally {
+            executor.shutdownNow();
+        }
     }
 
     @Test

@@ -235,7 +235,9 @@ final class Fiber<T extends @Nullable Object> {
      * Delivers the outcome a suspension waited for. Only the first delivery for a suspension counts.
      */
     void resume(final Suspension suspension, final Exit<?> outcome) {
-        if (state.compareAndSet(suspension.registering, new Ready(outcome, false))) return;
+        if (suspension.arrive != null && outcome.isSuccess() && suspension.registrant != Thread.currentThread()) {
+            while (state.get() == suspension.registering) Thread.onSpinWait();
+        } else if (state.compareAndSet(suspension.registering, new Ready(outcome, false))) return;
         if (state.compareAndSet(suspension, RUNNING)) proceed(suspension, outcome, suspension.hop);
     }
 
@@ -278,6 +280,7 @@ final class Fiber<T extends @Nullable Object> {
      * {@code null} if the fiber is parked and this thread must let go of it
      */
     private @Nullable Exit<?> suspend(final Suspension suspension, final Op.Registrar registrar) {
+        suspension.registrant = Thread.currentThread();
         state.set(suspension.registering);
         try {
             suspension.canceler = registrar.register(this, outcome -> resume(suspension, outcome));
@@ -482,6 +485,7 @@ final class Fiber<T extends @Nullable Object> {
         final @Nullable Exit<?> carry;
         final boolean uninterruptible;
         volatile @Nullable Runnable canceler;
+        volatile @Nullable Thread registrant;
 
         /**
          * @param arrive          the context the fiber is in once a successful outcome arrives, or {@code null}
@@ -498,7 +502,9 @@ final class Fiber<T extends @Nullable Object> {
 
         /**
          * The state of a fiber while its suspension is being registered; an outcome delivered now is handed to the
-         * registering thread instead of being run by the deliverer.
+         * registering thread instead of being run by the deliverer. Arriving in another context is the exception: the
+         * thread that arrived waits for the registration to end and continues the fiber itself, because the
+         * registering thread is not in that context.
          */
         record Registering(Suspension suspension) {
         }

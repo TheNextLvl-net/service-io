@@ -310,10 +310,10 @@ public abstract class Effect<T extends @Nullable Object> {
                             resume.accept(Exit.success(list));
                         }
                     } else if (done.compareAndSet(false, true)) {
-                        resume.accept(exit);
                         synchronized (fibers) {
                             interruptAll.run();
                         }
+                        resume.accept(exit);
                     }
                 });
                 fiber.start();
@@ -580,13 +580,15 @@ public abstract class Effect<T extends @Nullable Object> {
         Objects.requireNonNull(limit, "limit");
         return new Op.Async<>((parent, resume) -> {
             final var child = parent.child(this);
+            final var timedOut = new AtomicBoolean();
             final var timer = Timer.schedule(limit, () -> {
-                resume.accept(Exit.failure(Cause.timeout(limit)));
+                timedOut.set(true);
                 child.interrupt("Timed out after " + limit);
+                resume.accept(Exit.failure(Cause.timeout(limit)));
             });
             child.observe(exit -> {
                 timer.run();
-                resume.accept(exit);
+                resume.accept(timedOut.get() && !exit.isSuccess() ? Exit.failure(Cause.timeout(limit)) : exit);
             });
             child.start();
             return () -> {
