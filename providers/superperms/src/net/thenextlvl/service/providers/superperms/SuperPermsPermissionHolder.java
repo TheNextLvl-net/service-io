@@ -41,7 +41,7 @@ public record SuperPermsPermissionHolder(Plugin plugin, CommandSender sender) im
 
     @Override
     public boolean removePermission(final String permission) {
-        return TransientPermissions.unset(plugin, sender, permission);
+        return TransientPermissions.unset(sender, permission);
     }
 
     @Override
