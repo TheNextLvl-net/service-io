@@ -41,14 +41,16 @@ public record GroupManagerPermissionHolder(User user, WorldDataHolder holder) im
 
     @Override
     public boolean removePermission(final String permission) {
-        return user().removePermission(permission);
+        final var granted = user().removePermission(permission);
+        final var denied = user().removePermission("-" + permission);
+        return granted || denied;
     }
 
     @Override
     public boolean setPermission(final String permission, final boolean value) {
         final var state = checkPermission(permission).toBoolean();
         if (state != null && state.equals(value)) return false;
-        removePermission(value ? "-" + permission : permission);
+        user().removePermission(value ? "-" + permission : permission);
         user().addPermission(!value ? "-" + permission : permission);
         return true;
     }

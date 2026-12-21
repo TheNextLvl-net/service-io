@@ -56,9 +56,9 @@ public record GroupManagerGroup(org.anjocaido.groupmanager.data.Group group) imp
 
     @Override
     public Optional<World> getWorld() {
-        final var plugin = JavaPlugin.getPlugin(GroupManager.class);
-        return Optional.ofNullable(group().getDataSource().getName())
-                .map(plugin.getServer()::getWorld);
+        final var source = group().getDataSource();
+        if (source == null) return Optional.empty();
+        return Optional.ofNullable(JavaPlugin.getPlugin(GroupManager.class).getServer().getWorld(source.getName()));
     }
 
     @Override
@@ -90,8 +90,11 @@ public record GroupManagerGroup(org.anjocaido.groupmanager.data.Group group) imp
 
     @Override
     public TriState checkPermission(final String permission) {
-        final var handler = group().getDataSource().getPermissionsHandler();
-        return switch (handler.checkGroupOnlyPermission(group(), permission).resultType) {
+        final var source = group().getDataSource();
+        final var result = source != null
+                ? source.getPermissionsHandler().checkGroupOnlyPermission(group(), permission)
+                : GroupManager.getGlobalGroups().checkPermission(group().getName(), permission);
+        return switch (result.resultType) {
             case Type.FOUND -> TriState.TRUE;
             case Type.NEGATION, Type.EXCEPTION -> TriState.FALSE;
             default -> TriState.NOT_SET;
@@ -105,14 +108,16 @@ public record GroupManagerGroup(org.anjocaido.groupmanager.data.Group group) imp
 
     @Override
     public boolean removePermission(final String permission) {
-        return group().removePermission(permission);
+        final var granted = group().removePermission(permission);
+        final var denied = group().removePermission("-" + permission);
+        return granted || denied;
     }
 
     @Override
     public boolean setPermission(final String permission, final boolean value) {
         final var state = checkPermission(permission).toBoolean();
         if (state != null && state.equals(value)) return false;
-        removePermission(value ? "-" + permission : permission);
+        group().removePermission(value ? "-" + permission : permission);
         group().addPermission(!value ? "-" + permission : permission);
         return true;
     }

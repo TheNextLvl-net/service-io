@@ -18,6 +18,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @NullMarked
 public final class GroupManagerGroupController implements GroupController {
@@ -42,7 +43,7 @@ public final class GroupManagerGroupController implements GroupController {
 
     @Override
     public Effect<Group> loadGroup(final String name) {
-        return loadGroup(name, null);
+        return Effect.of(() -> getGroup(name).orElse(null));
     }
 
     @Override
@@ -91,10 +92,8 @@ public final class GroupManagerGroupController implements GroupController {
 
     @Override
     public Optional<Group> getGroup(final String name, @Nullable final World world) {
-        final var holder = world != null
-                ? groupManager.getWorldsHolder().getWorldData(world.getName())
-                : groupManager.getWorldsHolder().getDefaultWorld();
-        return Optional.ofNullable(holder)
+        if (world == null) return getGroup(name);
+        return Optional.ofNullable(groupManager.getWorldsHolder().getWorldData(world.getName()))
                 .map(holder1 -> holder1.getGroup(name))
                 .map(GroupManagerGroup::new);
     }
@@ -114,9 +113,10 @@ public final class GroupManagerGroupController implements GroupController {
 
     @Override
     public Set<Group> getGroups() {
-        return groupManager.getServer().getWorlds().stream()
-                .<Group>mapMulti((world, consumer) -> getGroups(world).forEach(consumer))
-                .collect(Collectors.toUnmodifiableSet());
+        return Stream.concat(
+                GroupManager.getGlobalGroups().getGroups().values().stream().map(GroupManagerGroup::new),
+                groupManager.getServer().getWorlds().stream().<Group>mapMulti((world, consumer) -> getGroups(world).forEach(consumer))
+        ).collect(Collectors.toUnmodifiableSet());
     }
 
     @Override
