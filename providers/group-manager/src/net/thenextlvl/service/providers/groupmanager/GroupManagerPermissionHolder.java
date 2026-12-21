@@ -112,7 +112,8 @@ public record GroupManagerPermissionHolder(User user, WorldDataHolder holder) im
     @Override
     public boolean inGroup(final String name) {
         final var handler = holder().getPermissionsHandler();
-        return handler.hasGroupInInheritance(user().getGroup(), name);
+        if (handler.hasGroupInInheritance(user().getGroup(), name)) return true;
+        return user().subGroupListCopy().stream().anyMatch(group -> handler.hasGroupInInheritance(group, name));
     }
 
     @Override

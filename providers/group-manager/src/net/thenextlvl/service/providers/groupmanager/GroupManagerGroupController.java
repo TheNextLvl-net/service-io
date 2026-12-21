@@ -26,19 +26,19 @@ public final class GroupManagerGroupController implements GroupController {
 
     @Override
     public Effect<Group> createGroup(final String name) {
-        return Effect.of(() -> {
-            final var group = GroupManager.getGlobalGroups().newGroup(new org.anjocaido.groupmanager.data.Group(name));
-            return group != null ? new GroupManagerGroup(group) : null;
-        });
+        return Effect.of(() -> createGroup(groupManager.getWorldsHolder().getDefaultWorld(), name));
     }
 
     @Override
     public Effect<Group> createGroup(final String name, @Nullable final World world) {
         if (world == null) return createGroup(name);
-        return Effect.of(() -> {
-            final var holder = groupManager.getWorldsHolder().getWorldData(world.getName());
-            return holder != null ? new GroupManagerGroup(holder.createGroup(name)) : null;
-        });
+        return Effect.of(() -> createGroup(groupManager.getWorldsHolder().getWorldData(world.getName()), name));
+    }
+
+    private @Nullable Group createGroup(@Nullable final WorldDataHolder holder, final String name) {
+        if (holder == null) return null;
+        final var group = holder.createGroup(name);
+        return group != null ? new GroupManagerGroup(group) : null;
     }
 
     @Override
@@ -73,7 +73,11 @@ public final class GroupManagerGroupController implements GroupController {
 
     @Override
     public Effect<Boolean> deleteGroup(final String name) {
-        return Effect.of(() -> GroupManager.getGlobalGroups().removeGroup(name));
+        return Effect.of(() -> {
+            final var holder = groupManager.getWorldsHolder().getDefaultWorld();
+            if (holder != null && holder.groupExists(name)) return holder.removeGroup(name);
+            return GroupManager.getGlobalGroups().removeGroup(name);
+        });
     }
 
     @Override
@@ -86,7 +90,9 @@ public final class GroupManagerGroupController implements GroupController {
 
     @Override
     public Optional<Group> getGroup(final String name) {
-        return Optional.ofNullable(GroupManager.getGlobalGroups().getGroup(name))
+        return Optional.ofNullable(groupManager.getWorldsHolder().getDefaultWorld())
+                .map(holder -> holder.getGroup(name))
+                .or(() -> Optional.ofNullable(GroupManager.getGlobalGroups().getGroup(name)))
                 .map(GroupManagerGroup::new);
     }
 
