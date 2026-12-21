@@ -135,8 +135,9 @@ final class Checks {
         scope.note(holder.getPermissions().size() + " permission(s)");
         Expect.that(holder.addPermission(PERMISSION), "addPermission('" + PERMISSION + "') returned false");
         Expect.equal(TriState.TRUE, holder.checkPermission(PERMISSION), "checkPermission('" + PERMISSION + "') after adding");
-        Expect.that(holder.setPermission(PERMISSION, false), "setPermission('" + PERMISSION + "', false) returned false");
-        Expect.equal(TriState.FALSE, holder.checkPermission(PERMISSION), "checkPermission('" + PERMISSION + "') after negating");
+        final var granted = holder.checkPermission(PERMISSION);
+        changed(scope, "setPermission('" + PERMISSION + "', false)", holder.setPermission(PERMISSION, false),
+                granted, holder.checkPermission(PERMISSION), TriState.FALSE);
         Expect.that(holder.removePermission(PERMISSION), "removePermission('" + PERMISSION + "') returned false");
         Expect.equal(TriState.NOT_SET, holder.checkPermission(PERMISSION), "checkPermission('" + PERMISSION + "') after removing");
     }

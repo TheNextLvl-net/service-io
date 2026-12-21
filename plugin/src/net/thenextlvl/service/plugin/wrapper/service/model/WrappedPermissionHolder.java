@@ -36,6 +36,9 @@ public final class WrappedPermissionHolder implements PermissionHolder {
 
     @Override
     public TriState checkPermission(final String permission) {
+        final var player = holder.getPlayer();
+        if (player != null && this.permission.hasSuperPermsCompat() && (world == null || world.equals(player.getWorld())))
+            return player.permissionValue(permission);
         return TriState.byBoolean(this.permission.playerHas(world != null ? world.getName() : null, holder, permission));
     }
 
