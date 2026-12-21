@@ -3,6 +3,7 @@ package net.thenextlvl.service.providers.luckperms;
 import net.kyori.adventure.util.TriState;
 import net.luckperms.api.LuckPermsProvider;
 import net.luckperms.api.node.Node;
+import net.luckperms.api.node.NodeType;
 import net.luckperms.api.node.types.DisplayNameNode;
 import net.luckperms.api.node.types.MetaNode;
 import net.luckperms.api.node.types.PrefixNode;
@@ -80,20 +81,18 @@ public record LuckPermsGroup(
 
     @Override
     public boolean setDisplayName(@Nullable final String displayName) {
-        if (displayName == null) {
-            group.data().clear(node -> node instanceof DisplayNameNode);
-            return true;
-        }
-        final var result = group().data().add(DisplayNameNode.builder(displayName).context(options().context()).build());
+        final var result = displayName == null
+                ? Nodes.remove(group(), options().context(), NodeType.DISPLAY_NAME::matches)
+                : Nodes.replace(group(), options(), NodeType.DISPLAY_NAME::matches, DisplayNameNode.builder(displayName).context(options().context()).build());
         LuckPermsProvider.get().getGroupManager().saveGroup(group());
-        return result.wasSuccessful();
+        return result;
     }
 
     @Override
     public boolean setWeight(final int weight) {
-        final var result = group().data().add(WeightNode.builder(weight).context(options().context()).build());
+        final var result = Nodes.replace(group(), options(), NodeType.WEIGHT::matches, WeightNode.builder(weight).context(options().context()).build());
         LuckPermsProvider.get().getGroupManager().saveGroup(group());
-        return result.wasSuccessful();
+        return result;
     }
 
     @Override
@@ -158,16 +157,16 @@ public record LuckPermsGroup(
 
     @Override
     public boolean setInfoNode(final String key, final String value) {
-        final var result = group().data().add(MetaNode.builder(key, value).context(options().context()).build());
+        final var result = Nodes.setMeta(group(), options(), key, value);
         LuckPermsProvider.get().getGroupManager().saveGroup(group());
-        return result.wasSuccessful();
+        return result;
     }
 
     @Override
     public boolean removeInfoNode(final String key) {
-        group().data().clear(options().context(), node -> node.getKey().equals(key));
+        final var result = Nodes.removeMeta(group(), options(), key);
         LuckPermsProvider.get().getGroupManager().saveGroup(group());
-        return true;
+        return result;
     }
 
     @Override

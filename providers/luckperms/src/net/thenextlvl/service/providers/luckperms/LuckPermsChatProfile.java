@@ -131,16 +131,16 @@ public record LuckPermsChatProfile(
 
     @Override
     public boolean setInfoNode(final String key, final String value) {
-        final var result = user().data().add(MetaNode.builder(key, value).context(options().context()).build());
+        final var result = Nodes.setMeta(user(), options(), key, value);
         LuckPermsProvider.get().getUserManager().saveUser(user());
-        return result.wasSuccessful();
+        return result;
     }
 
     @Override
     public boolean removeInfoNode(final String key) {
-        user().data().clear(options().context(), node -> node.getKey().equals(key));
+        final var result = Nodes.removeMeta(user(), options(), key);
         LuckPermsProvider.get().getUserManager().saveUser(user());
-        return true;
+        return result;
     }
 
     @Override
