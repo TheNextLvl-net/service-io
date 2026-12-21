@@ -2,6 +2,7 @@ package net.thenextlvl.service.providers.fancyholograms.v2;
 
 import de.oliver.fancyholograms.api.FancyHologramsPlugin;
 import de.oliver.fancyholograms.api.data.TextHologramData;
+import de.oliver.fancyholograms.api.data.property.Visibility;
 import net.thenextlvl.service.hologram.Hologram;
 import net.thenextlvl.service.hologram.HologramCapability;
 import net.thenextlvl.service.hologram.HologramController;
@@ -41,6 +42,7 @@ public final class FancyHologramController implements HologramController {
     public boolean deleteHologram(final Hologram hologram) {
         if (hologram instanceof FancyHologram(final de.oliver.fancyholograms.api.hologram.Hologram fancy)) {
             FancyHologramsPlugin.get().getHologramManager().removeHologram(fancy);
+            Visibility.ManualVisibility.remove(fancy);
             return true;
         } else return false;
     }

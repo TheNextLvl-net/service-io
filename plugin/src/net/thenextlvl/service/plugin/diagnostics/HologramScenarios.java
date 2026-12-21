@@ -155,7 +155,8 @@ final class HologramScenarios {
                     Expect.present(line.getText(target), "getText(player)");
                     scope.note("the player can see the line: " + line.canSee(target));
                 }))
-                .onlyIf(scope -> controller.hasCapability(HologramCapability.TEXT_LINES), "requires the TEXT_LINES capability")
+                .onlyIf(scope -> controller.hasCapabilities(List.of(HologramCapability.TEXT_LINES, HologramCapability.MULTILINE)),
+                        "requires the TEXT_LINES and MULTILINE capabilities")
                 .cleanup("delete hologram", HOLOGRAM, hologram -> delete(controller, hologram))
                 .cleanup("hologram is gone", HOLOGRAM, hologram -> Effect.sync(() ->
                         Expect.absent(controller.getHologram(hologram.getName()), "hologram after deleting it")))

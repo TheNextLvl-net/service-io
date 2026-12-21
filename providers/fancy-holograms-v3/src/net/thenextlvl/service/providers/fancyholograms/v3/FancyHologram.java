@@ -204,16 +204,18 @@ public record FancyHologram(com.fancyinnovations.fancyholograms.api.hologram.Hol
     @Override
     public @Unmodifiable Set<UUID> getViewers() {
         return Bukkit.getOnlinePlayers().stream()
-                .filter(this::canSee)
                 .map(Player::getUniqueId)
+                .filter(this::isViewer)
                 .collect(Collectors.toUnmodifiableSet());
     }
 
     @Override
     public boolean addViewer(final UUID player) {
+        if (isVisibleByDefault() || isViewer(player)) return false;
+        Visibility.ManualVisibility.addDistantViewer(hologram(), player);
         final var online = Bukkit.getPlayer(player);
-        if (online == null) return false;
-        hologram.spawnTo(online);
+        if (online != null && canSee(online))
+            hologram.spawnTo(online);
         return true;
     }
 
@@ -224,8 +226,10 @@ public record FancyHologram(com.fancyinnovations.fancyholograms.api.hologram.Hol
 
     @Override
     public boolean removeViewer(final UUID player) {
+        if (!isViewer(player)) return false;
+        Visibility.ManualVisibility.removeDistantViewer(hologram(), player);
         final var online = Bukkit.getPlayer(player);
-        if (online == null) return false;
+        if (online == null) return true;
         hologram.despawnFrom(online);
         return true;
     }
@@ -237,8 +241,9 @@ public record FancyHologram(com.fancyinnovations.fancyholograms.api.hologram.Hol
 
     @Override
     public boolean isViewer(final UUID player) {
+        if (isVisibleByDefault()) return false;
         final var online = Bukkit.getPlayer(player);
-        return online != null && canSee(online);
+        return online != null && Visibility.ManualVisibility.canSee(online, hologram());
     }
 
     @Override
