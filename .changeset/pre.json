@@ -1,0 +1,23 @@
+{
+  "mode": "pre",
+  "tag": "rc",
+  "initialVersions": {
+    "effect": "2.6.0",
+    "diagnostics": "2.6.0",
+    "api": "2.6.0",
+    "vault-unlocked-legacy": "2.6.0",
+    "effect-paper": "2.6.0",
+    "providers": "2.6.0",
+    "citizens": "2.6.0",
+    "decent-holograms": "2.6.0",
+    "fancy-holograms-v2": "2.6.0",
+    "fancy-holograms-v3": "2.6.0",
+    "fancy-npcs": "2.6.0",
+    "group-manager": "2.6.0",
+    "luckperms": "2.6.0",
+    "superperms": "2.6.0",
+    "plugin": "2.6.0"
+  },
+  "changesets": [],
+  "counters": {}
+}

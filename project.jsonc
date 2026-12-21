@@ -2,7 +2,7 @@
   "$schema": "https://github.com/java-package-manager/jpm/releases/latest/download/project.schema.json",
   "group": "net.thenextlvl.services",
   "name": "service-io",
-  "version": "3.0.0",
+  "version": "2.6.0",
   "java": 25,
   "target": 21,
   "license": "GPL-3.0-or-later",
