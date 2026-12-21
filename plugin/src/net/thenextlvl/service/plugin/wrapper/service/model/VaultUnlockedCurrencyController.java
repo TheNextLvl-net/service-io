@@ -12,19 +12,17 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 public final class VaultUnlockedCurrencyController implements CurrencyController {
-    private final VaultUnlockedCurrency defaultCurrency;
     private final Economy economy;
     private final Plugin plugin;
 
     public VaultUnlockedCurrencyController(final Economy economy, final Plugin plugin) {
-        this.defaultCurrency = new VaultUnlockedCurrency(economy, economy.getDefaultCurrency(plugin.getName()), plugin.getName());
         this.economy = economy;
         this.plugin = plugin;
     }
 
     @Override
     public Currency getDefaultCurrency() {
-        return defaultCurrency;
+        return new VaultUnlockedCurrency(economy, economy.getDefaultCurrency(plugin.getName()), plugin.getName());
     }
 
     @Override
@@ -39,7 +37,7 @@ public final class VaultUnlockedCurrencyController implements CurrencyController
 
     @Override
     public boolean currencyExists(final String name) {
-        return defaultCurrency.economy().hasCurrency(name);
+        return economy.hasCurrency(name);
     }
 
     @Override

@@ -49,6 +49,6 @@ public final class VaultUnlockedChatServiceWrapper implements ChatController, Wr
 
     @Override
     public String getName() {
-        return chat.getName() + " Wrapper";
+        return chat.getName() + " (VaultUnlocked)";
     }
 }

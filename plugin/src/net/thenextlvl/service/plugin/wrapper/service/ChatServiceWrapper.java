@@ -49,6 +49,6 @@ public final class ChatServiceWrapper implements ChatController, Wrapper {
 
     @Override
     public String getName() {
-        return chat.getName() + " Wrapper";
+        return chat.getName() + " (Vault)";
     }
 }

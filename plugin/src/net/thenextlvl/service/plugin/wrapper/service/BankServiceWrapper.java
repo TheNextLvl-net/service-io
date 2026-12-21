@@ -130,7 +130,7 @@ public final class BankServiceWrapper implements BankController, Wrapper {
 
     @Override
     public String getName() {
-        return economy.getName() + " Wrapper";
+        return economy.getName() + " (Vault)";
     }
 
     @Override

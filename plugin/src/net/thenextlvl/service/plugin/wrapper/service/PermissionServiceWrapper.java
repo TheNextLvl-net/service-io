@@ -49,6 +49,6 @@ public final class PermissionServiceWrapper implements PermissionController, Wra
 
     @Override
     public String getName() {
-        return permission.getName() + " Wrapper";
+        return permission.getName() + " (Vault)";
     }
 }

@@ -92,7 +92,7 @@ public final class EconomyServiceWrapper implements EconomyController, Wrapper {
     public Effect<Account> createAccount(final OfflinePlayer player) {
         return Effect.of(() -> economy.createPlayerAccount(player)).flatMap(created -> created
                 ? Effect.of(() -> getAccount(player).orElseThrow())
-                : Effect.<Account>fail(new IllegalStateException("Failed to create account for " + player.getUniqueId() + "" + ", it may already exist")));
+                : Effect.fail(Accounts.notCreated(player, null, economy.hasAccount(player))));
     }
 
     @Override
@@ -100,7 +100,7 @@ public final class EconomyServiceWrapper implements EconomyController, Wrapper {
         if (world == null) return createAccount(player);
         return Effect.of(() -> economy.createPlayerAccount(player, world.getName())).flatMap(created -> created
                 ? Effect.of(() -> getAccount(player, world).orElseThrow())
-                : Effect.<Account>fail(new IllegalStateException("Failed to create account for " + player.getUniqueId() + " in world " + world.key() + ", it may already exist")));
+                : Effect.fail(Accounts.notCreated(player, world, economy.hasAccount(player, world.getName()))));
     }
 
     @Override
@@ -120,7 +120,7 @@ public final class EconomyServiceWrapper implements EconomyController, Wrapper {
 
     @Override
     public String getName() {
-        return economy.getName() + " Wrapper";
+        return economy.getName() + " (Vault)";
     }
 
     @Override

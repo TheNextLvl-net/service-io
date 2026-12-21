@@ -49,6 +49,6 @@ public final class VaultUnlockedPermissionServiceWrapper implements PermissionCo
 
     @Override
     public String getName() {
-        return permission.getName() + " Wrapper";
+        return permission.getName() + " (VaultUnlocked)";
     }
 }

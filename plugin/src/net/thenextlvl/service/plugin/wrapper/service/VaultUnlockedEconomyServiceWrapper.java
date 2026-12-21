@@ -90,19 +90,24 @@ public final class VaultUnlockedEconomyServiceWrapper implements EconomyControll
 
     @Override
     public Effect<Account> createAccount(final OfflinePlayer player) {
-        final var name = player.getName() != null ? player.getName() : player.getUniqueId().toString();
+        final var name = accountName(player);
         return Effect.of(() -> economy.createAccount(player.getUniqueId(), name, true)).flatMap(created -> created
                 ? Effect.of(() -> getAccount(player).orElseThrow())
-                : Effect.<Account>fail(new IllegalStateException("Failed to create account for " + player.getUniqueId() + "" + ", it may already exist")));
+                : Effect.fail(Accounts.notCreated(player, null, economy.hasAccount(player.getUniqueId()))));
     }
 
     @Override
     public Effect<Account> createAccount(final OfflinePlayer player, @Nullable final World world) {
         if (world == null) return createAccount(player);
-        final var name = player.getName() != null ? player.getName() : player.getUniqueId().toString();
+        final var name = accountName(player);
         return Effect.of(() -> economy.createAccount(player.getUniqueId(), name, world.getName(), true)).flatMap(created -> created
                 ? Effect.of(() -> getAccount(player, world).orElseThrow())
-                : Effect.<Account>fail(new IllegalStateException("Failed to create account for " + player.getUniqueId() + " in world " + world.key() + ", it may already exist")));
+                : Effect.fail(Accounts.notCreated(player, world, economy.hasAccount(player.getUniqueId(), world.getName()))));
+    }
+
+    private static String accountName(final OfflinePlayer player) {
+        final var name = player.getName();
+        return name != null ? name : player.getUniqueId().toString().replace("-", "").substring(0, 16);
     }
 
     @Override
@@ -122,7 +127,7 @@ public final class VaultUnlockedEconomyServiceWrapper implements EconomyControll
 
     @Override
     public String getName() {
-        return economy.getName() + " Wrapper";
+        return economy.getName() + " (VaultUnlocked)";
     }
 
     @Override
