@@ -36,7 +36,7 @@ public final class VaultUnlockedChatProfile implements ChatProfile, MetadataHold
 
     @Override
     public Optional<String> getPrefix(final int priority) {
-        return Optional.ofNullable(chat.getPlayerPrefix(world != null ? world.getName() : null, holder));
+        return Optional.ofNullable(chat.getPlayerPrefix(world != null ? world.getName() : null, holder)).filter(value -> !value.isEmpty());
     }
 
     @Override
@@ -56,7 +56,7 @@ public final class VaultUnlockedChatProfile implements ChatProfile, MetadataHold
 
     @Override
     public Optional<String> getSuffix(final int priority) {
-        return Optional.ofNullable(chat.getPlayerSuffix(world != null ? world.getName() : null, holder));
+        return Optional.ofNullable(chat.getPlayerSuffix(world != null ? world.getName() : null, holder)).filter(value -> !value.isEmpty());
     }
 
     @Override
@@ -76,13 +76,13 @@ public final class VaultUnlockedChatProfile implements ChatProfile, MetadataHold
 
     @Override
     public boolean setPrefix(@Nullable final String prefix, final int priority) {
-        chat.setPlayerPrefix(world != null ? world.getName() : null, holder, prefix);
+        chat.setPlayerPrefix(world != null ? world.getName() : null, holder, prefix == null || prefix.isEmpty() ? null : prefix);
         return true;
     }
 
     @Override
     public boolean setSuffix(@Nullable final String suffix, final int priority) {
-        chat.setPlayerSuffix(world != null ? world.getName() : null, holder, suffix);
+        chat.setPlayerSuffix(world != null ? world.getName() : null, holder, suffix == null || suffix.isEmpty() ? null : suffix);
         return true;
     }
 
