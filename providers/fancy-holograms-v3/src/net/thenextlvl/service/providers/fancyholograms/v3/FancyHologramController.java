@@ -41,7 +41,7 @@ public final class FancyHologramController implements HologramController {
     public boolean deleteHologram(final Hologram hologram) {
         if (hologram instanceof FancyHologram(final com.fancyinnovations.fancyholograms.api.hologram.Hologram fancy)) {
             if (!FancyHolograms.get().getRegistry().unregister(fancy)) return false;
-            FancyHolograms.get().getController().hideHologramFrom(fancy, hologram.getTrackedBy().toArray(Player[]::new));
+            hologram.getTrackedBy().forEach(fancy::despawnFrom);
             return true;
         } else return false;
     }

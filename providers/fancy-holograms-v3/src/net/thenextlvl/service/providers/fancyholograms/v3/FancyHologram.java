@@ -213,7 +213,7 @@ public record FancyHologram(com.fancyinnovations.fancyholograms.api.hologram.Hol
     public boolean addViewer(final UUID player) {
         final var online = Bukkit.getPlayer(player);
         if (online == null) return false;
-        FancyHolograms.get().getController().showHologramTo(hologram, online);
+        hologram.spawnTo(online);
         return true;
     }
 
@@ -248,7 +248,12 @@ public record FancyHologram(com.fancyinnovations.fancyholograms.api.hologram.Hol
 
     @Override
     public boolean canSee(final Player player) {
-        return FancyHolograms.get().getController().shouldSeeHologram(hologram, player);
+        final var data = hologram.getData();
+        if (!data.getVisibility().canSee(player, hologram)) return false;
+        final var location = data.getLocation();
+        if (location.getWorld() == null || !location.getWorld().equals(player.getWorld())) return false;
+        final var distance = (double) data.getVisibilityDistance();
+        return location.distanceSquared(player.getLocation()) <= distance * distance;
     }
 
     @Override
