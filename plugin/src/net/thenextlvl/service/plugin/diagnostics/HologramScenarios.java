@@ -22,6 +22,7 @@ import org.bukkit.entity.TextDisplay.TextAlignment;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -73,7 +74,7 @@ final class HologramScenarios {
     }
 
     private static Scenario lifecycle(final String subject, final HologramController controller, final Requirement<Location> hidden) {
-        final var textLines = "requires the TEXT_LINES capability";
+        final var textLines = "requires the TEXT_LINES and MULTILINE capabilities";
         return disposableHologram(Scenario.builder(subject, "hologram lifecycle")
                 .description("Creates a disposable hologram where nobody sees it, changes its properties and lines and deletes it")
                 .selfCleaning()
@@ -122,9 +123,9 @@ final class HologramScenarios {
                     scope.note(hologram.getLineCount() + " line(s)");
                 }))
                 .step("text line", scope -> at(scope, HologramScenarios::textLine))
-                .onlyIf(scope -> controller.hasCapability(HologramCapability.TEXT_LINES), textLines)
+                .onlyIf(scope -> controller.hasCapabilities(List.of(HologramCapability.TEXT_LINES, HologramCapability.MULTILINE)), textLines)
                 .step("line management", scope -> at(scope, hologram -> lineManagement(scope, hologram)))
-                .onlyIf(scope -> controller.hasCapability(HologramCapability.TEXT_LINES), textLines)
+                .onlyIf(scope -> controller.hasCapabilities(List.of(HologramCapability.TEXT_LINES, HologramCapability.MULTILINE)), textLines)
                 .cleanup("delete hologram", HOLOGRAM, hologram -> delete(controller, hologram))
                 .cleanup("hologram is gone", HOLOGRAM, hologram -> Effect.sync(() ->
                         Expect.absent(controller.getHologram(hologram.getName()), "hologram after deleting it")))
@@ -193,13 +194,19 @@ final class HologramScenarios {
 
     private static void viewers(final Scope scope, final Hologram hologram, final UUID viewer) {
         final var before = hologram.isViewer(viewer);
-        Checks.changed(scope, "addViewer", hologram.addViewer(viewer), before, hologram.isViewer(viewer), true);
-        Checks.changed(scope, "addViewers", hologram.addViewers(List.of(viewer)), hologram.isViewer(viewer), hologram.isViewer(viewer), true);
+        viewer(scope, "addViewer", hologram, viewer, () -> hologram.addViewer(viewer), true);
+        viewer(scope, "addViewers", hologram, viewer, () -> hologram.addViewers(List.of(viewer)), true);
         scope.note(hologram.getViewers().size() + " viewer(s)");
-        Checks.changed(scope, "removeViewer", hologram.removeViewer(viewer), true, hologram.isViewer(viewer), false);
+        viewer(scope, "removeViewer", hologram, viewer, () -> hologram.removeViewer(viewer), false);
         hologram.addViewer(viewer);
-        Checks.changed(scope, "removeViewers", hologram.removeViewers(List.of(viewer)), true, hologram.isViewer(viewer), false);
+        viewer(scope, "removeViewers", hologram, viewer, () -> hologram.removeViewers(List.of(viewer)), false);
         if (before) hologram.addViewer(viewer);
+    }
+
+    private static void viewer(final Scope scope, final String what, final Hologram hologram, final UUID viewer,
+                               final BooleanSupplier change, final boolean expected) {
+        final var before = hologram.isViewer(viewer);
+        Checks.changed(scope, what, change.getAsBoolean(), before, hologram.isViewer(viewer), expected);
     }
 
     private static void textLine(final Hologram hologram) {
