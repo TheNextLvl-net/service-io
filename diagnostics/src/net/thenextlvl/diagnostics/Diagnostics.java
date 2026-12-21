@@ -121,7 +121,8 @@ public interface Diagnostics {
      * <p>
      * Each run takes a snapshot of the registered scenarios and sinks when it starts. Subjects are evaluated in
      * parallel, up to {@link RunOptions#parallelism()}; the scenarios of one subject run one after another, and a
-     * subject another run is evaluating at the same time is skipped. Scenarios whose impact exceeds
+     * subject another run is evaluating at the same time is skipped. {@link Impact#MUTATING Mutating} scenarios can
+     * change state that other subjects share, so they run afterwards, one at a time. Scenarios whose impact exceeds
      * {@link RunOptions#maxImpact()} are skipped. The effect never fails; it is only interrupted if it is cancelled,
      * in which case the running scenarios still clean up and report.
      *

@@ -38,6 +38,7 @@ final class DiagnosticRun {
     private final long started = System.nanoTime();
     private final long deadlineAt;
     private final Queue<List<Scenario>> groups = new ConcurrentLinkedQueue<>();
+    private final List<Scenario> exclusive = new ArrayList<>();
     private final Map<Scenario, Report> reports = Collections.synchronizedMap(new IdentityHashMap<>());
     private final Set<Scenario> launched = Collections.newSetFromMap(Collections.synchronizedMap(new IdentityHashMap<>()));
     private final AtomicBoolean deadlineReached = new AtomicBoolean();
@@ -54,7 +55,8 @@ final class DiagnosticRun {
         this.deadlineAt = started + Durations.nanos(options.deadline());
         final var bySubject = new LinkedHashMap<String, List<Scenario>>();
         for (final var scenario : this.selected) {
-            bySubject.computeIfAbsent(scenario.subject(), ignored -> new ArrayList<>()).add(scenario);
+            if (scenario.impact() == Impact.MUTATING) exclusive.add(scenario);
+            else bySubject.computeIfAbsent(scenario.subject(), ignored -> new ArrayList<>()).add(scenario);
         }
         groups.addAll(bySubject.values());
     }
@@ -64,7 +66,13 @@ final class DiagnosticRun {
         final var workers = new ArrayList<Effect<@Nullable Void>>();
         final var count = Math.min(options.parallelism(), groups.size());
         for (var i = 0; i < count; i++) workers.add(worker());
-        return Effect.all(workers).timeout(hardLimit()).exit().map(this::finish);
+        return Effect.all(workers).flatMap(ignored -> exclusive()).timeout(hardLimit()).exit().map(this::finish);
+    }
+
+    private Effect<@Nullable Void> exclusive() {
+        Effect<@Nullable Void> chain = Effect.succeed(null);
+        for (final var scenario : exclusive) chain = chain.flatMap(ignored -> group(List.of(scenario)));
+        return chain;
     }
 
     private Duration hardLimit() {

@@ -9,7 +9,7 @@ import java.util.Objects;
  * How a run evaluates its scenarios. Immutable; start from {@link #defaults()}.
  *
  * @param parallelism         how many subjects are evaluated at the same time; the scenarios of one subject always
- *                            run one after another
+ *                            run one after another, and mutating scenarios run one at a time after all others
  * @param deadline            how long the run may take; no scenario starts after it, and running scenarios time
  *                            out when it passes, but still get their full cleanup deadline
  * @param requirementDeadline how long the evaluation of one requirement may take

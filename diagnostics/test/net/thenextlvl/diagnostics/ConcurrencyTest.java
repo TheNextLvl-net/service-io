@@ -58,6 +58,23 @@ class ConcurrencyTest extends DiagnosticsTestBase {
     }
 
     @Test
+    void mutatingScenariosRunOneAtATimeAcrossSubjects() {
+        final var running = new AtomicInteger();
+        final var maximum = new AtomicInteger();
+        for (var i = 0; i < 4; i++) {
+            diagnostics.register(Scenario.builder("subject " + i, "mutating").mutating()
+                    .step("enter", scope -> Effect.run(() -> maximum.accumulateAndGet(running.incrementAndGet(), Math::max)))
+                    .step("stay", scope -> Effect.sleep(Duration.ofMillis(20)))
+                    .step("leave", scope -> Effect.run(running::decrementAndGet))
+                    .build());
+        }
+        final var report = run(Selection.all(), RunOptions.defaults().withParallelism(8).withMaxImpact(Impact.MUTATING));
+        assertTrue(report.isHealthy(), TextFormat.format(report));
+        assertEquals(4, report.reports().size());
+        assertEquals(1, maximum.get());
+    }
+
+    @Test
     void concurrentRunsDoNotEvaluateTheSameSubjectTwice() {
         final var release = new CountDownLatch(1);
         diagnostics.register(Scenario.builder("shared", "slow").readOnly()
