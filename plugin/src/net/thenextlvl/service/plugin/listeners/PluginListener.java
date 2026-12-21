@@ -91,7 +91,12 @@ public final class PluginListener implements Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     public void onPluginEnable(final PluginEnableEvent event) {
         final var consumer = this.registrations.get(event.getPlugin().getName());
-        if (consumer != null) consumer.accept(event.getPlugin());
+        if (consumer == null) return;
+        if (!event.getPlugin().isEnabled()) {
+            logger.warn("Not adding support for {}, it disabled itself while enabling", event.getPlugin().getName());
+            return;
+        }
+        consumer.accept(event.getPlugin());
     }
 
     private void registerPlaceholders(final Plugin plugin) {
