@@ -41,7 +41,7 @@ public final class CitizensCharacter implements Character {
 
     @Override
     public boolean isPersistent() {
-        return npc.data().get(NPC.Metadata.SHOULD_SAVE);
+        return npc.data().get(NPC.Metadata.SHOULD_SAVE, true);
     }
 
     @Override
@@ -67,20 +67,26 @@ public final class CitizensCharacter implements Character {
 
     @Override
     public @Unmodifiable Set<UUID> getViewers() {
-        return npc.getTraitOptional(PlayerFilter.class).toJavaUtil()
-                .map(PlayerFilter::getPlayerUUIDs)
-                .map(Set::copyOf)
-                .orElseGet(Set::of);
+        return allowlist().map(CitizensCharacter::players).map(Set::copyOf).orElseGet(Set::of);
     }
 
     @Override
     public boolean addViewer(final UUID player) {
-        return npc.getTraitOptional(PlayerFilter.class).toJavaUtil()
-                .filter(filter -> !filter.getPlayerUUIDs().contains(player))
+        return allowlist()
+                .filter(filter -> !players(filter).contains(player))
                 .map(filter -> {
                     filter.addPlayer(player);
                     return true;
                 }).orElse(false);
+    }
+
+    private Optional<PlayerFilter> allowlist() {
+        return npc.getTraitOptional(PlayerFilter.class).toJavaUtil().filter(PlayerFilter::isAllowlist);
+    }
+
+    private static Set<UUID> players(final PlayerFilter filter) {
+        final var players = filter.getPlayerUUIDs();
+        return players != null ? players : Set.of();
     }
 
     @Override
@@ -95,10 +101,7 @@ public final class CitizensCharacter implements Character {
 
     @Override
     public boolean isViewer(final UUID player) {
-        return npc.getTraitOptional(PlayerFilter.class).toJavaUtil()
-                .map(PlayerFilter::getPlayerUUIDs)
-                .map(uuids -> uuids.contains(player))
-                .orElse(false);
+        return allowlist().map(filter -> players(filter).contains(player)).orElse(false);
     }
 
     @Override
@@ -113,8 +116,8 @@ public final class CitizensCharacter implements Character {
 
     @Override
     public boolean removeViewer(final UUID player) {
-        return npc.getTraitOptional(PlayerFilter.class).toJavaUtil()
-                .filter(filter -> filter.getPlayerUUIDs().contains(player))
+        return allowlist()
+                .filter(filter -> players(filter).contains(player))
                 .map(filter -> {
                     filter.removePlayer(player);
                     return true;
@@ -135,8 +138,7 @@ public final class CitizensCharacter implements Character {
 
     @Override
     public void setDisplayRange(final double range) {
-        npc.getTraitOptional(PlayerFilter.class).toJavaUtil()
-                .ifPresent(filter -> filter.setApplyRange(range));
+        npc.getOrAddTrait(PlayerFilter.class).setApplyRange(range);
     }
 
     @Override
