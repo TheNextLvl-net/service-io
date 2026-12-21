@@ -16,10 +16,14 @@ import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.Collection;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.stream.Collectors;
 
 @NullMarked
@@ -124,7 +128,7 @@ public record FancyCharacter(Npc npc) implements Character {
 
     @Override
     public boolean respawn() {
-        if (!isSpawned()) return false;
+        npc().getData().setSpawnEntity(true);
         npc().removeForAll();
         npc().spawnForAll();
         return true;
@@ -179,15 +183,35 @@ public record FancyCharacter(Npc npc) implements Character {
 
     @Override
     public @Unmodifiable Set<UUID> getViewers() {
-        return Set.copyOf(npc().getIsVisibleForPlayer().keySet());
+        return npc().getIsVisibleForPlayer().entrySet().stream()
+                .filter(Map.Entry::getValue)
+                .map(Map.Entry::getKey)
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     @Override
     public boolean addViewer(final UUID player) {
         final var viewer = Bukkit.getPlayer(player);
         if (viewer == null || !canSee(viewer)) return false;
-        npc().spawn(viewer);
-        return true;
+        return spawnFor(viewer);
+    }
+
+    private boolean spawnFor(final Player viewer) {
+        if (!Bukkit.isPrimaryThread()) {
+            npc().spawn(viewer);
+            return true;
+        }
+        try {
+            FancyNpcsPlugin.get().getNpcThread().submit(() -> npc().spawn(viewer)).get(5, TimeUnit.SECONDS);
+            return true;
+        } catch (final InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        } catch (final TimeoutException e) {
+            return false;
+        } catch (final ExecutionException e) {
+            throw new IllegalStateException("FancyNpcs failed to spawn " + npc().getData().getName() + " for " + viewer.getName(), e.getCause());
+        }
     }
 
     @Override
@@ -208,22 +232,22 @@ public record FancyCharacter(Npc npc) implements Character {
     @Override
     public boolean canSee(final Player player) {
         final var plugin = FancyNpcsPlugin.get();
-        final var visibilityDistance = plugin.getFancyNpcConfig().getVisibilityDistance();
+        final var data = npc().getData();
+        if (!data.getVisibility().canSee(player, npc())) return false;
+        final var distance = getDisplayRange();
+        if (distance == 0 || !data.isSpawnEntity()) return false;
 
-        if (!npc().getData().isSpawnEntity()) return false;
         final var location = getLocation().orElse(null);
-        if (location == null) return false;
-        if (!player.getWorld().equals(location.getWorld())) return false;
-
-        final var distanceSquared = location.distanceSquared(player.getLocation());
-        if (distanceSquared > visibilityDistance * visibilityDistance) return false;
+        if (location == null || !player.getWorld().equals(location.getWorld())) return false;
+        if (distance != Integer.MAX_VALUE && location.distanceSquared(player.getLocation()) > distance * distance)
+            return false;
 
         final var attribute = plugin.getAttributeManager().getAttributeByName(EntityType.PLAYER, "invisible");
-
-        return plugin.getFancyNpcConfig().isSkipInvisibleNpcs()
-                && npc().getData().getAttributes().getOrDefault(attribute, "false").equalsIgnoreCase("true")
-                && !npc().getData().isGlowing()
-                && npc().getData().getEquipment().isEmpty();
+        final var hidden = plugin.getFancyNpcConfig().isSkipInvisibleNpcs()
+                && data.getAttributes().getOrDefault(attribute, "false").equalsIgnoreCase("true")
+                && !data.isGlowing()
+                && data.getEquipment().isEmpty();
+        return !hidden;
     }
 
     @Override
