@@ -12,6 +12,7 @@ import net.thenextlvl.service.economy.feature.AccountCreation;
 import net.thenextlvl.service.economy.feature.AccountDeletion;
 import net.thenextlvl.service.economy.feature.Leaderboard;
 import net.thenextlvl.service.economy.feature.TransactionHistory;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
@@ -74,13 +75,17 @@ public final class OpenEcoEconomyController
     }
 
     @Override
-    public Effect<Boolean> createAccount(final UUID owner, final String name) {
-        return Effect.async(() -> api().hasAccount(owner)).flatMap(exists -> exists
+    public Effect<Boolean> createAccount(final OfflinePlayer player) {
+        return Effect.async(() -> api().hasAccount(player.getUniqueId())).flatMap(exists -> exists
                 ? Effect.succeed(false)
-                : Effect.sync(() -> create(owner, name)));
+                : Effect.sync(() -> create(player)));
     }
 
-    private boolean create(final UUID owner, final String name) {
+    private boolean create(final OfflinePlayer player) {
+        final var owner = player.getUniqueId();
+        final var name = player.getName();
+        if (name == null) throw new IllegalStateException(
+                "openeco needs a name to create an account, but the server does not know the one of " + owner);
         final var result = api().createAccount(owner, name);
         return switch (result.status()) {
             case CREATED -> true;

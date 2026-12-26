@@ -2,6 +2,7 @@ package net.thenextlvl.service.economy.feature;
 
 import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.Feature;
+import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.jetbrains.annotations.CheckReturnValue;
 import org.jetbrains.annotations.Contract;
@@ -16,33 +17,29 @@ import java.util.UUID;
  */
 public interface AccountCreation extends Feature {
     /**
-     * Creates an account.
+     * Creates the account of a player.
+     * <p>
+     * Some economies store the name of a player and refuse to create an account while the server does not know it.
      *
-     * @param owner the id of the owner, usually a player
-     * @param name  the name of the owner, which several economies store, show and look accounts up by
+     * @param player the player
      * @return a lazy effect that produces {@code true} if the account was created, {@code false} if it already existed,
      * and fails with an {@link IllegalStateException} if the economy refused to create it
      * @since 3.0.0
      */
     @CheckReturnValue
     @Contract(pure = true)
-    Effect<Boolean> createAccount(UUID owner, String name);
+    Effect<Boolean> createAccount(OfflinePlayer player);
 
     /**
-     * Creates the account of a player under their name. This fails with an {@link IllegalStateException} if the server
-     * does not know the name, because the player never joined.
+     * Creates the account of a player, like {@link #createAccount(OfflinePlayer)}.
      *
-     * @param player the player
-     * @return a lazy effect like the one of {@link #createAccount(UUID, String)}
+     * @param owner the unique id of the player
+     * @return a lazy effect like the one of {@link #createAccount(OfflinePlayer)}
      * @since 3.0.0
      */
     @CheckReturnValue
     @Contract(pure = true)
-    default Effect<Boolean> createAccount(final OfflinePlayer player) {
-        return Effect.defer(() -> {
-            final var name = player.getName();
-            return name != null ? createAccount(player.getUniqueId(), name) : Effect.fail(new IllegalStateException(
-                    "No account was created for " + player.getUniqueId() + ", because the server does not know their name"));
-        });
+    default Effect<Boolean> createAccount(final UUID owner) {
+        return Effect.defer(() -> createAccount(Bukkit.getOfflinePlayer(owner)));
     }
 }

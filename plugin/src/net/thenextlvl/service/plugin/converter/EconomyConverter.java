@@ -29,7 +29,7 @@ final class EconomyConverter extends Converter<EconomyController> {
         final var converted = target.getAccount(owner);
         return converted.exists()
                 .flatMap(exists -> exists ? Effect.succeed(false) : target.getFeature(AccountCreation.class)
-                        .map(creation -> creation.createAccount(plugin.getServer().getOfflinePlayer(owner)))
+                        .map(creation -> creation.createAccount(owner))
                         .orElseGet(() -> Effect.succeed(false)))
                 .andThen(Balances.copy(account, converted, currencies, report));
     }

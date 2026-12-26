@@ -19,6 +19,7 @@ import net.thenextlvl.service.economy.TransactionResult;
 import net.thenextlvl.service.economy.currency.Currency;
 import net.thenextlvl.service.economy.feature.AccountCreation;
 import net.thenextlvl.service.economy.feature.AccountDeletion;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.Server;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
@@ -28,6 +29,7 @@ import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Proxy;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
@@ -147,7 +149,7 @@ class EconomyScenariosTest {
         @Override
         public Plugin getPlugin() {
             return proxy(Plugin.class, Map.of("getServer", arguments ->
-                    proxy(Server.class, Map.of("getOfflinePlayer", ids -> player((UUID) ids[0])))));
+                    proxy(Server.class, Map.of("getOfflinePlayer", names -> player(UUID.nameUUIDFromBytes(((String) names[0]).getBytes(StandardCharsets.UTF_8)))))));
         }
 
         @Override
@@ -171,8 +173,8 @@ class EconomyScenariosTest {
         }
 
         @Override
-        public Effect<Boolean> createAccount(final UUID owner, final String name) {
-            return Effect.of(() -> balances.putIfAbsent(owner, BigDecimal.ZERO) == null);
+        public Effect<Boolean> createAccount(final OfflinePlayer player) {
+            return Effect.of(() -> balances.putIfAbsent(player.getUniqueId(), BigDecimal.ZERO) == null);
         }
 
         @Override

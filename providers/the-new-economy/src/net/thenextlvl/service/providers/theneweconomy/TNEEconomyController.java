@@ -16,6 +16,7 @@ import net.tnemc.core.account.holdings.HoldingsEntry;
 import net.tnemc.core.manager.TransactionManager;
 import net.tnemc.core.transaction.Receipt;
 import net.tnemc.core.transaction.TransactionParticipant;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -70,9 +71,13 @@ public final class TNEEconomyController implements EconomyController, TNECurrenc
      * Accounts created here get it right away.
      */
     @Override
-    public Effect<Boolean> createAccount(final UUID owner, final String name) {
+    public Effect<Boolean> createAccount(final OfflinePlayer player) {
         return Effect.async(() -> {
+            final var owner = player.getUniqueId();
             if (Accounts.find(owner).isPresent()) return false;
+            final var name = player.getName();
+            if (name == null) throw new IllegalStateException(
+                    "TheNewEconomy needs a name to create an account, but the server does not know the one of " + owner);
             final var response = TNECore.eco().account().createAccount(owner.toString(), name);
             final var account = Accounts.find(owner).orElseThrow(() ->
                     new IllegalStateException("TheNewEconomy did not create an account for " + name));

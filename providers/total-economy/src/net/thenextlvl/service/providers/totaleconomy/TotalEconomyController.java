@@ -7,6 +7,7 @@ import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.PlayerAccount;
 import net.thenextlvl.service.economy.currency.Currency;
 import net.thenextlvl.service.economy.feature.AccountCreation;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
@@ -83,8 +84,8 @@ public final class TotalEconomyController implements EconomyController, AccountC
      * creating the account if there was none before.
      */
     @Override
-    public Effect<Boolean> createAccount(final UUID owner, final String name) {
-        return Effect.async(() -> new TotalEconomyAccount(this, service, owner).create());
+    public Effect<Boolean> createAccount(final OfflinePlayer player) {
+        return Effect.async(() -> new TotalEconomyAccount(this, service, player.getUniqueId()).create());
     }
 
     @Override

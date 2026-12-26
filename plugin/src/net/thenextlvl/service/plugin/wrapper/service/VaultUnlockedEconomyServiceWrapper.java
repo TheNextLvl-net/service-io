@@ -8,9 +8,9 @@ import net.thenextlvl.service.economy.currency.Currency;
 import net.thenextlvl.service.economy.feature.AccountCreation;
 import net.thenextlvl.service.economy.feature.AccountDeletion;
 import net.thenextlvl.service.plugin.wrapper.Wrapper;
-import net.thenextlvl.service.plugin.wrapper.service.model.Accounts;
 import net.thenextlvl.service.plugin.wrapper.service.model.VaultUnlockedAccount;
 import net.thenextlvl.service.plugin.wrapper.service.model.VaultUnlockedCurrency;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.Unmodifiable;
 
@@ -62,11 +62,15 @@ public final class VaultUnlockedEconomyServiceWrapper implements EconomyControll
     }
 
     @Override
-    public Effect<Boolean> createAccount(final UUID owner, final String name) {
+    public Effect<Boolean> createAccount(final OfflinePlayer player) {
         return Effect.of(() -> {
+            final var owner = player.getUniqueId();
             if (economy.hasAccount(owner)) return false;
+            final var name = player.getName();
+            if (name == null) throw new IllegalStateException(
+                    "VaultUnlocked needs a name to create an account, but the server does not know the one of " + owner);
             if (economy.createAccount(owner, name, true)) return true;
-            throw Accounts.notCreated(owner);
+            throw new IllegalStateException("The economy refused to create an account for " + owner);
         });
     }
 

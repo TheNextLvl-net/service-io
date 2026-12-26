@@ -7,7 +7,6 @@ import net.thenextlvl.service.economy.PlayerAccount;
 import net.thenextlvl.service.economy.currency.Currency;
 import net.thenextlvl.service.economy.feature.AccountCreation;
 import net.thenextlvl.service.plugin.wrapper.Wrapper;
-import net.thenextlvl.service.plugin.wrapper.service.model.Accounts;
 import net.thenextlvl.service.plugin.wrapper.service.model.WrappedAccount;
 import net.thenextlvl.service.plugin.wrapper.service.model.WrappedCurrency;
 import org.bukkit.OfflinePlayer;
@@ -53,12 +52,11 @@ public final class EconomyServiceWrapper implements EconomyController, AccountCr
     }
 
     @Override
-    public Effect<Boolean> createAccount(final UUID owner, final String name) {
+    public Effect<Boolean> createAccount(final OfflinePlayer player) {
         return Effect.of(() -> {
-            final var player = Accounts.named(provider.getServer().getOfflinePlayer(owner), name);
             if (economy.hasAccount(player)) return false;
             if (economy.createPlayerAccount(player)) return true;
-            throw Accounts.notCreated(owner);
+            throw new IllegalStateException("The economy refused to create an account for " + player.getUniqueId());
         });
     }
 

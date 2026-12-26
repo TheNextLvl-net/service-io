@@ -10,7 +10,7 @@ Accepted
 
 ## Decision
 
-The scenario uses a random UUID that belongs to no player. It checks that no account exists for it, and only then creates one. Its cleanup deletes the account and checks that it is gone, also after a failed or interrupted step.
+The scenario uses a player with a random name (`sio_` and 12 characters) who never joined, looked up with `Server.getOfflinePlayer(String)`. That gives the player a name, which some economies need; an online-mode server asks Mojang for it, so the lookup runs async. It checks that no account exists for it, and only then creates one. Its cleanup deletes the account and checks that it is gone, also after a failed or interrupted step.
 
 The scenario only exists for economies with the feature `AccountCreation`. Economies without `AccountDeletion`, such as every economy on the Vault API, cannot delete the account. For them the scenario is declared `MUTATING` instead of `SELF_CLEANING`, so it never runs in the background and only runs with `/service test --mutating`.
 

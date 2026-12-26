@@ -13,6 +13,7 @@ import net.thenextlvl.service.economy.currency.Currency;
 import net.thenextlvl.service.economy.feature.AccountCreation;
 import net.thenextlvl.service.economy.feature.Leaderboard;
 import net.thenextlvl.service.economy.feature.TransactionHistory;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -88,11 +89,11 @@ public final class RedisEconomyController implements EconomyController, AccountC
      * Like on a player's first join, the account is created in every currency.
      */
     @Override
-    public Effect<Boolean> createAccount(final UUID owner, final String name) {
-        return locks.run(owner, Effect.async(() -> {
+    public Effect<Boolean> createAccount(final OfflinePlayer player) {
+        return locks.run(player.getUniqueId(), Effect.async(() -> {
             var created = false;
             for (final var currency : List.copyOf(api().getCurrencies()))
-                created |= currency.createPlayerAccount(owner, name);
+                created |= currency.createPlayerAccount(player.getUniqueId(), player.getName());
             return created;
         }));
     }

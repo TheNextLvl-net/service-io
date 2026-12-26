@@ -13,6 +13,7 @@ import net.thenextlvl.service.economy.feature.AccountCreation;
 import net.thenextlvl.service.economy.feature.AccountDeletion;
 import net.thenextlvl.service.economy.feature.Leaderboard;
 import net.thenextlvl.service.economy.feature.TransactionHistory;
+import org.bukkit.OfflinePlayer;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -61,24 +62,22 @@ final class EconomyScenarios {
     }
 
     /**
-     * Creates an account for a random id that no player has, so real accounts are never touched (see ADR 6).
+     * Creates an account for a player with a random name who never joined, so real accounts are never touched (see ADR 6).
      * Economies may refuse that, which skips the other steps. If the economy cannot delete accounts, the scenario leaves the account behind and only runs on request.
      */
     private static Scenario lifecycle(final String subject, final EconomyController controller, final AccountCreation creation) {
         final var deletion = controller.getFeature(AccountDeletion.class);
-        final var unused = Requirement.of("unused id", Effect.defer(() -> {
-            final var id = UUID.randomUUID();
-            return controller.getAccount(id).exists().map(exists -> exists
-                    ? Availability.<UUID>unavailable("the economy has an account for every player")
-                    : Availability.available(id));
-        }));
+        final var unused = Requirement.of("unused player", Effect.async(() -> controller.getPlugin().getServer().getOfflinePlayer(randomName()))
+                .flatMap(player -> controller.getAccount(player).exists().map(exists -> exists
+                        ? Availability.<OfflinePlayer>unavailable("the economy has an account for every player")
+                        : Availability.available(player))));
         final var scenario = AccountSteps.transactions(Scenario.builder(subject, "account lifecycle")
                         .description(deletion.isEmpty()
                                 ? "Creates a disposable account and uses it; the economy cannot delete it, so it is emptied and left behind"
                                 : "Creates a disposable account, uses it and deletes it again")
                         .impact(deletion.isEmpty() ? Impact.MUTATING : Impact.SELF_CLEANING)
                         .requires(unused)
-                        .step("create account", CREATED, scope -> creation.createAccount(scope.get(unused), name(scope.get(unused)))
+                        .step("create account", CREATED, scope -> creation.createAccount(scope.get(unused))
                                 .map(Optional::of)
                                 .recover(IllegalStateException.class, refusal -> {
                                     scope.note("refused: " + refusal.getMessage());
@@ -92,12 +91,12 @@ final class EconomyScenarios {
                         .step("account exists", scope -> scope.get(ACCOUNT).exists()
                                 .tap(exists -> Expect.that(exists, "exists() is false after creating the account")))
                         .onlyIf(scope -> scope.find(ACCOUNT).isPresent(), REFUSED)
-                        .step("create account again", scope -> creation.createAccount(scope.get(unused), name(scope.get(unused)))
+                        .step("create account again", scope -> creation.createAccount(scope.get(unused))
                                 .tap(created -> Expect.that(!created, "createAccount returned true for an existing account")))
                         .onlyIf(scope -> scope.find(ACCOUNT).isPresent(), REFUSED)
                         .check("owner and currency", scope -> {
                             final var account = scope.get(ACCOUNT);
-                            Expect.equal(scope.get(unused), account.getOwner(), "getOwner");
+                            Expect.equal(scope.get(unused).getUniqueId(), account.getOwner(), "getOwner");
                             Expect.that(account.canHold(controller.getDefaultCurrency()), "the account cannot hold the default currency");
                         })
                         .onlyIf(scope -> scope.find(ACCOUNT).isPresent(), REFUSED),
@@ -148,10 +147,11 @@ final class EconomyScenarios {
     }
 
     /**
-     * Makes a name of 16 characters, the most that economies accept, which is different for each account.
+     * Makes a name of 16 characters, the most that economies accept. Looking a player up by it gives them an id and a
+     * name, because some economies refuse accounts without a name.
      */
-    private static String name(final UUID id) {
-        return "sio_" + id.toString().replace("-", "").substring(0, 12);
+    private static String randomName() {
+        return "sio_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
     }
 
     private record Original(PlayerAccount account, BigDecimal balance) {
