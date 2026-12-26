@@ -1,45 +1,92 @@
 package net.thenextlvl.service.plugin.wrapper.service;
 
+import net.milkbowl.vault.chat.Chat;
 import net.milkbowl.vault.permission.Permission;
 import net.thenextlvl.effect.Effect;
+import net.thenextlvl.service.permission.Group;
 import net.thenextlvl.service.permission.PermissionController;
-import net.thenextlvl.service.permission.PermissionHolder;
+import net.thenextlvl.service.permission.User;
 import net.thenextlvl.service.plugin.wrapper.Wrapper;
-import net.thenextlvl.service.plugin.wrapper.service.model.WrappedPermissionHolder;
+import net.thenextlvl.service.plugin.wrapper.service.model.WrappedGroup;
+import net.thenextlvl.service.plugin.wrapper.service.model.WrappedUser;
 import org.bukkit.OfflinePlayer;
-import org.bukkit.World;
 import org.bukkit.plugin.Plugin;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Arrays;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
+/**
+ * The permissions and the prefixes of a plugin, which are two services on Vault. They are looked up on each call,
+ * because the plugin can register them in any order.
+ */
+@NullMarked
 public final class PermissionServiceWrapper implements PermissionController, Wrapper {
-    private final Permission permission;
+    private final Supplier<@Nullable Permission> permission;
+    private final Supplier<@Nullable Chat> chat;
     private final Plugin provider;
+    private final String name;
 
-    public PermissionServiceWrapper(final Permission permission, final Plugin provider) {
+    /**
+     * Creates the wrapper.
+     *
+     * @param name       the name of the provider on Vault
+     * @param permission looks up the permission provider
+     * @param chat       looks up the chat provider, {@code null} if there is none
+     * @param provider   the plugin
+     */
+    public PermissionServiceWrapper(
+            final String name, final Supplier<@Nullable Permission> permission,
+            final Supplier<@Nullable Chat> chat, final Plugin provider
+    ) {
         this.permission = permission;
+        this.chat = chat;
         this.provider = provider;
+        this.name = name + " (Vault)";
+    }
+
+    private Permission permission() {
+        return Objects.requireNonNull(permission.get(), "There is no permission provider on Vault");
     }
 
     @Override
-    public Effect<PermissionHolder> loadPermissionHolder(final OfflinePlayer player) {
-        return loadPermissionHolder(player, null);
+    public User getUser(final UUID player) {
+        return getUser(provider.getServer().getOfflinePlayer(player));
     }
 
     @Override
-    public Effect<PermissionHolder> loadPermissionHolder(final OfflinePlayer player, @Nullable final World world) {
-        return Effect.of(() -> new WrappedPermissionHolder(world, player, permission));
+    public User getUser(final OfflinePlayer player) {
+        return new WrappedUser(permission(), chat.get(), player, null);
     }
 
     @Override
-    public Optional<PermissionHolder> getPermissionHolder(final OfflinePlayer player) {
-        return Optional.of(new WrappedPermissionHolder(null, player, permission));
+    public boolean supportsGroups() {
+        return permission().hasGroupSupport();
     }
 
     @Override
-    public Optional<PermissionHolder> getPermissionHolder(final OfflinePlayer player, @Nullable final World world) {
-        return Optional.of(new WrappedPermissionHolder(world, player, permission));
+    public boolean supportsPrefixes() {
+        return chat.get() != null;
+    }
+
+    @Override
+    public Group getGroup(final String name) {
+        if (!supportsGroups()) return PermissionController.super.getGroup(name);
+        return new WrappedGroup(permission(), chat.get(), name, null);
+    }
+
+    @Override
+    public Effect<Set<Group>> getGroups() {
+        return Effect.of(() -> supportsGroups()
+                ? Arrays.stream(permission().getGroups()).distinct().map(this::getGroup).collect(Collectors.toUnmodifiableSet())
+                : Set.of());
     }
 
     @Override
@@ -49,6 +96,11 @@ public final class PermissionServiceWrapper implements PermissionController, Wra
 
     @Override
     public String getName() {
-        return permission.getName() + " (Vault)";
+        return name;
+    }
+
+    @Override
+    public <T> Optional<T> unwrap(final Class<T> type) {
+        return Stream.of(permission, chat).map(Supplier::get).filter(type::isInstance).map(type::cast).findFirst();
     }
 }

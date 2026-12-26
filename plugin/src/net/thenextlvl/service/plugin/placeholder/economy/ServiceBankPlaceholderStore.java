@@ -2,6 +2,7 @@ package net.thenextlvl.service.plugin.placeholder.economy;
 
 import net.thenextlvl.service.economy.bank.Bank;
 import net.thenextlvl.service.economy.bank.BankController;
+import net.thenextlvl.service.plugin.placeholder.api.LastKnown;
 import net.thenextlvl.service.plugin.placeholder.api.PlaceholderStore;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.plugin.Plugin;

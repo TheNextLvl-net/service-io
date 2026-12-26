@@ -5,16 +5,14 @@ module net.thenextlvl.services {
     exports net.thenextlvl.service.capability;
     exports net.thenextlvl.service.character.event;
     exports net.thenextlvl.service.character;
-    exports net.thenextlvl.service.chat;
     exports net.thenextlvl.service.economy.bank.feature;
     exports net.thenextlvl.service.economy.bank;
     exports net.thenextlvl.service.economy.currency;
     exports net.thenextlvl.service.economy.feature;
     exports net.thenextlvl.service.economy;
-    exports net.thenextlvl.service.group;
     exports net.thenextlvl.service.hologram.line;
     exports net.thenextlvl.service.hologram;
-    exports net.thenextlvl.service.model;
+    exports net.thenextlvl.service.permission.feature;
     exports net.thenextlvl.service.permission;
     exports net.thenextlvl.service;
 

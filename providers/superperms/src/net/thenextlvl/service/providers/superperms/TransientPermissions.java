@@ -63,6 +63,16 @@ final class TransientPermissions {
         }
     }
 
+    /**
+     * Returns the permissions of the plugin's attachment.
+     */
+    static Map<String, Boolean> get(final Permissible permissible) {
+        synchronized (ATTACHMENTS) {
+            final var attachment = attachment(permissible);
+            return attachment != null ? Map.copyOf(attachment.getPermissions()) : Map.of();
+        }
+    }
+
     private static @Nullable PermissionAttachment attachment(final Permissible permissible) {
         final var owned = ATTACHMENTS.get(permissible);
         return owned != null && owned.permissible().get() == permissible ? owned.attachment().get() : null;

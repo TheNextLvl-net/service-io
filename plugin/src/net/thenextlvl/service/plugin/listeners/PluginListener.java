@@ -1,22 +1,18 @@
 package net.thenextlvl.service.plugin.listeners;
 
 import net.milkbowl.vault.economy.Economy;
-import net.milkbowl.vault.permission.Permission;
 import net.thenextlvl.service.Controller;
 import net.thenextlvl.service.character.CharacterController;
-import net.thenextlvl.service.chat.ChatController;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.bank.BankController;
-import net.thenextlvl.service.group.GroupController;
 import net.thenextlvl.service.hologram.HologramController;
 import net.thenextlvl.service.permission.PermissionController;
 import net.thenextlvl.service.plugin.ServiceBootstrapper;
 import net.thenextlvl.service.plugin.placeholder.api.PlaceholderExpansionBuilder;
-import net.thenextlvl.service.plugin.placeholder.chat.ServiceChatPlaceholderStore;
 import net.thenextlvl.service.plugin.placeholder.economy.ServiceBankPlaceholderStore;
 import net.thenextlvl.service.plugin.placeholder.economy.ServiceEconomyPlaceholderStore;
 import net.thenextlvl.service.plugin.placeholder.economy.UnlockedEconomyPlaceholderStore;
-import net.thenextlvl.service.plugin.placeholder.group.ServiceGroupPlaceholderStore;
+import net.thenextlvl.service.plugin.placeholder.permission.ServicePermissionPlaceholderStore;
 import net.thenextlvl.service.plugin.wrapper.Wrapper;
 import net.thenextlvl.service.providers.bankaccounts.BankAccountsController;
 import net.thenextlvl.service.providers.citizens.CitizensCharacterController;
@@ -29,12 +25,7 @@ import net.thenextlvl.service.providers.ezeconomy.EzEconomyController;
 import net.thenextlvl.service.providers.fancyholograms.v3.FancyHologramController;
 import net.thenextlvl.service.providers.fancynpcs.FancyCharacterController;
 import net.thenextlvl.service.providers.fancynpcs.FancyNpcsListener;
-import net.thenextlvl.service.providers.groupmanager.GroupManagerChatController;
-import net.thenextlvl.service.providers.groupmanager.GroupManagerGroupController;
-import net.thenextlvl.service.providers.groupmanager.GroupManagerPermission;
 import net.thenextlvl.service.providers.groupmanager.GroupManagerPermissionController;
-import net.thenextlvl.service.providers.luckperms.LuckPermsChatController;
-import net.thenextlvl.service.providers.luckperms.LuckPermsGroupController;
 import net.thenextlvl.service.providers.luckperms.LuckPermsPermissionController;
 import net.thenextlvl.service.providers.multibank.MultiBankController;
 import net.thenextlvl.service.providers.openeco.OpenEcoEconomyController;
@@ -120,10 +111,7 @@ public final class PluginListener implements Listener {
                             controller -> new FancyNpcsListener(controller), ServicePriority.High);
                 }),
                 Map.entry("GroupManager", plugin -> {
-                    hookService(plugin, ChatController.class, () -> new GroupManagerChatController(), ServicePriority.Low);
-                    hookService(plugin, GroupController.class, () -> new GroupManagerGroupController(), ServicePriority.Low);
-                    hookService(plugin, PermissionController.class, () -> new GroupManagerPermissionController(), ServicePriority.Low);
-                    hook(plugin, Permission.class, () -> new GroupManagerPermission(), Permission::getName, ServicePriority.Low);
+                    hookService(plugin, PermissionController.class, () -> new GroupManagerPermissionController(), ServicePriority.Normal);
                 }),
                 Map.entry("FancyHolograms", plugin -> {
                     final var version = plugin.getPluginMeta().getVersion();
@@ -136,8 +124,6 @@ public final class PluginListener implements Listener {
                     else logger.warn("Unsupported FancyHolograms version {}", version);
                 }),
                 Map.entry("LuckPerms", plugin -> {
-                    hookService(plugin, ChatController.class, () -> new LuckPermsChatController(plugin), ServicePriority.Highest);
-                    hookService(plugin, GroupController.class, () -> new LuckPermsGroupController(plugin), ServicePriority.Highest);
                     hookService(plugin, PermissionController.class, () -> new LuckPermsPermissionController(plugin), ServicePriority.Highest);
                 })
         );
@@ -172,9 +158,8 @@ public final class PluginListener implements Listener {
     private void registerPlaceholders(final Plugin plugin) {
         new PlaceholderExpansionBuilder(plugin)
                 .registerStore(new ServiceBankPlaceholderStore(plugin))
-                .registerStore(new ServiceChatPlaceholderStore(plugin))
                 .registerStore(new ServiceEconomyPlaceholderStore(plugin))
-                .registerStore(new ServiceGroupPlaceholderStore(plugin))
+                .registerStore(new ServicePermissionPlaceholderStore(plugin))
                 .register();
 
         final var authors = new ArrayList<>(plugin.getPluginMeta().getAuthors());
@@ -194,14 +179,10 @@ public final class PluginListener implements Listener {
     }
 
     private <T extends Controller> @Nullable T hookService(final Plugin plugin, final Class<T> type, final Supplier<? extends T> controller, final ServicePriority priority) {
-        return hook(plugin, type, controller, Controller::getName, priority);
-    }
-
-    private <T> @Nullable T hook(final Plugin plugin, final Class<T> type, final Supplier<? extends T> controller, final Function<T, String> name, final ServicePriority priority) {
         try {
             final var provider = controller.get();
             plugin.getServer().getServicesManager().register(type, provider, plugin, priority);
-            logger.info("Initialized support for {} as {} ({})", name.apply(provider), type.getSimpleName(), priority.name());
+            logger.info("Initialized support for {} as {} ({})", provider.getName(), type.getSimpleName(), priority.name());
             return provider;
         } catch (final Exception | LinkageError e) {
             logger.error("Failed to add {} for {} - make sure you're using a compatible version!",

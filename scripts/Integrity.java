@@ -114,7 +114,7 @@ import java.util.zip.ZipFile;
 public final class Integrity {
     private static final String USER_AGENT = "service-io-integrity (https://github.com/TheNextLvl-net/service-io)";
     private static final String FILL = "https://fill.papermc.io/v3/projects/paper/versions/";
-    private static final List<String> SERVICES = List.of("economy", "bank", "chat", "permission", "group", "character", "hologram");
+    private static final List<String> SERVICES = List.of("economy", "bank", "permission", "character", "hologram");
 
     private static final Plugin LUCKPERMS = new Plugin("LuckPerms", "LuckPerms-Bukkit-5.5.95.jar",
             "https://cdn.modrinth.com/data/Vebnzrzj/versions/kDV5uNjT/LuckPerms-Bukkit-5.5.95.jar", "SHA-512",

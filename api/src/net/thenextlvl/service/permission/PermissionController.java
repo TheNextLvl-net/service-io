@@ -3,195 +3,98 @@ package net.thenextlvl.service.permission;
 import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.Controller;
 import org.bukkit.OfflinePlayer;
-import org.bukkit.World;
 import org.jetbrains.annotations.CheckReturnValue;
 import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.Unmodifiable;
 
-import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
- * The PermissionController interface represents a controller for managing permissions for players.
+ * The permissions, groups, prefixes and suffixes of players.
+ * <pre>{@code
+ * final var permissions = Services.require(PermissionController.class);
+ * permissions.getUser(player).addGroup("vip").fork();
+ * permissions.getUser(player).in(world).setPermission("example.fly", true).fork();
+ * permissions.getGroup("vip").setPrefix("[VIP] ").fork();
+ * }</pre>
+ * Groups can be created and deleted if the provider has the {@link net.thenextlvl.service.Feature feature}
+ * {@link net.thenextlvl.service.permission.feature.GroupManagement}. Users and groups have features of their own, see
+ * {@link PermissionHolder}.
  *
- * @implSpec Implementations must be thread-safe. All methods may be called from any thread,
- * including the main server thread and asynchronous task threads concurrently.
- * Methods returning an {@link Effect} must not do any work when they are called: they only describe the
- * work, and loading, saving and every other side effect happen when the returned effect is run, again on
- * every run. This is what makes them {@code @Contract(pure = true)}, so that static analysis can warn about
- * effects that are created and never run.
- * Problems listed under {@code @throws} for such a method are either thrown when it is called or make the
- * effect fail when it runs, so callers must expect both.
- * @see PermissionHolder
- * @since 1.0.0
+ * @implSpec A provider without groups and prefixes implements {@link #getPlugin()}, {@link #getName()} and
+ * {@link #getUser(UUID)}. The others also override {@link #supportsGroups()}, {@link #getGroup(String)},
+ * {@link #getGroups()} and {@link #supportsPrefixes()}.
+ * @since 2.2.0
  */
 public interface PermissionController extends Controller {
     /**
-     * Loads the {@code PermissionHolder} for the specified {@code OfflinePlayer} asynchronously.
+     * Returns the user of a player. This does not load anything and works for every player.
      *
-     * @param player the player for whom to retrieve the permission holder
-     * @return a lazy effect that produces the permission holder
-     * @see PermissionHolder
+     * @param player the unique id of the player
+     * @return the user
      * @since 3.0.0
      */
-    @CheckReturnValue
     @Contract(pure = true)
-    Effect<PermissionHolder> loadPermissionHolder(final OfflinePlayer player);
+    User getUser(UUID player);
 
     /**
-     * Loads the {@code PermissionHolder} for the specified {@code OfflinePlayer} asynchronously.
-     * and {@code World}.
+     * Returns the user of a player, like {@link #getUser(UUID)}.
      *
-     * @param player the player for whom to retrieve the permission holder
-     * @param world  the world in which the permission holder exists
-     * @return a lazy effect that produces the permission holder
-     * @see PermissionHolder
+     * @param player the player
+     * @return the user
      * @since 3.0.0
      */
-    @CheckReturnValue
     @Contract(pure = true)
-    Effect<PermissionHolder> loadPermissionHolder(OfflinePlayer player, World world);
-
-    /**
-     * Loads the {@code PermissionHolder} for the specified {@code UUID} asynchronously.
-     *
-     * @param uuid the unique ID of the player for whom to retrieve the permission holder
-     * @return a lazy effect that produces the permission holder
-     * @see PermissionHolder
-     * @since 3.0.0
-     */
-    @CheckReturnValue
-    @Contract(pure = true)
-    default Effect<PermissionHolder> loadPermissionHolder(final UUID uuid) {
-        return Effect.defer(() -> loadPermissionHolder(getPlugin().getServer().getOfflinePlayer(uuid)));
+    default User getUser(final OfflinePlayer player) {
+        return getUser(player.getUniqueId());
     }
 
     /**
-     * Loads the {@code PermissionHolder} for the specified {@code UUID} and {@code World} asynchronously.
+     * Returns whether there are groups that users can be added to.
      *
-     * @param uuid  the unique ID of the player for whom to retrieve the permission holder
-     * @param world the world in which the permission holder exists
-     * @return a lazy effect that produces the permission holder
-     * @see PermissionHolder
+     * @return {@code true} if groups are supported
+     * @since 3.0.0
+     */
+    @Contract(pure = true)
+    default boolean supportsGroups() {
+        return false;
+    }
+
+    /**
+     * Returns whether users, and groups if there are any, can have a prefix and a suffix.
+     *
+     * @return {@code true} if prefixes and suffixes are supported
+     * @since 3.0.0
+     */
+    @Contract(pure = true)
+    default boolean supportsPrefixes() {
+        return false;
+    }
+
+    /**
+     * Returns a group. This does not load or create anything and works for every name; whether the group exists is told
+     * by {@link Group#exists()}.
+     *
+     * @param name the name of the group
+     * @return the group
+     * @throws UnsupportedOperationException if groups are not {@linkplain #supportsGroups() supported}
+     * @since 3.0.0
+     */
+    @Contract(pure = true)
+    default Group getGroup(final String name) {
+        throw new UnsupportedOperationException(getName() + " does not support groups");
+    }
+
+    /**
+     * Returns every group. Providers with separate groups for each world return the groups of all worlds.
+     *
+     * @return a lazy effect that produces the groups, none if groups are not supported
      * @since 3.0.0
      */
     @CheckReturnValue
     @Contract(pure = true)
-    default Effect<PermissionHolder> loadPermissionHolder(final UUID uuid, final World world) {
-        return Effect.defer(() -> loadPermissionHolder(getPlugin().getServer().getOfflinePlayer(uuid), world));
-    }
-
-    /**
-     * Resolves the {@code PermissionHolder} for the specified {@code OfflinePlayer}, loading if not cached.
-     *
-     * @param player the player for whom to resolve the permission holder
-     * @return a lazy effect that produces the permission holder
-     * @see PermissionHolder
-     * @since 3.0.0
-     */
-    @CheckReturnValue
-    @Contract(pure = true)
-    default Effect<PermissionHolder> resolvePermissionHolder(final OfflinePlayer player) {
-        return Effect.defer(() -> getPermissionHolder(player)
-                .map(Effect::succeed)
-                .orElseGet(() -> loadPermissionHolder(player)));
-    }
-
-    /**
-     * Resolves the {@code PermissionHolder} for the specified {@code OfflinePlayer} and {@code World},
-     * loading from the backing store if not cached.
-     *
-     * @param player the player for whom to resolve the permission holder
-     * @param world  the world in which the permission holder exists
-     * @return a lazy effect that produces the permission holder
-     * @see PermissionHolder
-     * @since 3.0.0
-     */
-    @CheckReturnValue
-    @Contract(pure = true)
-    default Effect<PermissionHolder> resolvePermissionHolder(final OfflinePlayer player, final World world) {
-        return Effect.defer(() -> getPermissionHolder(player, world)
-                .map(Effect::succeed)
-                .orElseGet(() -> loadPermissionHolder(player, world)));
-    }
-
-    /**
-     * Resolves the {@code PermissionHolder} for the specified {@code UUID}, loading if not cached.
-     *
-     * @param uuid the unique ID of the player for whom to resolve the permission holder
-     * @return a lazy effect that produces the permission holder
-     * @see PermissionHolder
-     * @since 3.0.0
-     */
-    @CheckReturnValue
-    @Contract(pure = true)
-    default Effect<PermissionHolder> resolvePermissionHolder(final UUID uuid) {
-        return Effect.defer(() -> getPermissionHolder(uuid)
-                .map(Effect::succeed)
-                .orElseGet(() -> loadPermissionHolder(uuid)));
-    }
-
-    /**
-     * Resolves the {@code PermissionHolder} for the specified {@code UUID} and {@code World},
-     * loading from the backing store if not cached.
-     *
-     * @param uuid  the unique ID of the player for whom to resolve the permission holder
-     * @param world the world in which the permission holder exists
-     * @return a lazy effect that produces the permission holder
-     * @see PermissionHolder
-     * @since 3.0.0
-     */
-    @CheckReturnValue
-    @Contract(pure = true)
-    default Effect<PermissionHolder> resolvePermissionHolder(final UUID uuid, final World world) {
-        return Effect.defer(() -> getPermissionHolder(uuid, world)
-                .map(Effect::succeed)
-                .orElseGet(() -> loadPermissionHolder(uuid, world)));
-    }
-
-    /**
-     * Retrieves the {@code PermissionHolder} for the specified {@code OfflinePlayer}.
-     *
-     * @param player the player for whom to retrieve the permission holder
-     * @return an optional containing the permission holder, or empty
-     * @see PermissionHolder
-     * @since 3.0.0
-     */
-    Optional<PermissionHolder> getPermissionHolder(OfflinePlayer player);
-
-    /**
-     * Retrieves the {@code PermissionHolder} for the specified {@code OfflinePlayer}
-     * and {@code World}.
-     *
-     * @param player the player for whom to retrieve the permission holder
-     * @param world  the world in which the permission holder exists
-     * @return an optional containing the permission holder, or empty
-     * @see PermissionHolder
-     * @since 3.0.0
-     */
-    Optional<PermissionHolder> getPermissionHolder(OfflinePlayer player, World world);
-
-    /**
-     * Retrieves the {@code PermissionHolder} for the specified {@code UUID}.
-     *
-     * @param uuid the unique ID of the player for whom to retrieve the permission holder
-     * @return an optional containing the permission holder, or empty
-     * @see PermissionHolder
-     * @since 3.0.0
-     */
-    default Optional<PermissionHolder> getPermissionHolder(final UUID uuid) {
-        return getPermissionHolder(getPlugin().getServer().getOfflinePlayer(uuid));
-    }
-
-    /**
-     * Retrieves the {@code PermissionHolder} for the specified {@code UUID} and {@code World}.
-     *
-     * @param uuid  the unique ID of the player for whom to retrieve the permission holder
-     * @param world the world in which the permission holder exists
-     * @return an optional containing the permission holder, or empty
-     * @see PermissionHolder
-     * @since 3.0.0
-     */
-    default Optional<PermissionHolder> getPermissionHolder(final UUID uuid, final World world) {
-        return getPermissionHolder(getPlugin().getServer().getOfflinePlayer(uuid), world);
+    default Effect<@Unmodifiable Set<Group>> getGroups() {
+        return Effect.succeed(Set.of());
     }
 }

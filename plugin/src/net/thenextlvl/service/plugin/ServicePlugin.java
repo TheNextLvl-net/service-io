@@ -11,10 +11,8 @@ import net.milkbowl.vault.permission.Permission;
 import net.thenextlvl.effect.paper.PaperEffects;
 import net.thenextlvl.i18n.ComponentBundle;
 import net.thenextlvl.service.character.CharacterController;
-import net.thenextlvl.service.chat.ChatController;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.bank.BankController;
-import net.thenextlvl.service.group.GroupController;
 import net.thenextlvl.service.hologram.HologramController;
 import net.thenextlvl.service.permission.PermissionController;
 import net.thenextlvl.service.plugin.commands.ServiceCommand;
@@ -51,8 +49,6 @@ public final class ServicePlugin extends Vault {
             .errorTrackerService(ServiceBootstrapper.ERROR_TRACKER)
             .metrics(factory -> factory
                     .addMetric(createChart(BankController.class, BankController::getName, "bank_providers"))
-                    .addMetric(createChart(GroupController.class, GroupController::getName, "group_providers"))
-                    .addMetric(createChart(ChatController.class, ChatController::getName, "chat_providers"))
                     .addMetric(createChart(EconomyController.class, EconomyController::getName, "economy_providers"))
                     .addMetric(createChart(PermissionController.class, PermissionController::getName, "permission_providers"))
                     .addMetric(createChart(HologramController.class, HologramController::getName, "hologram_providers"))
@@ -132,8 +128,6 @@ public final class ServicePlugin extends Vault {
 
     private void addCustomCharts() {
         addCustomChart(BankController.class, BankController::getName, "bank_provider");
-        addCustomChart(GroupController.class, GroupController::getName, "group_provider");
-        addCustomChart(ChatController.class, ChatController::getName, "chat_provider");
         addCustomChart(EconomyController.class, EconomyController::getName, "economy_provider");
         addCustomChart(PermissionController.class, PermissionController::getName, "permission_provider");
         addCustomChart(HologramController.class, HologramController::getName, "hologram_provider");

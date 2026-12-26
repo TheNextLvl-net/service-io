@@ -2,10 +2,8 @@ package net.thenextlvl.service.plugin.converter;
 
 import net.thenextlvl.service.Controller;
 import net.thenextlvl.service.character.CharacterController;
-import net.thenextlvl.service.chat.ChatController;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.bank.BankController;
-import net.thenextlvl.service.group.GroupController;
 import net.thenextlvl.service.hologram.HologramController;
 import net.thenextlvl.service.permission.PermissionController;
 import org.bukkit.plugin.Plugin;
@@ -23,16 +21,8 @@ public final class Converters {
         return new Entry<>(CharacterController.class, CharacterConverter::new);
     }
 
-    public static Entry<ChatController> chat() {
-        return new Entry<>(ChatController.class, ChatConverter::new);
-    }
-
     public static Entry<EconomyController> economy() {
         return new Entry<>(EconomyController.class, EconomyConverter::new);
-    }
-
-    public static Entry<GroupController> groups() {
-        return new Entry<>(GroupController.class, GroupConverter::new);
     }
 
     public static Entry<HologramController> holograms() {

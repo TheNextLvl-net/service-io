@@ -3,10 +3,8 @@ package net.thenextlvl.service.plugin.diagnostics;
 import net.thenextlvl.diagnostics.Diagnostics;
 import net.thenextlvl.diagnostics.Scenario;
 import net.thenextlvl.service.character.CharacterController;
-import net.thenextlvl.service.chat.ChatController;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.bank.BankController;
-import net.thenextlvl.service.group.GroupController;
 import net.thenextlvl.service.hologram.HologramController;
 import net.thenextlvl.service.permission.PermissionController;
 import org.bukkit.World;
@@ -55,8 +53,6 @@ public final class ServiceScenarios {
         return switch (provider) {
             case final BankController ignored -> Optional.of("bank");
             case final EconomyController ignored -> Optional.of("economy");
-            case final ChatController ignored -> Optional.of("chat");
-            case final GroupController ignored -> Optional.of("group");
             case final PermissionController ignored -> Optional.of("permission");
             case final CharacterController ignored -> Optional.of("character");
             case final HologramController ignored -> Optional.of("hologram");
@@ -80,8 +76,6 @@ public final class ServiceScenarios {
         return switch (provider) {
             case final BankController controller -> BankScenarios.create(subject, controller, players);
             case final EconomyController controller -> EconomyScenarios.create(subject, controller, players);
-            case final ChatController controller -> ChatScenarios.create(subject, controller, players);
-            case final GroupController controller -> GroupScenarios.create(subject, controller, players);
             case final PermissionController controller -> PermissionScenarios.create(subject, controller, players);
             case final CharacterController controller -> CharacterScenarios.create(subject, controller, players);
             case final HologramController controller -> HologramScenarios.create(subject, controller, players, worlds);

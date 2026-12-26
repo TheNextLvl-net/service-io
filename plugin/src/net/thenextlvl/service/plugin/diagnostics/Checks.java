@@ -5,11 +5,12 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.kyori.adventure.util.TriState;
 import net.thenextlvl.diagnostics.Expect;
 import net.thenextlvl.diagnostics.Scope;
+import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.capability.Capability;
 import net.thenextlvl.service.capability.CapabilityProvider;
-import net.thenextlvl.service.model.Display;
-import net.thenextlvl.service.model.MetadataHolder;
 import net.thenextlvl.service.permission.PermissionHolder;
+import net.thenextlvl.service.permission.feature.Metadata;
+import net.thenextlvl.service.permission.feature.PrefixPriorities;
 import org.bukkit.World;
 import org.jspecify.annotations.Nullable;
 
@@ -26,7 +27,7 @@ final class Checks {
     static final String PERMISSION = "service.io.test";
     static final String INFO_NODE = "service.io.test";
     static final String VALUE = "service-io-test";
-    static final int PRIORITY = 10;
+    static final int PRIORITY = 73_519;
 
     private Checks() {
     }
@@ -90,123 +91,127 @@ final class Checks {
     }
 
     /**
-     * Adds, negates and removes {@link #PERMISSION}; check first that it is unused with
-     * {@link #unusedPermission(PermissionHolder)}.
+     * Returns a holder after checking that {@link #PERMISSION} is not set, so that a scenario never overwrites or
+     * removes a real permission.
      */
-    static void permissions(final Scope scope, final PermissionHolder holder) {
-        scope.note(holder.getPermissions().size() + " permission(s)");
-        Expect.that(holder.addPermission(PERMISSION), "addPermission('" + PERMISSION + "') returned false");
-        Expect.equal(TriState.TRUE, holder.checkPermission(PERMISSION), "checkPermission('" + PERMISSION + "') after adding");
-        final var granted = holder.checkPermission(PERMISSION);
-        changed(scope, "setPermission('" + PERMISSION + "', false)", holder.setPermission(PERMISSION, false),
-                granted, holder.checkPermission(PERMISSION), TriState.FALSE);
-        Expect.that(holder.removePermission(PERMISSION), "removePermission('" + PERMISSION + "') returned false");
-        Expect.equal(TriState.NOT_SET, holder.checkPermission(PERMISSION), "checkPermission('" + PERMISSION + "') after removing");
+    static <H extends PermissionHolder> Effect<H> unusedPermission(final H holder) {
+        return permission(holder, TriState.NOT_SET, "before the test").map(ignored -> holder);
     }
 
     /**
-     * Sets {@link #INFO_NODE} to values of every supported type, reads them back and removes it again.
+     * Adds, denies and removes {@link #PERMISSION}; check first that it is unused with
+     * {@link #unusedPermission(PermissionHolder)}. Vault cannot deny permissions, which is not a problem.
      */
-    static void infoNodes(final MetadataHolder holder) {
-        Expect.that(holder.setInfoNode(INFO_NODE, "hello"), "setInfoNode('" + INFO_NODE + "', 'hello') returned false");
-        Expect.that(holder.hasInfoNode(INFO_NODE), "hasInfoNode('" + INFO_NODE + "') is false after setting it");
-        Expect.equal(Optional.of("hello"), holder.getInfoNode(INFO_NODE), "getInfoNode('" + INFO_NODE + "')");
-        Expect.that(holder.setInfoNode(INFO_NODE, "true"), "setInfoNode('" + INFO_NODE + "', 'true') returned false");
-        Expect.equal(Optional.of(true), holder.booleanInfoNode(INFO_NODE), "booleanInfoNode('" + INFO_NODE + "')");
-        Expect.that(holder.setInfoNode(INFO_NODE, "42"), "setInfoNode('" + INFO_NODE + "', '42') returned false");
-        Expect.equal(Optional.of(42), holder.intInfoNode(INFO_NODE), "intInfoNode('" + INFO_NODE + "')");
-        Expect.that(holder.setInfoNode(INFO_NODE, "3.14"), "setInfoNode('" + INFO_NODE + "', '3.14') returned false");
-        Expect.equal(Optional.of(3.14), holder.doubleInfoNode(INFO_NODE), "doubleInfoNode('" + INFO_NODE + "')");
-        Expect.that(holder.removeInfoNode(INFO_NODE), "removeInfoNode('" + INFO_NODE + "') returned false");
-        Expect.that(!holder.hasInfoNode(INFO_NODE), "hasInfoNode('" + INFO_NODE + "') is still true after removing it");
-    }
-
-    /**
-     * Notes the display name, prefixes and suffixes.
-     */
-    static void describeDisplay(final Scope scope, final Display display) {
-        scope.note("display name: " + describe(display.getDisplayName()));
-        scope.note("prefix: " + describe(display.getPrefix()) + ", with priority " + PRIORITY + ": "
-                + describe(display.getPrefix(PRIORITY)) + ", " + display.getPrefixes().size() + " prefix(es)");
-        scope.note("suffix: " + describe(display.getSuffix()) + ", with priority " + PRIORITY + ": "
-                + describe(display.getSuffix(PRIORITY)) + ", " + display.getSuffixes().size() + " suffix(es)");
-    }
-
-    /**
-     * Sets the display name, prefixes and suffixes to {@link #VALUE} and checks what is read back. Restore them with
-     * {@link DisplayValues#restore(Display)}.
-     */
-    static void changeDisplay(final Scope scope, final Display display) {
-        final var name = display.getDisplayName().orElse(null);
-        changed(scope, "setDisplayName", display.setDisplayName(VALUE), name, display.getDisplayName().orElse(null), VALUE);
-        final var prefix = display.getPrefix().orElse(null);
-        changed(scope, "setPrefix", display.setPrefix(VALUE), prefix, display.getPrefix().orElse(null), VALUE);
-        final var prioritizedPrefix = display.getPrefix(PRIORITY).orElse(null);
-        changed(scope, "setPrefix(priority)", display.setPrefix(VALUE, PRIORITY), prioritizedPrefix,
-                display.getPrefix(PRIORITY).orElse(null), VALUE);
-        final var suffix = display.getSuffix().orElse(null);
-        changed(scope, "setSuffix", display.setSuffix(VALUE), suffix, display.getSuffix().orElse(null), VALUE);
-        final var prioritizedSuffix = display.getSuffix(PRIORITY).orElse(null);
-        changed(scope, "setSuffix(priority)", display.setSuffix(VALUE, PRIORITY), prioritizedSuffix,
-                display.getSuffix(PRIORITY).orElse(null), VALUE);
-    }
-
-    /**
-     * The display name, prefixes and suffixes of a {@link Display}, to restore them after a scenario changed them.
-     */
-    record DisplayValues(
-            @Nullable String displayName, @Nullable String prefix, @Nullable String prioritizedPrefix,
-            @Nullable String suffix, @Nullable String prioritizedSuffix
-    ) {
-        static DisplayValues of(final Display display) {
-            return new DisplayValues(display.getDisplayName().orElse(null), display.getPrefix().orElse(null),
-                    display.getPrefix(PRIORITY).orElse(null), display.getSuffix().orElse(null),
-                    display.getSuffix(PRIORITY).orElse(null));
-        }
-
-        void restore(final Display display) {
-            display.setDisplayName(displayName);
-            display.setPrefix(prefix);
-            display.setPrefix(prioritizedPrefix, PRIORITY);
-            display.setSuffix(suffix);
-            display.setSuffix(prioritizedSuffix, PRIORITY);
-            Expect.that(equals(of(display)), "the display name, prefixes and suffixes could not be restored to "
-                    + this + "; they are " + of(display));
-        }
+    static Effect<?> permissions(final Scope scope, final PermissionHolder holder) {
+        return changes(holder.addPermission(PERMISSION), "addPermission")
+                .andThen(permission(holder, TriState.TRUE, "after adding"))
+                .andThen(holder.addPermission(PERMISSION).tap(changed ->
+                        Expect.that(!changed, "addPermission returned true for a permission that is set")))
+                .andThen(holder.setPermission(PERMISSION, false).map(Optional::of)
+                        .recover(UnsupportedOperationException.class, unsupported -> Optional.empty())
+                        .flatMap(denied -> {
+                            if (denied.isEmpty()) {
+                                scope.note("cannot deny permissions");
+                                return Effect.succeed(TriState.TRUE);
+                            }
+                            Expect.that(denied.get(), "setPermission(false) returned false");
+                            return permission(holder, TriState.FALSE, "after denying");
+                        }))
+                .andThen(changes(holder.removePermission(PERMISSION), "removePermission"))
+                .andThen(permission(holder, TriState.NOT_SET, "after removing"));
     }
 
     /**
      * Removes {@link #PERMISSION} if a failed run left it behind.
      */
-    static void removePermission(final PermissionHolder holder) {
-        if (holder.checkPermission(PERMISSION) != TriState.NOT_SET) holder.removePermission(PERMISSION);
-        Expect.equal(TriState.NOT_SET, holder.checkPermission(PERMISSION), "checkPermission('" + PERMISSION + "') after cleaning up");
+    static Effect<?> removePermission(final PermissionHolder holder) {
+        return holder.checkPermission(PERMISSION)
+                .flatMap(state -> state == TriState.NOT_SET ? Effect.succeed(true) : holder.removePermission(PERMISSION))
+                .andThen(permission(holder, TriState.NOT_SET, "after cleaning up"));
     }
 
     /**
-     * Returns the holder of the metadata of an object, after checking that {@link #INFO_NODE} is not set, so that a
-     * scenario never overwrites or removes a real info node.
+     * Vault answers only yes or no, so a permission that is not set can read as denied.
      */
-    static MetadataHolder unusedInfoNode(final Object object) {
-        if (!(object instanceof final MetadataHolder holder)) throw Expect.fail("there is no metadata");
-        Expect.that(!holder.hasInfoNode(INFO_NODE), "the info node '" + INFO_NODE + "' is already set");
-        return holder;
+    private static Effect<TriState> permission(final PermissionHolder holder, final TriState expected, final String when) {
+        return holder.checkPermission(PERMISSION).tap(state -> Expect.that(
+                expected == TriState.TRUE ? state == expected : state != TriState.TRUE,
+                "checkPermission('" + PERMISSION + "') is " + state + " instead of " + expected + " " + when));
     }
 
     /**
-     * Returns a permission holder after checking that {@link #PERMISSION} is not set, so that a scenario never
-     * overwrites or removes a real permission.
+     * Returns the metadata after checking that {@link #INFO_NODE} is not set, so that a scenario never overwrites or
+     * removes a real value.
      */
-    static <H extends PermissionHolder> H unusedPermission(final H holder) {
-        Expect.equal(TriState.NOT_SET, holder.checkPermission(PERMISSION), "checkPermission('" + PERMISSION + "') before the test");
-        return holder;
+    static Effect<Metadata> unusedMetadata(final PermissionHolder holder) {
+        final var metadata = holder.getFeature(Metadata.class).orElseThrow();
+        return metadata(metadata, null, "before the test").map(ignored -> metadata);
+    }
+
+    /**
+     * Sets, replaces and removes {@link #INFO_NODE}.
+     */
+    static Effect<?> metadata(final Metadata metadata) {
+        return changes(metadata.setMetadata(INFO_NODE, "hello"), "setMetadata")
+                .andThen(metadata(metadata, "hello", "after setting it"))
+                .andThen(changes(metadata.setMetadata(INFO_NODE, "42"), "setMetadata"))
+                .andThen(metadata(metadata, "42", "after replacing it"))
+                .andThen(metadata.setMetadata(INFO_NODE, "42").tap(changed ->
+                        Expect.that(!changed, "setMetadata returned true for a value that is set")))
+                .andThen(changes(metadata.setMetadata(INFO_NODE, null), "setMetadata(null)"))
+                .andThen(metadata(metadata, null, "after removing it"));
     }
 
     /**
      * Removes {@link #INFO_NODE} if a failed run left it behind.
      */
-    static void removeInfoNode(final MetadataHolder holder) {
-        if (holder.hasInfoNode(INFO_NODE)) holder.removeInfoNode(INFO_NODE);
-        Expect.that(!holder.hasInfoNode(INFO_NODE), "the info node '" + INFO_NODE + "' could not be removed");
+    static Effect<?> removeMetadata(final Metadata metadata) {
+        return metadata.setMetadata(INFO_NODE, null).andThen(metadata(metadata, null, "after cleaning up"));
+    }
+
+    private static Effect<Optional<String>> metadata(final Metadata metadata, @Nullable final String expected, final String when) {
+        return metadata.getMetadata(INFO_NODE).tap(value ->
+                Expect.equal(Optional.ofNullable(expected), value, "getMetadata('" + INFO_NODE + "') " + when));
+    }
+
+    /**
+     * Sets the prefix and the suffix to {@link #VALUE} and checks what is read back.
+     */
+    static Effect<?> prefixes(final Scope scope, final PermissionHolder holder) {
+        return changes(holder.setPrefix(VALUE), "setPrefix")
+                .andThen(holder.getPrefix().tap(prefix -> Expect.equal(Optional.of(VALUE), prefix, "getPrefix")))
+                .tap(ignored -> scope.note("cached prefix: " + describe(holder.getCachedPrefix().orElse(null))))
+                .andThen(changes(holder.setSuffix(VALUE), "setSuffix"))
+                .andThen(holder.getSuffix().tap(suffix -> Expect.equal(Optional.of(VALUE), suffix, "getSuffix")));
+    }
+
+    /**
+     * Sets and removes a prefix and a suffix with a priority nobody uses.
+     */
+    static Effect<?> priorities(final PrefixPriorities priorities) {
+        return changes(priorities.setPrefix(VALUE, PRIORITY), "setPrefix(priority)")
+                .andThen(priorities.getPrefixes().tap(prefixes -> Expect.equal(VALUE, prefixes.get(PRIORITY), "getPrefixes")))
+                .andThen(removePriorities(priorities))
+                .andThen(changes(priorities.setSuffix(VALUE, PRIORITY), "setSuffix(priority)"))
+                .andThen(priorities.getSuffixes().tap(suffixes -> Expect.equal(VALUE, suffixes.get(PRIORITY), "getSuffixes")))
+                .andThen(removePriorities(priorities));
+    }
+
+    /**
+     * Removes the prefix and the suffix that {@link #priorities(PrefixPriorities)} sets.
+     */
+    static Effect<?> removePriorities(final PrefixPriorities priorities) {
+        return priorities.setPrefix(null, PRIORITY)
+                .andThen(priorities.setSuffix(null, PRIORITY))
+                .andThen(priorities.getPrefixes().zip(priorities.getSuffixes(), (prefixes, suffixes) ->
+                        !prefixes.containsKey(PRIORITY) && !suffixes.containsKey(PRIORITY)))
+                .tap(removed -> Expect.that(removed, "the prefix or suffix with priority " + PRIORITY + " could not be removed"));
+    }
+
+    /**
+     * Checks that a change reports that something changed.
+     */
+    static Effect<Boolean> changes(final Effect<Boolean> change, final String what) {
+        return change.tap(changed -> Expect.that(changed, what + " returned false"));
     }
 }

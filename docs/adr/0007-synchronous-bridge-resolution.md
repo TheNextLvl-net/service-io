@@ -10,7 +10,7 @@ Vault and VaultUnlocked are synchronous APIs. ServiceIO's `getAccount` only read
 
 ## Decision
 
-All Vault and VaultUnlocked bridges (economy, chat, permission) run the lazy ServiceIO effects (see [ADR 17](0017-effects.md)) with `Effect.await`, at most 5 seconds, through `Blocking.await`. `Blocking` only exists to report problems in one place: every timeout, failure, defect and interruption is logged with the service involved, and the Vault caller receives a fallback value (no account, no profile, `false`, a failure response). The bank methods of the legacy Vault economy bridge call `Effect.await` directly and turn its `EffectException` into a logged failure response. `Effect.await` restores the interrupt flag and interrupts the effect when it gives up. The economy bridges run balances and transactions the same way. Account creation and `getUUIDNameMap` (which loads all accounts) use the same mechanism.
+All Vault and VaultUnlocked bridges (economy, chat, permission) run the lazy ServiceIO effects (see [ADR 17](0017-effects.md)) with `Effect.await`, at most 5 seconds, through `Blocking.await`. `Blocking` only exists to report problems in one place: every timeout, failure, defect and interruption is logged with the service involved, and the Vault caller receives a fallback value (no account, no prefix, `false`, a failure response). The bank methods of the legacy Vault economy bridge call `Effect.await` directly and turn its `EffectException` into a logged failure response. `Effect.await` restores the interrupt flag and interrupts the effect when it gives up. The economy bridges run balances and transactions the same way. Account creation and `getUUIDNameMap` (which loads all accounts) use the same mechanism.
 
 ## Consequences
 

@@ -14,10 +14,8 @@ import net.thenextlvl.effect.Cause;
 import net.thenextlvl.effect.Exit;
 import net.thenextlvl.service.Controller;
 import net.thenextlvl.service.character.CharacterController;
-import net.thenextlvl.service.chat.ChatController;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.bank.BankController;
-import net.thenextlvl.service.group.GroupController;
 import net.thenextlvl.service.hologram.HologramController;
 import net.thenextlvl.service.permission.PermissionController;
 import net.thenextlvl.service.plugin.ServicePlugin;
@@ -39,9 +37,7 @@ final class ServiceTestCommand extends BrigadierCommand {
     private static final Map<String, Class<? extends Controller>> SERVICES = Map.of(
             "bank", BankController.class,
             "character", CharacterController.class,
-            "chat", ChatController.class,
             "economy", EconomyController.class,
-            "group", GroupController.class,
             "hologram", HologramController.class,
             "permission", PermissionController.class
     );

@@ -5,6 +5,7 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.thenextlvl.service.economy.Account;
 import net.thenextlvl.service.economy.currency.Currency;
 import net.thenextlvl.service.economy.currency.CurrencyProvider;
+import net.thenextlvl.service.plugin.placeholder.api.LastKnown;
 import org.bukkit.OfflinePlayer;
 
 import java.math.BigDecimal;

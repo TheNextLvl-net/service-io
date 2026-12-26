@@ -36,9 +36,7 @@ final class ServiceConvertCommand extends BrigadierCommand {
         return command.create()
                 .then(command.converter("banks", Converters.banks()))
                 .then(command.converter("characters", Converters.characters()))
-                .then(command.converter("chat", Converters.chat()))
                 .then(command.converter("economy", Converters.economy()))
-                .then(command.converter("groups", Converters.groups()))
                 .then(command.converter("holograms", Converters.holograms()))
                 .then(command.converter("permissions", Converters.permissions()));
     }

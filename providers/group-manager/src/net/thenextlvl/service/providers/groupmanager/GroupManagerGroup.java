@@ -1,147 +1,94 @@
 package net.thenextlvl.service.providers.groupmanager;
 
-import net.kyori.adventure.util.TriState;
-import net.thenextlvl.service.group.Group;
-import net.thenextlvl.service.model.MetadataHolder;
+import net.thenextlvl.effect.Effect;
+import net.thenextlvl.service.permission.feature.Inheritance;
 import org.anjocaido.groupmanager.GroupManager;
+import org.anjocaido.groupmanager.data.Group;
+import org.anjocaido.groupmanager.data.Variables;
+import org.anjocaido.groupmanager.utils.PermissionCheckResult;
 import org.bukkit.World;
-import org.bukkit.plugin.java.JavaPlugin;
-import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-import java.util.Map;
 import java.util.Optional;
-import java.util.function.Function;
-import java.util.stream.Collectors;
+import java.util.Set;
 
-import static org.anjocaido.groupmanager.utils.PermissionCheckResult.Type;
-
+/**
+ * A group of one world. Without a world it is the group of the default world, or else the global group of that name,
+ * which users cannot be added to.
+ */
 @NullMarked
-public record GroupManagerGroup(org.anjocaido.groupmanager.data.Group group) implements Group, MetadataHolder {
-    @Override
-    public Optional<String> getDisplayName() {
-        return Optional.empty();
+final class GroupManagerGroup extends GroupManagerHolder<Group> implements net.thenextlvl.service.permission.Group, Inheritance {
+    private final String name;
+
+    GroupManagerGroup(final GroupManagerPermissionController controller, final String name, @Nullable final World world) {
+        super(controller, world);
+        this.name = name;
     }
 
     @Override
-    public Optional<String> getPrefix(final int priority) {
-        return getInfoNode("prefix");
+    protected Optional<Group> find() {
+        final var group = controller.data(world).map(data -> data.getGroup(name));
+        return world != null ? group : group.or(() -> Optional.ofNullable(GroupManager.getGlobalGroups().getGroup(name)));
     }
 
     @Override
-    public @Unmodifiable Map<Integer, String> getPrefixes() {
-        return getPrefix().map(prefix -> Map.of(0, prefix)).orElseGet(Map::of);
+    protected Variables variables(final Group group) {
+        return group.getVariables();
     }
 
     @Override
-    public Optional<String> getSuffix(final int priority) {
-        return getInfoNode("suffix");
+    protected PermissionCheckResult check(final Group group, final String permission) {
+        final var data = group.getDataSource();
+        return data != null ? data.getPermissionsHandler().checkGroupPermissionWithInheritance(group, permission)
+                : GroupManager.getGlobalGroups().checkPermission(group.getName(), permission);
     }
 
     @Override
-    public @Unmodifiable Map<Integer, String> getSuffixes() {
-        return getSuffix().map(suffix -> Map.of(0, suffix)).orElseGet(Map::of);
+    protected @Nullable String inherited(final Group group, final String variable) {
+        final var data = group.getDataSource();
+        final var holder = data != null ? data.getPermissionsHandler().nextGroupWithVariable(group, variable) : group;
+        return holder != null && holder.getVariables().hasVar(variable) ? holder.getVariables().getVarString(variable) : null;
     }
 
     @Override
-    public Optional<Integer> getWeight() {
-        return Optional.empty();
+    protected void refresh() {
+        GroupManager.getBukkitPermissions().updateAllPlayers();
     }
 
     @Override
     public String getName() {
-        return group().getName();
+        return name;
     }
 
     @Override
-    public Optional<World> getWorld() {
-        final var source = group().getDataSource();
-        if (source == null) return Optional.empty();
-        return Optional.ofNullable(JavaPlugin.getPlugin(GroupManager.class).getServer().getWorld(source.getName()));
+    public GroupManagerGroup in(final World world) {
+        return new GroupManagerGroup(controller, name, world);
     }
 
     @Override
-    public boolean setDisplayName(@Nullable final String displayName) {
-        return false;
+    public Effect<Boolean> exists() {
+        return read(group -> true, false);
     }
 
     @Override
-    public boolean setWeight(final int weight) {
-        return false;
+    public Effect<Set<String>> getParents() {
+        return read(group -> Set.copyOf(group.getInherits()), Set.of());
     }
 
     @Override
-    public boolean setPrefix(@Nullable final String prefix, final int priority) {
-        return setInfoNode("prefix", prefix);
+    public Effect<Boolean> addParent(final String group) {
+        return changePermissions(holder -> {
+            final var data = holder.getDataSource();
+            final var parent = data != null ? data.getGroup(group) : null;
+            if (parent == null || holder.getInherits().stream().anyMatch(group::equalsIgnoreCase)) return false;
+            holder.addInherits(parent);
+            return true;
+        });
     }
 
     @Override
-    public boolean setSuffix(@Nullable final String suffix, final int priority) {
-        return setInfoNode("suffix", suffix);
-    }
-
-    @Override
-    public @Unmodifiable Map<String, Boolean> getPermissions() {
-        return group.getPermissionList().stream().collect(Collectors.toUnmodifiableMap(
-                        permission -> permission, permission -> checkPermission(permission).toBooleanOrElse(false))
-        );
-    }
-
-    @Override
-    public TriState checkPermission(final String permission) {
-        final var source = group().getDataSource();
-        final var result = source != null
-                ? source.getPermissionsHandler().checkGroupOnlyPermission(group(), permission)
-                : GroupManager.getGlobalGroups().checkPermission(group().getName(), permission);
-        return switch (result.resultType) {
-            case Type.FOUND -> TriState.TRUE;
-            case Type.NEGATION, Type.EXCEPTION -> TriState.FALSE;
-            default -> TriState.NOT_SET;
-        };
-    }
-
-    @Override
-    public boolean addPermission(final String permission) {
-        return setPermission(permission, true);
-    }
-
-    @Override
-    public boolean removePermission(final String permission) {
-        final var granted = group().removePermission(permission);
-        final var denied = group().removePermission("-" + permission);
-        return granted || denied;
-    }
-
-    @Override
-    public boolean setPermission(final String permission, final boolean value) {
-        final var state = checkPermission(permission).toBoolean();
-        if (state != null && state.equals(value)) return false;
-        group().removePermission(value ? "-" + permission : permission);
-        group().addPermission(!value ? "-" + permission : permission);
-        return true;
-    }
-
-    @Override
-    public <T> Optional<T> getInfoNode(final String key, final Function<@Nullable String, @Nullable T> mapper) {
-        return Optional.ofNullable(mapper.apply(group().getVariables().getVarString(key)));
-    }
-
-    @Override
-    public boolean removeInfoNode(final String key) {
-        if (!hasInfoNode(key)) return false;
-        group().getVariables().removeVar(key);
-        return true;
-    }
-
-    @Override
-    public boolean setInfoNode(final String key, @Nullable final String value) {
-        group().getVariables().addVar(key, value);
-        return true;
-    }
-
-    @Override
-    public boolean hasInfoNode(final String key) {
-        return group().getVariables().hasVar(key);
+    public Effect<Boolean> removeParent(final String group) {
+        return changePermissions(holder -> holder.removeInherits(group));
     }
 }

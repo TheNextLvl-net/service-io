@@ -15,5 +15,5 @@ For every registered service, ServiceIO registers wrappers in the other API fami
 ## Consequences and known problems
 
 - If the same provider object is registered under several service types, unregistering one of them removes the wrappers for all of them.
-- Wrappers that captured other services when they were created (e.g. chat wrappers holding the permission service, wrappers holding the group controller) are not updated when those services change.
+- The wrapper of a plugin's Vault permissions looks its chat up on each call. The chat of a plugin without permissions uses the best Vault permissions at the time of the call. Only the VaultUnlocked chat bridge of such a plugin keeps the permission service it was created with, for `Chat`'s deprecated permission methods.
 - Wrappers for a provider registered again later are created anew; the old ones are not reused.

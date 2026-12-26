@@ -4,10 +4,9 @@ import net.thenextlvl.diagnostics.Availability;
 import net.thenextlvl.diagnostics.Diagnostics;
 import net.thenextlvl.diagnostics.Impact;
 import net.thenextlvl.diagnostics.Scenario;
-import net.thenextlvl.service.chat.ChatController;
 import net.thenextlvl.service.economy.EconomyController;
-import net.thenextlvl.service.group.GroupController;
 import net.thenextlvl.service.permission.PermissionController;
+import net.thenextlvl.service.permission.feature.GroupManagement;
 import org.bukkit.entity.Player;
 import org.junit.jupiter.api.Test;
 
@@ -62,12 +61,10 @@ class ServiceScenariosTest {
 
     @Test
     void scenariosThatChangeRealPlayersAreMutating() {
-        assertImpacts(ServiceScenarios.scenarios("chat: Fake", fake(ChatController.class, "Fake"), players, List::of),
-                Impact.READ_ONLY, Impact.MUTATING);
         assertImpacts(ServiceScenarios.scenarios("permission: Fake", fake(PermissionController.class, "Fake"), players, List::of),
                 Impact.READ_ONLY, Impact.MUTATING);
-        assertImpacts(ServiceScenarios.scenarios("group: Fake", fake(GroupController.class, "Fake"), players, List::of),
-                Impact.READ_ONLY, Impact.SELF_CLEANING, Impact.READ_ONLY, Impact.MUTATING);
+        assertImpacts(ServiceScenarios.scenarios("permission: Fake", fake(GroupedPermissions.class, "Fake"), players, List::of),
+                Impact.READ_ONLY, Impact.MUTATING, Impact.READ_ONLY, Impact.SELF_CLEANING, Impact.MUTATING);
     }
 
     @Test
@@ -120,5 +117,12 @@ class ServiceScenariosTest {
                         throw new UnsupportedOperationException(method.getName());
                     }
                 }));
+    }
+
+    private interface GroupedPermissions extends PermissionController, GroupManagement {
+        @Override
+        default boolean supportsGroups() {
+            return true;
+        }
     }
 }

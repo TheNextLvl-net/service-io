@@ -1,10 +1,10 @@
 package net.thenextlvl.service.providers.luckperms;
 
 import net.luckperms.api.context.ContextSet;
+import net.luckperms.api.model.PermissionHolder;
 import net.luckperms.api.node.Node;
 import net.luckperms.api.node.NodeType;
 import net.luckperms.api.node.types.MetaNode;
-import net.luckperms.api.query.QueryOptions;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.function.Predicate;
@@ -18,30 +18,12 @@ final class Nodes {
     }
 
     /**
-     * Replaces every value of the meta key in the context of the given options with the given value.
-     *
-     * @return whether the new value was added
-     */
-    static boolean setMeta(final net.luckperms.api.model.PermissionHolder holder, final QueryOptions options, final String key, final String value) {
-        return replace(holder, options, meta(key), MetaNode.builder(key, value).context(options.context()).build());
-    }
-
-    /**
-     * Removes every value of the meta key in the context of the given options.
-     *
-     * @return whether a value was removed
-     */
-    static boolean removeMeta(final net.luckperms.api.model.PermissionHolder holder, final QueryOptions options, final String key) {
-        return remove(holder, options.context(), meta(key));
-    }
-
-    /**
-     * Removes the nodes that match the filter in the context of the given options, then adds the given node.
+     * Removes the nodes that match the filter in the given context, then adds the given node.
      *
      * @return whether the node was added
      */
-    static boolean replace(final net.luckperms.api.model.PermissionHolder holder, final QueryOptions options, final Predicate<? super Node> filter, final Node node) {
-        remove(holder, options.context(), filter);
+    static boolean replace(final PermissionHolder holder, final ContextSet context, final Predicate<? super Node> filter, final Node node) {
+        remove(holder, context, filter);
         return holder.data().add(node).wasSuccessful();
     }
 
@@ -50,7 +32,7 @@ final class Nodes {
      *
      * @return whether a node was removed
      */
-    static boolean remove(final net.luckperms.api.model.PermissionHolder holder, final ContextSet context, final Predicate<? super Node> filter) {
+    static boolean remove(final PermissionHolder holder, final ContextSet context, final Predicate<? super Node> filter) {
         final var matching = holder.data().toCollection().stream()
                 .filter(node -> node.getContexts().equals(context) && filter.test(node))
                 .toList();
@@ -63,8 +45,17 @@ final class Nodes {
      *
      * @return whether such a node exists
      */
-    static boolean has(final net.luckperms.api.model.PermissionHolder holder, final ContextSet context, final Predicate<? super Node> filter) {
+    static boolean has(final PermissionHolder holder, final ContextSet context, final Predicate<? super Node> filter) {
         return holder.data().toCollection().stream().anyMatch(node -> node.getContexts().equals(context) && filter.test(node));
+    }
+
+    /**
+     * Counts the nodes that match the filter in the given context.
+     *
+     * @return how many there are
+     */
+    static long count(final PermissionHolder holder, final ContextSet context, final Predicate<? super Node> filter) {
+        return holder.data().toCollection().stream().filter(node -> node.getContexts().equals(context) && filter.test(node)).count();
     }
 
     /**
@@ -98,7 +89,17 @@ final class Nodes {
         return NodeType.SUFFIX.predicate(node -> node.getPriority() == priority);
     }
 
-    private static Predicate<Node> meta(final String key) {
+    static Node meta(final String key, final String value, final ContextSet context) {
+        return MetaNode.builder(key, value).context(context).build();
+    }
+
+    /**
+     * Matches the nodes with the given meta key.
+     *
+     * @param key the key
+     * @return the filter
+     */
+    static Predicate<Node> meta(final String key) {
         return NodeType.META.predicate(node -> node.getMetaKey().equalsIgnoreCase(key));
     }
 }
