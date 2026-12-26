@@ -1,167 +1,70 @@
 package net.thenextlvl.service.economy.bank;
 
+import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.economy.Account;
-import net.thenextlvl.service.economy.currency.Currency;
-import org.bukkit.OfflinePlayer;
+import net.thenextlvl.service.economy.bank.feature.BankMembers;
+import org.jetbrains.annotations.CheckReturnValue;
 import org.jetbrains.annotations.Contract;
-import org.jetbrains.annotations.Unmodifiable;
 
-import java.util.Set;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Represents a bank account that extends {@link Account} with ownership and membership management.
+ * An account that is separate from what players carry with them. A player can own any number of banks.
+ * <p>
+ * Banks that several players share support the feature {@link BankMembers}.
  *
+ * @implSpec Extend {@link net.thenextlvl.service.economy.AbstractAccount}.
  * @since 1.0.0
  */
 public interface Bank extends Account {
     /**
-     * Retrieves the name of the bank.
+     * Returns the text that identifies the bank within its provider. It never changes, but it is not meant to be shown
+     * to players.
      *
-     * @return the name of the bank
+     * @return the unique id of the bank
      * @since 3.0.0
+     */
+    @Contract(pure = true)
+    String getId();
+
+    /**
+     * Returns the name of the bank. Several banks can have the same name.
+     *
+     * @return the name to show to players
+     * @since 1.0.0
      */
     @Contract(pure = true)
     String getName();
 
     /**
-     * Retrieves the UUIDs of all members of the bank (excluding the owner).
+     * Returns who owns the bank.
      *
-     * @return an unmodifiable set of member UUIDs
+     * @return the unique id of the owner, or empty if the bank has no owner or the provider does not tell
      * @since 3.0.0
      */
-    @Unmodifiable
-    Set<UUID> getMembers();
+    @Contract(pure = true)
+    Optional<UUID> getOwner();
 
     /**
-     * Adds a member to the bank.
+     * Checks whether a player is allowed to do something with this bank. Transactions do not check this, because
+     * plugins may also act on their own behalf.
      *
-     * @param player the player to add
-     * @return {@code true} if the player was added
+     * @param player the unique id of the player
+     * @param action what the player wants to do
+     * @return a lazy effect that produces {@code true} if the player is allowed to do it
+     * @implSpec The default implementation allows everything to the owner and to members. Override it if the provider
+     * has permissions of its own.
      * @since 3.0.0
      */
-    default boolean addMember(final OfflinePlayer player) {
-        return addMember(player.getUniqueId());
-    }
-
-    /**
-     * Adds a member to the bank.
-     *
-     * @param uuid the UUID of the member to add
-     * @return {@code true} if the member was added
-     * @since 1.0.0
-     */
-    boolean addMember(UUID uuid);
-
-    /**
-     * Checks if the specified player is a member (not the owner) of this bank.
-     *
-     * @param player the player to check
-     * @return {@code true} if the player is a member
-     * @since 3.0.0
-     */
-    default boolean isMember(final OfflinePlayer player) {
-        return isMember(player.getUniqueId());
-    }
-
-    /**
-     * Checks if the specified UUID is a member (not the owner) of this bank.
-     *
-     * @param uuid the UUID to check
-     * @return {@code true} if the UUID corresponds to a member
-     * @since 1.0.0
-     */
-    boolean isMember(UUID uuid);
-
-    /**
-     * Removes a member from the bank.
-     *
-     * @param player the player to remove
-     * @return {@code true} if the member was removed
-     * @since 3.0.0
-     */
-    default boolean removeMember(final OfflinePlayer player) {
-        return removeMember(player.getUniqueId());
-    }
-
-    /**
-     * Removes a member from the bank.
-     *
-     * @param uuid the UUID of the member to remove
-     * @return {@code true} if the member was removed
-     * @since 1.0.0
-     */
-    boolean removeMember(UUID uuid);
-
-    /**
-     * Sets the owner of the bank.
-     *
-     * @param player the player to set as owner
-     * @return {@code true} if the owner was changed
-     * @since 3.0.0
-     */
-    default boolean setOwner(final OfflinePlayer player) {
-        return setOwner(player.getUniqueId());
-    }
-
-    /**
-     * Sets the owner of the bank.
-     *
-     * @param uuid the UUID of the new owner
-     * @return {@code true} if the owner was changed
-     * @since 1.0.0
-     */
-    boolean setOwner(UUID uuid);
-
-    /**
-     * Checks whether the specified player can deposit into this bank.
-     *
-     * @param player   the player attempting the deposit
-     * @param amount   the amount to deposit
-     * @param currency the currency of the deposit
-     * @return {@code true} if the deposit is allowed
-     * @since 3.0.0
-     */
-    default boolean canDeposit(final OfflinePlayer player, final Number amount, final Currency currency) {
-        return canDeposit(player.getUniqueId(), amount, currency);
-    }
-
-    /**
-     * Checks whether the specified UUID can deposit into this bank.
-     *
-     * @param uuid     the UUID of the player
-     * @param amount   the amount to deposit
-     * @param currency the currency of the deposit
-     * @return {@code true} if the deposit is allowed
-     * @since 3.0.0
-     */
-    default boolean canDeposit(final UUID uuid, final Number amount, final Currency currency) {
-        return getOwner().equals(uuid) || isMember(uuid);
-    }
-
-    /**
-     * Checks whether the specified player can withdraw from this bank.
-     *
-     * @param player   the player attempting the withdrawal
-     * @param amount   the amount to withdraw
-     * @param currency the currency of the withdrawal
-     * @return {@code true} if the withdrawal is allowed
-     * @since 3.0.0
-     */
-    default boolean canWithdraw(final OfflinePlayer player, final Number amount, final Currency currency) {
-        return canWithdraw(player.getUniqueId(), amount, currency);
-    }
-
-    /**
-     * Checks whether the specified UUID can withdraw from this bank.
-     *
-     * @param uuid     the UUID of the player
-     * @param amount   the amount to withdraw
-     * @param currency the currency of the withdrawal
-     * @return {@code true} if the withdrawal is allowed
-     * @since 3.0.0
-     */
-    default boolean canWithdraw(final UUID uuid, final Number amount, final Currency currency) {
-        return getOwner().equals(uuid);
+    @CheckReturnValue
+    @Contract(pure = true)
+    default Effect<Boolean> isAllowed(final UUID player, final BankAction action) {
+        return Effect.defer(() -> {
+            if (getOwner().filter(player::equals).isPresent()) return Effect.succeed(true);
+            return getFeature(BankMembers.class)
+                    .map(members -> members.getMembers().map(all -> all.contains(player)))
+                    .orElseGet(() -> Effect.succeed(false));
+        });
     }
 }

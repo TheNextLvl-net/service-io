@@ -3,10 +3,12 @@ package net.thenextlvl.service.plugin.wrapper;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import net.thenextlvl.effect.Effect;
 import net.thenextlvl.effect.EffectException;
+import net.thenextlvl.service.economy.TransactionResult;
 import org.jetbrains.annotations.Contract;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Duration;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Bounded waiting for ServiceIO effects inside the synchronous Vault APIs.
@@ -37,6 +39,24 @@ public final class Blocking {
     @Contract("_, !null, _ -> !null")
     public static <T> @Nullable T await(final Effect<T> effect, @Nullable final T fallback, final String service) {
         return await(effect, fallback, service, TIMEOUT, LOGGER::error);
+    }
+
+    /**
+     * Runs a transaction like {@link #await(Effect, Object, String)}. The Vault caller believes that a transaction
+     * without an answer has failed, so it is logged if one succeeds afterwards.
+     *
+     * @param transaction the transaction to run
+     * @param service     the name of the service the result comes from, used for logging
+     * @return the result, or {@code null} if there was none in time
+     */
+    public static @Nullable TransactionResult transact(final Effect<TransactionResult> transaction, final String service) {
+        final var abandoned = new AtomicBoolean();
+        final var result = await(transaction.tap(late -> {
+            if (abandoned.get() && late.successful()) LOGGER.error("A transaction of {} {} in {} was completed after "
+                    + "the Vault caller was told that it failed", late.amount().toPlainString(), late.currency().getName(), service);
+        }), null, service);
+        if (result == null) abandoned.set(true);
+        return result;
     }
 
     /**

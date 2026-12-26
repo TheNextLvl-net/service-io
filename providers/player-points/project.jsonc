@@ -1,0 +1,11 @@
+{
+  "$schema": "https://github.com/java-package-manager/jpm/releases/latest/download/project.schema.json",
+  "name": "player-points",
+  "dev": {
+    "org.black_ixx:playerpoints": "3.3.5",
+    "workspace:providers": "*"
+  },
+  "repositories": [
+    "https://repo.rosewooddev.io/repository/public/"
+  ]
+}

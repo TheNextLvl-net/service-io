@@ -11,7 +11,7 @@ Accepted
 ## Decision
 
 - **Preflight:** before writing anything, converters check for data the target cannot hold and record it as blockers. If there are any, nothing is written and the sender gets the list. Checks:
-  - economy and banks: world-scoped accounts or banks when the target lacks `MULTI_WORLD`; currencies that neither exist in the target nor can be created;
+  - economy and banks: currencies that do not exist in the target; several currencies that would end up in the same target currency; banks when the target cannot create them;
   - holograms: line types and paged lines the target lacks the capability for, multi-line holograms on single-line targets;
   - characters: non-player characters when the target lacks `NON_PLAYER_ENTITIES`.
 - **Items are isolated:** each account, bank, group, player, hologram and character is converted on its own. A failure is recorded with its cause and the remaining items are still converted.
@@ -19,15 +19,16 @@ Accepted
 - **Results:** the command reports success, success with warnings, or incomplete (failures), and logs every warning and failure. At most 5 details are sent to the sender.
 - Every conversion is a lazy effect (see [ADR 17](0017-effects.md)) that completes only after all destination work. `/service convert` runs it with `fork()`; the items run with `Effect.all`, each wrapped so that its failure is recorded instead of failing the conversion.
 - Groups are created before group memberships are copied.
-- Each economy account is resolved or created once, then every currency is copied. Banks copy every currency too.
-- Currencies are matched by name. A missing currency is created if the target has `CURRENCY_CREATION`; otherwise the source default currency maps to the target default (reported as a warning before writing); otherwise the conversion is blocked. Currencies are only created after all checks passed.
+- Each economy account is created if the target supports it, then every currency is copied. Banks copy every currency too. A balance with more digits than the target currency is rounded with a warning.
+- Currencies are matched by name. If the source default currency is missing in the target, it maps to the target default (reported as a warning before writing); any other missing currency blocks the conversion.
 - Failures before the conversion runs, including sending the start message, and an interruption of the conversion (for example when the plugin is disabled) still release the conversion lock, which is released in an `ensuring` finalizer.
 - Hologram and character conversions run their preflight on the server thread (`Effect.sync`, the global region on Folia) and convert each item in the region that owns its location (`PaperEffects.region`); characters without a location are converted on the global region. Economy, bank, chat, group and permission conversions do not switch threads themselves; their steps run wherever the providers' effects end.
 
 ## Consequences and known problems
 
+- A bank is left out with a warning if its owner already has one with that name in the target, so that converting twice does not duplicate money. A bank whose balance failed to copy has to be deleted before trying again.
 - There is no rollback. Items converted before a failure stay in the target; a partially converted item (e.g. a hologram whose third line failed) stays partially converted.
-- Name matching means a source "Dollars" default is copied into a newly created "Dollars" currency on a target whose default is "Coins", rather than into "Coins".
+- Currencies have to be created in the target by hand before converting an economy with several currencies.
 - Read-back comparisons warn whenever a provider normalizes a value (e.g. reformats text, clamps a range), even if nothing meaningful was lost.
 - Hologram and character conversions used to run on an asynchronous thread, so providers that require the main thread for entity operations failed every item. They now run on the region that owns the item's location, which is the main thread on Paper. The source and the new item share that location, so both are read and written there; a character without a location is converted on the global region, which on Folia does not own any entity.
 - A conversion runs once per command; its report collects the problems of every run, so the same converter must not be run twice.

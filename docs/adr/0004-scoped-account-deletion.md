@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Superseded by [ADR 20](0020-economy-api.md), which removed accounts per world
 
 ## Context
 

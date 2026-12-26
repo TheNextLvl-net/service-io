@@ -1,9 +1,12 @@
 package net.thenextlvl.service.plugin.listeners;
 
+import net.milkbowl.vault.economy.Economy;
 import net.milkbowl.vault.permission.Permission;
 import net.thenextlvl.service.Controller;
 import net.thenextlvl.service.character.CharacterController;
 import net.thenextlvl.service.chat.ChatController;
+import net.thenextlvl.service.economy.EconomyController;
+import net.thenextlvl.service.economy.bank.BankController;
 import net.thenextlvl.service.group.GroupController;
 import net.thenextlvl.service.hologram.HologramController;
 import net.thenextlvl.service.permission.PermissionController;
@@ -14,9 +17,15 @@ import net.thenextlvl.service.plugin.placeholder.economy.ServiceBankPlaceholderS
 import net.thenextlvl.service.plugin.placeholder.economy.ServiceEconomyPlaceholderStore;
 import net.thenextlvl.service.plugin.placeholder.economy.UnlockedEconomyPlaceholderStore;
 import net.thenextlvl.service.plugin.placeholder.group.ServiceGroupPlaceholderStore;
+import net.thenextlvl.service.plugin.wrapper.Wrapper;
+import net.thenextlvl.service.providers.bankaccounts.BankAccountsController;
 import net.thenextlvl.service.providers.citizens.CitizensCharacterController;
 import net.thenextlvl.service.providers.citizens.CitizensListener;
 import net.thenextlvl.service.providers.decentholograms.DecentHologramController;
+import net.thenextlvl.service.providers.essentials.EssentialsEconomyController;
+import net.thenextlvl.service.providers.excellenteconomy.ExcellentEconomyController;
+import net.thenextlvl.service.providers.ezeconomy.EzBankController;
+import net.thenextlvl.service.providers.ezeconomy.EzEconomyController;
 import net.thenextlvl.service.providers.fancyholograms.v3.FancyHologramController;
 import net.thenextlvl.service.providers.fancynpcs.FancyCharacterController;
 import net.thenextlvl.service.providers.fancynpcs.FancyNpcsListener;
@@ -27,16 +36,26 @@ import net.thenextlvl.service.providers.groupmanager.GroupManagerPermissionContr
 import net.thenextlvl.service.providers.luckperms.LuckPermsChatController;
 import net.thenextlvl.service.providers.luckperms.LuckPermsGroupController;
 import net.thenextlvl.service.providers.luckperms.LuckPermsPermissionController;
+import net.thenextlvl.service.providers.multibank.MultiBankController;
+import net.thenextlvl.service.providers.openeco.OpenEcoEconomyController;
+import net.thenextlvl.service.providers.playerpoints.PlayerPointsEconomyController;
+import net.thenextlvl.service.providers.rediseconomy.RedisEconomyController;
+import net.thenextlvl.service.providers.theneweconomy.TNEBankController;
+import net.thenextlvl.service.providers.theneweconomy.TNEEconomyController;
+import net.thenextlvl.service.providers.totaleconomy.TotalEconomyController;
+import net.thenextlvl.service.providers.zessentials.ZEssentialsEconomyController;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.server.PluginEnableEvent;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.ServicePriority;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -52,6 +71,42 @@ public final class PluginListener implements Listener {
         this.registrations = Map.ofEntries(
                 Map.entry("PlaceholderAPI", plugin -> {
                     registerPlaceholders(provider);
+                }),
+                Map.entry("ExcellentEconomy", plugin -> {
+                    hookService(plugin, EconomyController.class, () -> new ExcellentEconomyController(plugin), vaultPriority(plugin));
+                }),
+                Map.entry("PlayerPoints", plugin -> {
+                    hookService(plugin, EconomyController.class, () -> new PlayerPointsEconomyController(plugin), vaultPriority(plugin));
+                }),
+                Map.entry("RedisEconomy", plugin -> {
+                    hookService(plugin, EconomyController.class, () -> new RedisEconomyController(plugin), vaultPriority(plugin));
+                }),
+                Map.entry("TotalEconomy", plugin -> {
+                    hookService(plugin, EconomyController.class, () -> new TotalEconomyController(plugin), vaultPriority(plugin));
+                }),
+                Map.entry("openeco", plugin -> {
+                    hookService(plugin, EconomyController.class, () -> new OpenEcoEconomyController(plugin), vaultPriority(plugin));
+                }),
+                Map.entry("zEssentials", plugin -> {
+                    hookService(plugin, EconomyController.class, () -> new ZEssentialsEconomyController(plugin), vaultPriority(plugin));
+                }),
+                Map.entry("Essentials", plugin -> {
+                    if (EssentialsEconomyController.isEnabled(plugin))
+                        hookService(plugin, EconomyController.class, () -> new EssentialsEconomyController(plugin), vaultPriority(plugin));
+                }),
+                Map.entry("EzEconomy", plugin -> {
+                    hookService(plugin, EconomyController.class, () -> new EzEconomyController(plugin), vaultPriority(plugin));
+                    hookService(plugin, BankController.class, () -> new EzBankController(plugin), vaultPriority(plugin));
+                }),
+                Map.entry("TheNewEconomy", plugin -> {
+                    hookService(plugin, EconomyController.class, () -> new TNEEconomyController(plugin), vaultPriority(plugin));
+                    hookService(plugin, BankController.class, () -> new TNEBankController(plugin), vaultPriority(plugin));
+                }),
+                Map.entry("BankAccounts", plugin -> {
+                    hookService(plugin, BankController.class, () -> new BankAccountsController(plugin), ServicePriority.Normal);
+                }),
+                Map.entry("MultiBank", plugin -> {
+                    hookService(plugin, BankController.class, () -> new MultiBankController(plugin), ServicePriority.Normal);
                 }),
                 Map.entry("Citizens", plugin -> {
                     hookService(plugin, CharacterController.class, () -> new CitizensCharacterController(plugin),
@@ -99,6 +154,21 @@ public final class PluginListener implements Listener {
         consumer.accept(event.getPlugin());
     }
 
+    /**
+     * Returns the priority with which the plugin registered its own Vault economy, so that ServiceIO and Vault callers
+     * end up with the same economy. A plugin without one, for example because its Vault support is turned off, does not
+     * get ahead of other economies.
+     */
+    private static ServicePriority vaultPriority(final Plugin plugin) {
+        return plugin.getServer().getServicesManager().getRegistrations(plugin).stream()
+                .filter(registration -> !(registration.getProvider() instanceof Wrapper))
+                .filter(registration -> registration.getService() == Economy.class
+                        || registration.getService() == net.milkbowl.vault2.economy.Economy.class)
+                .map(RegisteredServiceProvider::getPriority)
+                .max(Comparator.naturalOrder())
+                .orElse(ServicePriority.Lowest);
+    }
+
     private void registerPlaceholders(final Plugin plugin) {
         new PlaceholderExpansionBuilder(plugin)
                 .registerStore(new ServiceBankPlaceholderStore(plugin))
@@ -133,7 +203,7 @@ public final class PluginListener implements Listener {
             plugin.getServer().getServicesManager().register(type, provider, plugin, priority);
             logger.info("Initialized support for {} as {} ({})", name.apply(provider), type.getSimpleName(), priority.name());
             return provider;
-        } catch (final Exception e) {
+        } catch (final Exception | LinkageError e) {
             logger.error("Failed to add {} for {} - make sure you're using a compatible version!",
                     type.getSimpleName(), plugin.getName(), e);
             ServiceBootstrapper.ERROR_TRACKER.trackError(e);

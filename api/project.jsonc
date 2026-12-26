@@ -8,6 +8,10 @@
   "dev": {
     "io.papermc.paper:paper-api": "26.4+"
   },
+  "test": {
+    "io.papermc.paper:paper-api": "26.4+",
+    "org.junit.jupiter:junit-jupiter": "^6.0.0"
+  },
   "repositories": [
     "https://repo.papermc.io/repository/maven-public/"
   ]

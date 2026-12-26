@@ -12,13 +12,17 @@ import net.thenextlvl.diagnostics.StepResult;
 import net.thenextlvl.effect.Context;
 import net.thenextlvl.effect.Effect;
 import net.thenextlvl.effect.EffectRuntime;
-import net.thenextlvl.service.economy.Account;
+import net.thenextlvl.service.economy.AbstractAccount;
 import net.thenextlvl.service.economy.EconomyController;
+import net.thenextlvl.service.economy.PlayerAccount;
 import net.thenextlvl.service.economy.TransactionResult;
 import net.thenextlvl.service.economy.currency.Currency;
-import net.thenextlvl.service.economy.currency.CurrencyController;
-import net.thenextlvl.service.economy.currency.CurrencyData;
-import org.bukkit.World;
+import net.thenextlvl.service.economy.feature.AccountCreation;
+import net.thenextlvl.service.economy.feature.AccountDeletion;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.Server;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,8 +31,8 @@ import java.lang.reflect.Proxy;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
@@ -36,8 +40,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -46,6 +50,10 @@ class EconomyScenariosTest {
     private static final Duration WAIT = Duration.ofSeconds(10);
     private static final String SUBJECT = "economy: Fake";
 
+    private static final UUID PLAYER = UUID.randomUUID();
+    private static final BigDecimal STARTING = new BigDecimal("12.34");
+
+    private final Players players = new Players(() -> List.of(player(PLAYER)));
     private ExecutorService sync;
     private ExecutorService async;
     private EffectRuntime runtime;
@@ -77,9 +85,9 @@ class EconomyScenariosTest {
     void everyScenarioPassesAgainstAWorkingEconomy() {
         final var economy = new FakeEconomy(true);
         final var reports = run(economy);
-        assertEquals(3, reports.size());
+        assertEquals(4, reports.size());
         reports.forEach(report -> assertEquals(Status.PASSED, report.status(), report::toString));
-        assertTrue(economy.accounts.isEmpty(), "the disposable account was left behind");
+        assertEquals(Map.of(PLAYER, STARTING), economy.balances, "the balances were not restored");
     }
 
     @Test
@@ -102,23 +110,25 @@ class EconomyScenariosTest {
         assertEquals(Status.FAILED, lifecycle.status());
         assertEquals(Status.FAILED, step(lifecycle, "withdraw more than the balance").status());
         assertEquals(Status.PASSED, step(lifecycle, "delete account").status());
-        assertTrue(economy.accounts.isEmpty());
+        assertEquals(Set.of(PLAYER), economy.balances.keySet());
     }
 
     @Test
     void declaresTheImpactOfEachScenario() {
-        final var impacts = EconomyScenarios.create(SUBJECT, new FakeEconomy(true).proxy()).stream()
+        final var impacts = EconomyScenarios.create(SUBJECT, new FakeEconomy(true), players).stream()
                 .collect(Collectors.toMap(Scenario::name, Scenario::impact));
         assertEquals(Map.of(
                 "currencies", Impact.READ_ONLY,
                 "accounts", Impact.READ_ONLY,
-                "account lifecycle", Impact.SELF_CLEANING
+                "account lifecycle", Impact.SELF_CLEANING,
+                "player account", Impact.MUTATING
         ), impacts);
     }
 
     private List<Report> run(final FakeEconomy economy) {
-        EconomyScenarios.create(SUBJECT, economy.proxy()).forEach(diagnostics::register);
-        return diagnostics.run(Selection.subject(SUBJECT), RunOptions.defaults()).await(WAIT).reports();
+        economy.balances.put(PLAYER, STARTING);
+        EconomyScenarios.create(SUBJECT, economy, players).forEach(diagnostics::register);
+        return diagnostics.run(Selection.subject(SUBJECT), RunOptions.defaults().allowMutating()).await(WAIT).reports();
     }
 
     private static StepResult step(final Report report, final String name) {
@@ -126,9 +136,8 @@ class EconomyScenariosTest {
                 .orElseThrow(() -> new AssertionError("No step " + name + " in " + report));
     }
 
-    private static final class FakeEconomy {
-        final Map<UUID, FakeAccount> accounts = new ConcurrentHashMap<>();
-        final Currency currency = currency();
+    private final class FakeEconomy implements EconomyController, AccountCreation, AccountDeletion {
+        final Map<UUID, BigDecimal> balances = new ConcurrentHashMap<>();
         final boolean canDelete;
         volatile boolean overdraft;
 
@@ -136,72 +145,83 @@ class EconomyScenariosTest {
             this.canDelete = canDelete;
         }
 
-        EconomyController proxy() {
-            final var currencies = (CurrencyController) Proxy.newProxyInstance(getClass().getClassLoader(),
-                    new Class<?>[]{CurrencyController.class}, (proxy, method, arguments) -> switch (method.getName()) {
-                        case "getDefaultCurrency" -> currency;
-                        case "getCurrency" ->
-                                Optional.of(currency).filter(found -> found.getName().equals(arguments[0]));
-                        case "currencyExists" -> currency.getName().equals(arguments[0]);
-                        case "getCurrencies" -> Stream.of(currency);
-                        default -> standard(proxy, method.getName(), arguments);
-                    });
-            return (EconomyController) Proxy.newProxyInstance(getClass().getClassLoader(),
-                    new Class<?>[]{EconomyController.class}, (proxy, method, arguments) -> switch (method.getName()) {
-                        case "getName" -> "Fake";
-                        case "getCapabilities" -> Set.of();
-                        case "hasCapability" -> false;
-                        case "getCurrencyController" -> currencies;
-                        case "getAccounts" -> Set.copyOf(accounts.values());
-                        case "loadAccounts" -> Effect.succeed(Set.<Account>copyOf(accounts.values()));
-                        case "getAccount" -> Optional.<Account>ofNullable(accounts.get(owner(arguments[0])));
-                        case "loadAccount", "resolveAccount" ->
-                                Effect.of(() -> Optional.<Account>ofNullable(accounts.get(owner(arguments[0]))));
-                        case "createAccount" -> Effect.of(() -> {
-                            final var account = new FakeAccount(owner(arguments[0]), this);
-                            accounts.put(account.getOwner(), account);
-                            return (Account) account;
-                        });
-                        case "deleteAccount" ->
-                                Effect.of(() -> canDelete && accounts.remove(owner(arguments[0])) != null);
-                        default -> standard(proxy, method.getName(), arguments);
-                    });
+        @Override
+        public Plugin getPlugin() {
+            return proxy(Plugin.class, Map.of("getServer", arguments ->
+                    proxy(Server.class, Map.of("getOfflinePlayer", ids -> player((UUID) ids[0])))));
         }
 
-        private static UUID owner(final Object argument) {
-            return argument instanceof final Account account ? account.getOwner() : (UUID) argument;
+        @Override
+        public String getName() {
+            return "Fake";
         }
 
-        private static Object standard(final Object proxy, final String method, final Object[] arguments) {
-            return switch (method) {
-                case "hashCode" -> System.identityHashCode(proxy);
-                case "equals" -> proxy == arguments[0];
-                case "toString" -> "fake";
-                default -> throw new UnsupportedOperationException(method);
-            };
+        @Override
+        public Currency getDefaultCurrency() {
+            return new Dollar();
         }
 
-        private static Currency currency() {
-            final var data = CurrencyData.of("dollar", Component.text("$"), 2);
-            return (Currency) Proxy.newProxyInstance(Currency.class.getClassLoader(),
-                    new Class<?>[]{Currency.class}, (proxy, method, arguments) -> switch (method.getName()) {
-                        case "getName" -> "dollar";
-                        case "getSymbol" -> Component.text("$");
-                        case "getFractionalDigits" -> OptionalInt.of(2);
-                        case "getDisplayNameSingular", "getDisplayNamePlural" -> Optional.empty();
-                        case "toData" -> data;
-                        case "format" -> Component.text("$" + arguments[0]);
-                        default -> standard(proxy, method.getName(), arguments);
-                    });
+        @Override
+        public PlayerAccount getAccount(final UUID owner) {
+            return new FakeAccount(owner, this);
+        }
+
+        @Override
+        public Effect<Set<PlayerAccount>> getAccounts() {
+            return Effect.of(() -> balances.keySet().stream().map(this::getAccount).collect(Collectors.toSet()));
+        }
+
+        @Override
+        public Effect<Boolean> createAccount(final OfflinePlayer player) {
+            return Effect.of(() -> balances.putIfAbsent(player.getUniqueId(), BigDecimal.ZERO) == null);
+        }
+
+        @Override
+        public Effect<Boolean> deleteAccount(final UUID owner) {
+            return Effect.of(() -> canDelete && balances.remove(owner) != null);
         }
     }
 
-    private static final class FakeAccount implements Account {
+    private static Player player(final UUID id) {
+        return proxy(Player.class, Map.of("getUniqueId", arguments -> id, "getName", arguments -> "Alice"));
+    }
+
+    private static <T> T proxy(final Class<T> type, final Map<String, Function<Object[], Object>> methods) {
+        return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, (proxy, method, arguments) -> {
+            final var implementation = methods.get(method.getName());
+            if (implementation != null) return implementation.apply(arguments);
+            return switch (method.getName()) {
+                case "hashCode" -> System.identityHashCode(proxy);
+                case "equals" -> proxy == arguments[0];
+                case "toString" -> "fake " + type.getSimpleName();
+                default -> throw new UnsupportedOperationException(method.getName());
+            };
+        }));
+    }
+
+    private record Dollar() implements Currency {
+        @Override
+        public String getName() {
+            return "dollar";
+        }
+
+        @Override
+        public Component format(final BigDecimal amount, final Locale locale) {
+            return Component.text("$" + amount);
+        }
+
+        @Override
+        public OptionalInt getFractionalDigits() {
+            return OptionalInt.of(2);
+        }
+    }
+
+    private static final class FakeAccount extends AbstractAccount implements PlayerAccount {
         private final UUID owner;
         private final FakeEconomy economy;
-        private BigDecimal balance = BigDecimal.ZERO;
 
         FakeAccount(final UUID owner, final FakeEconomy economy) {
+            super(economy);
             this.owner = owner;
             this.economy = economy;
         }
@@ -212,39 +232,37 @@ class EconomyScenariosTest {
         }
 
         @Override
-        public Optional<World> getWorld() {
-            return Optional.empty();
+        public Effect<Boolean> exists() {
+            return Effect.of(() -> economy.balances.containsKey(owner));
         }
 
         @Override
-        public synchronized BigDecimal getBalance(final Currency currency) {
-            return balance;
+        protected Effect<BigDecimal> loadBalance(final Currency currency) {
+            return Effect.of(() -> economy.balances.getOrDefault(owner, BigDecimal.ZERO));
         }
 
         @Override
-        public synchronized TransactionResult deposit(final Number amount, final Currency currency) {
-            balance = balance.add(new BigDecimal(amount.toString()));
-            return new TransactionResult(currency, amount, balance, TransactionResult.Status.SUCCESS);
+        protected Effect<TransactionResult> applyDeposit(final BigDecimal amount, final Currency currency) {
+            return Effect.of(() -> TransactionResult.success(currency, amount,
+                    economy.balances.merge(owner, amount, BigDecimal::add)));
         }
 
         @Override
-        public synchronized TransactionResult withdraw(final Number amount, final Currency currency) {
-            final var value = new BigDecimal(amount.toString());
-            if (!economy.overdraft && balance.compareTo(value) < 0)
-                return new TransactionResult(currency, amount, balance, TransactionResult.Status.INSUFFICIENT_FUNDS);
-            balance = balance.subtract(value);
-            return new TransactionResult(currency, amount, balance, TransactionResult.Status.SUCCESS);
+        protected Effect<TransactionResult> applyWithdraw(final BigDecimal amount, final Currency currency) {
+            return Effect.of(() -> {
+                if (!economy.overdraft && economy.balances.get(owner).compareTo(amount) < 0)
+                    return TransactionResult.refused(TransactionResult.Status.INSUFFICIENT_FUNDS, currency, amount);
+                return TransactionResult.success(currency, amount,
+                        economy.balances.merge(owner, amount.negate(), BigDecimal::add));
+            });
         }
 
         @Override
-        public synchronized TransactionResult setBalance(final Number balance, final Currency currency) {
-            this.balance = new BigDecimal(balance.toString());
-            return new TransactionResult(currency, balance, this.balance, TransactionResult.Status.SUCCESS);
-        }
-
-        @Override
-        public boolean canHold(final Currency currency) {
-            return true;
+        protected Effect<TransactionResult> applyBalance(final BigDecimal balance, final Currency currency) {
+            return Effect.of(() -> {
+                economy.balances.put(owner, balance);
+                return TransactionResult.success(currency, balance, balance);
+            });
         }
     }
 }

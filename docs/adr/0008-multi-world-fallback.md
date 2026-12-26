@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted for chat and groups; superseded for economies by [ADR 20](0020-economy-api.md), which removed accounts per world: the economy bridges ignore the world
 
 ## Context
 

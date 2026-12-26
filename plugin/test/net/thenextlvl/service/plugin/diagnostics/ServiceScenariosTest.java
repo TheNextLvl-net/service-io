@@ -11,6 +11,7 @@ import net.thenextlvl.service.permission.PermissionController;
 import org.bukkit.entity.Player;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
 import java.time.Duration;
 import java.util.List;
@@ -114,7 +115,10 @@ class ServiceScenariosTest {
                     case "getName", "toString" -> name;
                     case "hashCode" -> System.identityHashCode(proxy);
                     case "equals" -> proxy == arguments[0];
-                    default -> throw new UnsupportedOperationException(method.getName());
+                    default -> {
+                        if (method.isDefault()) yield InvocationHandler.invokeDefault(proxy, method, arguments);
+                        throw new UnsupportedOperationException(method.getName());
+                    }
                 }));
     }
 }

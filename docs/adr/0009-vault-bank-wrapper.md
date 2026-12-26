@@ -10,13 +10,15 @@ Vault's bank API is limited: no existence check, no member management, no world 
 
 ## Decision
 
-- `createBank` fails when the provider's response is not successful.
-- `getBank(name)` treats a successful `bankBalance(name)` as proof the bank exists.
-- `MULTI_WORLD` is not advertised; all world-scoped methods throw `CapabilityException`.
-- `isMember` uses `isBankMember`. `addMember`, `removeMember` and `setOwner` return `false`.
+- The name is the id of the bank.
+- `createBank` and `deleteBank` fail when the provider's response is not successful.
+- `getBank(id)` treats a successful `bankBalance(name)` as proof the bank exists.
+- The owner is looked up when the bank is loaded, by asking the economy about every player the server knows.
+- `isAllowed` accepts owners and members. The feature `BankMembers` is not supported, because Vault cannot add or remove members.
+- In the other direction, the Vault bridge finds a bank by id first and then by name, since Vault only knows names. If several banks have the name, it uses the one with the lowest id. It looks up the `BankController` on each call, so a bank plugin that registers later is found.
 
 ## Consequences
 
 - A provider that fails `bankBalance` for an existing bank (e.g. due to permissions) makes it look nonexistent.
-- `getOwner` and `getMembers` scan all offline players, which is slow on large servers.
-- Converting banks into a Vault target cannot copy members.
+- Loading Vault banks scans all offline players, which is slow on large servers.
+- Converting banks from or into Vault cannot copy members, which is reported as a warning.

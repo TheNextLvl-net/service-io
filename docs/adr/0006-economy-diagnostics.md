@@ -12,13 +12,16 @@ Accepted
 
 The scenario uses a random UUID that belongs to no player. It checks that no account exists for it, and only then creates one. Its cleanup deletes the account and checks that it is gone, also after a failed or interrupted step.
 
-Economies that ServiceIO bridges from Vault (`EconomyServiceWrapper`) cannot delete accounts. For them the scenario is declared `MUTATING` instead of `SELF_CLEANING`, so it never runs in the background and only runs with `/service test --mutating`.
+The scenario only exists for economies with the feature `AccountCreation`. Economies without `AccountDeletion`, such as every economy on the Vault API, cannot delete the account. For them the scenario is declared `MUTATING` instead of `SELF_CLEANING`, so it never runs in the background and only runs with `/service test --mutating`.
+
+The scenario `player account` checks the same transactions with the account of an online player, which also covers economies that cannot create accounts. It is `MUTATING`, and its cleanup sets the balance back to what it was.
 
 ## Consequences
 
 - Real player accounts are never touched.
 - Every background run against an economy that can delete accounts creates and deletes one disposable account.
-- A run against a Vault economy, which only happens on request, leaves a disposable account with a balance of 1000 behind. The same happens whenever deletion fails. The scenario is then `CLEANUP_FAILED`, and the report names the account's UUID, balance and provider.
+- A run against a Vault economy, which only happens on request, leaves an empty disposable account behind. If deletion fails, the account stays with a balance of 1000, the scenario is `CLEANUP_FAILED`, and the report names the account's UUID and provider.
+- Money a player receives or spends while `player account` runs is lost when the balance is restored.
 - A step that does not finish within 30 seconds times out, and the cleanup still runs (see [ADR 18](0018-diagnostics.md)).
 - Providers that refuse accounts for players who never joined fail the scenario, even though they work for real players.
 - Withdrawing more than the balance must be refused; a refusal with another status than `INSUFFICIENT_FUNDS` passes with a note.

@@ -11,11 +11,27 @@ provides: ["Vault", "VaultUnlocked"]
 folia-supported: true
 dependencies:
   server:
+    BankAccounts:
+      load: "AFTER"
+      required: false
+      join-classpath: true
     Citizens:
       load: "AFTER"
       required: false
       join-classpath: true
     DecentHolograms:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    Essentials:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    ExcellentEconomy:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    EzEconomy:
       load: "AFTER"
       required: false
       join-classpath: true
@@ -35,7 +51,35 @@ dependencies:
       load: "AFTER"
       required: false
       join-classpath: true
+    MultiBank:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    openeco:
+      load: "AFTER"
+      required: false
+      join-classpath: true
     PlaceholderAPI:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    PlayerPoints:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    RedisEconomy:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    TheNewEconomy:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    TotalEconomy:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    zEssentials:
       load: "AFTER"
       required: false
       join-classpath: true

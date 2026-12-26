@@ -669,12 +669,29 @@ public abstract class Effect<T extends @Nullable Object> {
         Objects.requireNonNull(finalizer, "finalizer");
         final var protectedFinalizer = new Op.Uninterruptible<>(finalizer);
         return new Op.Fold<>(this,
-                cause -> new Op.Fold<>(protectedFinalizer, problem -> {
+                cause -> new Op.Uninterruptible<>(new Op.Fold<>(protectedFinalizer, problem -> {
                     if (problem.error() != cause.error()) cause.error().addSuppressed(problem.error());
                     return new Op.Fail<>(cause);
-                }, ignored -> new Op.Fail<>(cause), true),
-                value -> new Op.Fold<>(protectedFinalizer, Op.Fail::new, ignored -> succeed(value), true),
+                }, ignored -> new Op.Fail<>(cause), true)),
+                value -> new Op.Uninterruptible<>(new Op.Fold<>(protectedFinalizer, Op.Fail::new, ignored -> succeed(value), true)),
                 true);
+    }
+
+    /**
+     * Protects this effect from interruption: once it has started, an interruption, for example by a timeout or a
+     * closing runtime, takes effect after it has ended. Use it for steps that must not be separated, such as
+     * taking money from one account and adding it to another, and keep it short: closing the runtime waits for it, but
+     * only for a few seconds.
+     * <p>
+     * An interruption inside of it can only come from something it waits for, such as a cancelled future, so
+     * {@link #catchAll} and {@link #exit} handle it like any other failure.
+     *
+     * @return a new effect
+     */
+    @CheckReturnValue
+    @Contract(value = "-> new", pure = true)
+    public final Effect<T> uninterruptible() {
+        return new Op.Uninterruptible<>(this);
     }
 
     /**

@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Proxy;
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -56,14 +57,14 @@ class AccountLocksTest {
     }
 
     private TransactionResult success() {
-        return new TransactionResult(CURRENCY, 1, 1, TransactionResult.Status.SUCCESS);
+        return TransactionResult.success(CURRENCY, BigDecimal.ONE, BigDecimal.ONE);
     }
 
     @Test
     void serializesTransactionsOnTheSameAccountAcrossContexts() {
         final var inside = new AtomicInteger();
         final var overlaps = new AtomicInteger();
-        final Effect<TransactionResult> transaction = Effect.of(() -> AccountLocks.withLock(economy, "account", CURRENCY, 1, () -> {
+        final Effect<TransactionResult> transaction = Effect.of(() -> AccountLocks.withLock(economy, "account", CURRENCY, BigDecimal.ONE, () -> {
             if (inside.incrementAndGet() > 1) overlaps.incrementAndGet();
             try {
                 Thread.sleep(5);
@@ -86,7 +87,7 @@ class AccountLocksTest {
     void rejectsATransactionThatWaitsLongerThanOneSecond() throws InterruptedException {
         final var held = new CountDownLatch(1);
         final var release = new CountDownLatch(1);
-        Effect.on(first, () -> AccountLocks.withLock(economy, "account", CURRENCY, 1, () -> {
+        Effect.on(first, () -> AccountLocks.withLock(economy, "account", CURRENCY, BigDecimal.ONE, () -> {
             held.countDown();
             try {
                 release.await(10, TimeUnit.SECONDS);
@@ -98,11 +99,11 @@ class AccountLocksTest {
         assertTrue(held.await(5, TimeUnit.SECONDS));
         try {
             final var started = System.nanoTime();
-            final var rejected = Effect.on(second, () -> AccountLocks.withLock(economy, "account", CURRENCY, 5, this::success))
+            final var rejected = Effect.on(second, () -> AccountLocks.withLock(economy, "account", CURRENCY, BigDecimal.TEN, this::success))
                     .await(Duration.ofSeconds(10));
             final var waited = Duration.ofNanos(System.nanoTime() - started);
             assertEquals(TransactionResult.Status.FAILURE, rejected.status());
-            assertEquals(5, rejected.amount());
+            assertEquals(BigDecimal.TEN, rejected.amount());
             assertTrue(waited.compareTo(Duration.ofMillis(900)) >= 0, "waited " + waited);
         } finally {
             release.countDown();
@@ -113,7 +114,7 @@ class AccountLocksTest {
     void doesNotSerializeDifferentAccounts() throws InterruptedException {
         final var held = new CountDownLatch(1);
         final var release = new CountDownLatch(1);
-        Effect.on(first, () -> AccountLocks.withLock(economy, "account", CURRENCY, 1, () -> {
+        Effect.on(first, () -> AccountLocks.withLock(economy, "account", CURRENCY, BigDecimal.ONE, () -> {
             held.countDown();
             try {
                 release.await(10, TimeUnit.SECONDS);
@@ -124,7 +125,7 @@ class AccountLocksTest {
         })).fork();
         assertTrue(held.await(5, TimeUnit.SECONDS));
         try {
-            final var other = Effect.on(second, () -> AccountLocks.withLock(economy, "other", CURRENCY, 1, this::success))
+            final var other = Effect.on(second, () -> AccountLocks.withLock(economy, "other", CURRENCY, BigDecimal.ONE, this::success))
                     .await(Duration.ofMillis(500));
             assertEquals(TransactionResult.Status.SUCCESS, other.status());
         } finally {

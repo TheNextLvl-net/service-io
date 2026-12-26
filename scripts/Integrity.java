@@ -67,15 +67,22 @@ import java.util.stream.Stream;
  * Run it with {@code jpm run integrity [options] [test arguments]}. The test arguments are appended to
  * {@code service test}, for example {@code economy}. Options:
  * <ul>
- *     <li>{@code --profile <name>}: run only this profile; repeatable. By default every profile except
- *     {@code bare} runs:
+ *     <li>{@code --profile <name>}: run only this profile; repeatable. The profiles that run by
+ *     default need nothing but a download:
  *     <ul>
  *         <li>{@code default}: LuckPerms, PlaceholderAPI, Citizens, FancyNpcs, DecentHolograms, FancyHolograms 3</li>
  *         <li>{@code legacy}: GroupManager and FancyHolograms 2, which cannot share a server with the above</li>
  *         <li>{@code holograms}: TheNextLvl's Holograms, which implements ServiceIO's hologram service itself</li>
- *         <li>{@code vault}: EssentialsX, an economy on the Vault API</li>
+ *         <li>{@code essentials}, {@code excellent-economy}, {@code player-points}, {@code ez-economy},
+ *         {@code z-essentials}: one natively supported economy each; most of them are also tested through their
+ *         Vault economy</li>
+ *         <li>{@code banks}: MultiBank and BankAccounts</li>
  *         <li>{@code vaultunlocked-2.15}: iConomyRevamped, an economy that only uses the VaultUnlocked API of 2.15</li>
- *         <li>{@code vaultunlocked-2.21}: OpenEco, an economy that uses the VaultUnlocked API of 2.21</li>
+ *         <li>{@code open-eco}: OpenEco, a natively supported economy that uses the VaultUnlocked API of 2.21</li>
+ *         <li>{@code the-new-economy}: TheNewEconomy, not run by default because its latest release does not start on
+ *         Paper 26.4; use {@code --paper 26.3}</li>
+ *         <li>{@code total-economy}: TotalEconomy, not run by default because it needs a MySQL database at
+ *         {@code localhost:3306/totaleconomy}</li>
  *         <li>{@code bare}: ServiceIO alone</li>
  *     </ul>
  *     </li>
@@ -132,18 +139,50 @@ public final class Integrity {
     private static final Plugin HOLOGRAMS = new Plugin("Holograms", "holograms-1.5.5-all.jar",
             "https://hangarcdn.papermc.io/plugins/TheNextLvl/Holograms/versions/1.5.5/PAPER/holograms-1.5.5-all.jar", "SHA-256",
             "296e3d546d409928f0e67a017049310ce8be439712315620153754cc833f4586");
-    private static final Plugin ESSENTIALS = new Plugin("Essentials", "EssentialsX-2.22.0.jar",
-            "https://cdn.modrinth.com/data/hXiIvTyT/versions/nY6VN1XH/EssentialsX-2.22.0.jar", "SHA-512",
-            "472ecf71924801723643ca6e1f9931297de5aa0874a544f8a719e2e2f7c81af81ef7bcbd38b6e43f0260a9dae6abe42c97907e70e2430e326ff8cff12ebd61cf");
     private static final Plugin ICONOMY_REVAMPED = new Plugin("iConomyRevamped", "iConomyRevamped-0.2.0.jar",
             "https://cdn.modrinth.com/data/nGkruLst/versions/OJoKJMbE/iConomyRevamped-0.2.0.jar", "SHA-512",
             "3c8bc7afdcaf49d4c22e378b499937b7a99313912de16ac927b59158e0f2028bbca13c5f349835dc47d2d9679d9bebaf8378d2945b5bdac34b4ce17854606a00");
-    private static final Plugin OPEN_ECO = new Plugin("openeco", "OpenEco-1.7.0.jar",
-            "https://cdn.modrinth.com/data/ygCWx7VX/versions/Zreyu977/OpenEco-1.7.0.jar", "SHA-512",
-            "682691360f7f0460986167fad3f322b7ab6dea381553a2ae2b9f56837929ef7a773b635a8477fb5a903cfaa119b279dd58b48351bf492a6469fbd4ec2c77af96");
+    private static final Plugin ESSENTIALS = new Plugin("Essentials", "EssentialsX-2.22.1.jar",
+            "https://cdn.modrinth.com/data/hXiIvTyT/versions/B0EYVC8h/EssentialsX-2.22.1.jar", "SHA-512",
+            "fcba6507224594fe50113675878ec0fcbf22eb9bc9d2aac4187fab29c87fae67774df34a6963152a83fc166e48927ea3fce117a7980992b355d31a0ef636d829");
+    private static final Plugin NIGHTCORE = new Plugin("nightcore", "nightcore-2.17.2.jar",
+            "https://cdn.modrinth.com/data/Y4NRwMW5/versions/8a2ddltn/nightcore-2.17.2.jar", "SHA-512",
+            "7a922f60b13c3768337b505dab6de3ad76d63a4784374a9a975dbdee8a1c853cadbc44412d63b757d5de3124ca968d90e8a61a14931c7a591935389221151129");
+    private static final Plugin EXCELLENT_ECONOMY = new Plugin("ExcellentEconomy", "ExcellentEconomy-2.8.0.jar",
+            "https://cdn.modrinth.com/data/r0FB9U1e/versions/aCWlZtuT/ExcellentEconomy-2.8.0.jar", "SHA-512",
+            "3cd452a69eb2f7fd0265fe28ca6f943023e3463f0a6d70a5f1a52675d0351e7bba36fe7d09fb527043038431a7b3120b1ffcc02c25198b2e72352a67fe4b323e");
+    private static final Plugin PLAYER_POINTS = new Plugin("PlayerPoints", "PlayerPoints-3.3.5.jar",
+            "https://cdn.modrinth.com/data/bPX4jcVd/versions/Jgohk2ua/PlayerPoints-3.3.5.jar", "SHA-512",
+            "6b96d2e7001e1c5cbaf9f4664888e1c1b49b0ad7ebe2da0afe6e23e543c13f06e45496a0107205626e589990dc524685a73a611df11b4c00c07a8545955d4489");
+    private static final Plugin EZ_ECONOMY = new Plugin("EzEconomy", "ezeconomy-bukkit-3.5.0-modern.jar",
+            "https://cdn.modrinth.com/data/rQtkf57Y/versions/PS2fqbbb/ezeconomy-bukkit-3.5.0-modern.jar", "SHA-512",
+            "26cbbf89359435f78f95938b9c7ec67be4e5a81ef04dd8488d71054fa3eb33b2c2d3f7a853ff9ab3df632a80663fcca6433dfeaec79e6b8e82c357063937f820");
+    private static final Plugin Z_ESSENTIALS = new Plugin("zEssentials", "zEssentials-1.0.4.0.jar",
+            "https://cdn.modrinth.com/data/B8ICgd4I/versions/ysPJuAAK/zEssentials-1.0.4.0.jar", "SHA-512",
+            "c7377d013e20618f8556e4aaf258e726dc3dff4ac744eccc5e60174990b40d8e538f24d41121484bd6f35f94deba7890d831c38e51747de18a56a087e19c24b4");
+    private static final Plugin OPEN_ECO = new Plugin("openeco", "OpenEco-1.8.0-snapshot.jar",
+            "https://cdn.modrinth.com/data/ygCWx7VX/versions/HeBlxneg/OpenEco-1.8.0-snapshot.jar", "SHA-512",
+            "78e4b9590990d9154fcc8adc612e9614a6733a341ceb9bd72740932e5f58d6fde27ad2a8936ccc8db6306654580c39d788633aa7268cac0ffcd342fd32dc413f");
+    private static final Plugin TOTAL_ECONOMY = new Plugin("TotalEconomy", "TotalEconomyPaper-1.4.0.jar",
+            "https://cdn.modrinth.com/data/RHwfNWap/versions/q1ToVksg/TotalEconomyPaper-1.4.0.jar", "SHA-512",
+            "f02488eb317f4086c6824cdeb8f4d93d0b984e85b11166f111e69636bd829f8d951e23bf85089f9965b53ef95ed7e4c41c9882a342973603f246228cbe12604e");
+    private static final Plugin THE_NEW_ECONOMY = new Plugin("TheNewEconomy", "TNE-Paper-0.1.5.4.jar",
+            "https://cdn.modrinth.com/data/Efl59CYI/versions/FbRkuDWf/TNE-Paper-0.1.5.4.jar", "SHA-512",
+            "6ba0ae82c0955102d64e66273317cdd2c05eb35eea1215415c5bef5d183b2fc94318622ef53f5fc30fe0a04ff8f74a0d0ec88a9483ae742889bc44b861bfec70");
+    private static final Plugin Z_MENU = new Plugin("zMenu", "zMenu-1.1.2.1.jar",
+            "https://cdn.modrinth.com/data/XPQ42u1g/versions/v6xNp3NN/zMenu-1.1.2.1.jar", "SHA-512",
+            "0df6ceba2debfe62e25eb817771183e7f7e482c8663e76dad395a50b0feb85b55c406547661117f5618ad12bfffdb4c94ad83c755f258a36fccff0205f636249");
+    private static final Plugin MULTI_BANK = new Plugin("MultiBank", "MultiBank-2.2.0+mc26.4.jar",
+            "https://cdn.modrinth.com/data/eLvNQMRN/versions/AXFg6un6/MultiBank-2.2.0%2Bmc26.4.jar", "SHA-512",
+            "df27ea3c41270de4c6eb6aa23203b9f49b1f5ce92b8a6505e629a197b20671f698199dc045022a8c9dc3928fe386c26300bca662c92363d1933beb1bbd723c98");
+    private static final Plugin BANK_ACCOUNTS = new Plugin("BankAccounts", "BankAccounts-1.11.5.jar",
+            "https://cdn.modrinth.com/data/Dc8RS2En/versions/zgF7EnTQ/BankAccounts-1.11.5.jar", "SHA-512",
+            "ae2a7dbbacf235acead7d425e5a1343e8f84c190579eeb598cb4f45174b7053d1325772d1729d15593f6605b1d822bb8bcb20c157ae15600f4369c8712b5eed9");
 
     private static final Map<String, List<Plugin>> PROFILES = profiles();
-    private static final List<String> DEFAULT_PROFILES = List.of("default", "legacy", "holograms", "vault", "vaultunlocked-2.15", "vaultunlocked-2.21");
+    private static final List<String> DEFAULT_PROFILES = List.of("default", "legacy", "holograms",
+            "essentials", "excellent-economy", "player-points", "ez-economy", "z-essentials", "open-eco", "banks",
+            "vaultunlocked-2.15");
 
     private static final Pattern LOCKED_PAPER = Pattern.compile(
             "\"io\\.papermc\\.paper:paper-api\":\\s*\\{\\s*\"version\":\\s*\"(\\d+(?:\\.\\d+)*)\\.build\\.(\\d+)");
@@ -226,9 +265,16 @@ public final class Integrity {
         profiles.put("default", List.of(LUCKPERMS, PLACEHOLDER_API, CITIZENS, FANCY_NPCS, DECENT_HOLOGRAMS, FANCY_HOLOGRAMS_3));
         profiles.put("legacy", List.of(GROUP_MANAGER, FANCY_HOLOGRAMS_2));
         profiles.put("holograms", List.of(HOLOGRAMS));
-        profiles.put("vault", List.of(ESSENTIALS));
+        profiles.put("essentials", List.of(ESSENTIALS));
+        profiles.put("excellent-economy", List.of(NIGHTCORE, EXCELLENT_ECONOMY));
+        profiles.put("player-points", List.of(PLAYER_POINTS));
+        profiles.put("ez-economy", List.of(EZ_ECONOMY));
+        profiles.put("z-essentials", List.of(PLACEHOLDER_API, Z_MENU, Z_ESSENTIALS));
+        profiles.put("total-economy", List.of(TOTAL_ECONOMY));
+        profiles.put("the-new-economy", List.of(THE_NEW_ECONOMY));
+        profiles.put("banks", List.of(MULTI_BANK, BANK_ACCOUNTS));
         profiles.put("vaultunlocked-2.15", List.of(ICONOMY_REVAMPED));
-        profiles.put("vaultunlocked-2.21", List.of(OPEN_ECO));
+        profiles.put("open-eco", List.of(OPEN_ECO));
         profiles.put("bare", List.of());
         return profiles;
     }

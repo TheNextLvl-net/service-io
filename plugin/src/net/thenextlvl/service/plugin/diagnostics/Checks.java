@@ -7,16 +7,12 @@ import net.thenextlvl.diagnostics.Expect;
 import net.thenextlvl.diagnostics.Scope;
 import net.thenextlvl.service.capability.Capability;
 import net.thenextlvl.service.capability.CapabilityProvider;
-import net.thenextlvl.service.economy.Account;
-import net.thenextlvl.service.economy.TransactionResult;
-import net.thenextlvl.service.economy.currency.Currency;
 import net.thenextlvl.service.model.Display;
 import net.thenextlvl.service.model.MetadataHolder;
 import net.thenextlvl.service.permission.PermissionHolder;
 import org.bukkit.World;
 import org.jspecify.annotations.Nullable;
 
-import java.math.BigDecimal;
 import java.util.HexFormat;
 import java.util.Objects;
 import java.util.Optional;
@@ -91,40 +87,6 @@ final class Checks {
     static <T> void toggled(final Scope scope, final String what, @Nullable final T before, @Nullable final T after) {
         Expect.that(!Objects.equals(before, after), what + " did not change the value, it is still " + describe(after));
         scope.note(what + ": " + describe(before) + " -> " + describe(after));
-    }
-
-    static void transaction(final String what, final TransactionResult result, final Currency currency) {
-        Expect.that(result.successful(), what + " failed with status " + result.status());
-        Expect.equal(currency.getName(), result.currency().getName(), what + " currency");
-    }
-
-    static void deposit(final Scope scope, final Account account, final Currency currency, final int amount) {
-        final var before = account.getBalance(currency);
-        transaction("deposit(" + amount + ")", account.deposit(amount, currency), currency);
-        Expect.equal(before.add(BigDecimal.valueOf(amount)), account.getBalance(currency), "balance after deposit(" + amount + ")");
-        scope.note("balance: " + before.toPlainString() + " -> " + account.getBalance(currency).toPlainString());
-    }
-
-    static void withdraw(final Scope scope, final Account account, final Currency currency, final int amount) {
-        final var before = account.getBalance(currency);
-        transaction("withdraw(" + amount + ")", account.withdraw(amount, currency), currency);
-        Expect.equal(before.subtract(BigDecimal.valueOf(amount)), account.getBalance(currency), "balance after withdraw(" + amount + ")");
-        scope.note("balance: " + before.toPlainString() + " -> " + account.getBalance(currency).toPlainString());
-    }
-
-    static void setBalance(final Account account, final Currency currency, final int balance) {
-        transaction("setBalance(" + balance + ")", account.setBalance(balance, currency), currency);
-        Expect.equal(BigDecimal.valueOf(balance), account.getBalance(currency), "balance after setBalance(" + balance + ")");
-    }
-
-    static void overdraw(final Scope scope, final Account account, final Currency currency, final int amount) {
-        final var before = account.getBalance(currency);
-        final var result = account.withdraw(amount, currency);
-        Expect.that(!result.successful(), "withdraw(" + amount + ") succeeded with a balance of "
-                + before.toPlainString() + "; the balance is now " + result.balance());
-        if (result.status() != TransactionResult.Status.INSUFFICIENT_FUNDS)
-            scope.note("refused with " + result.status() + " instead of INSUFFICIENT_FUNDS");
-        Expect.equal(before, account.getBalance(currency), "balance after the refused withdrawal");
     }
 
     /**

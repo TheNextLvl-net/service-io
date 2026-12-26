@@ -5,22 +5,27 @@ import net.milkbowl.vault.economy.Economy;
 import net.milkbowl.vault.economy.EconomyResponse;
 import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.economy.Account;
-import net.thenextlvl.service.economy.EconomyCapability;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.TransactionResult;
 import net.thenextlvl.service.economy.bank.Bank;
 import net.thenextlvl.service.economy.bank.BankController;
+import net.thenextlvl.service.economy.bank.feature.BankManagement;
+import net.thenextlvl.service.economy.bank.feature.BankMembers;
 import net.thenextlvl.service.economy.currency.Currency;
+import net.thenextlvl.service.economy.feature.AccountCreation;
+import net.thenextlvl.service.plugin.wrapper.Amounts;
 import net.thenextlvl.service.plugin.wrapper.Blocking;
+import net.thenextlvl.service.plugin.wrapper.Messages;
 import net.thenextlvl.service.plugin.wrapper.Wrapper;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.Contract;
 import org.jspecify.annotations.Nullable;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 
 import static net.milkbowl.vault.economy.EconomyResponse.ResponseType.FAILURE;
@@ -28,18 +33,16 @@ import static net.milkbowl.vault.economy.EconomyResponse.ResponseType.NOT_IMPLEM
 import static net.milkbowl.vault.economy.EconomyResponse.ResponseType.SUCCESS;
 
 public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
-    private final @Nullable BankController bankController;
     private final EconomyController economyController;
     private final Plugin plugin;
 
     public VaultEconomyServiceWrapper(final EconomyController economyController, final Plugin plugin) {
-        this.bankController = plugin.getServer().getServicesManager().load(BankController.class);
         this.economyController = economyController;
         this.plugin = plugin;
     }
 
     private Currency getCurrency() {
-        return economyController.getCurrencyController().getDefaultCurrency();
+        return economyController.getDefaultCurrency();
     }
 
     @Override
@@ -55,7 +58,7 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
 
     @Override
     public boolean hasBankSupport() {
-        return bankController != null;
+        return plugin.getServer().getServicesManager().load(BankController.class) != null;
     }
 
     @Override
@@ -65,7 +68,8 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
 
     @Override
     public String format(final double amount) {
-        return PlainTextComponentSerializer.plainText().serialize(getCurrency().format(amount, Locale.US));
+        if (!Double.isFinite(amount)) return String.valueOf(amount);
+        return PlainTextComponentSerializer.plainText().serialize(getCurrency().format(BigDecimal.valueOf(amount), Locale.US));
     }
 
     @Override
@@ -100,7 +104,7 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
 
     @Override
     public boolean hasAccount(@Nullable final OfflinePlayer player, @Nullable final String worldName) {
-        return getAccount(player, worldName).isPresent();
+        return player != null && tryResolve(economyController.getAccount(player).exists(), false);
     }
 
     @Override
@@ -121,10 +125,8 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
 
     @Override
     public double getBalance(@Nullable final OfflinePlayer player, @Nullable final String worldName) {
-        return getAccount(player, worldName)
-                .map(account -> account.getBalance(getCurrency()))
-                .map(Number::doubleValue)
-                .orElse(0.0);
+        if (player == null) return 0;
+        return tryResolve(economyController.getAccount(player).getBalance(), BigDecimal.ZERO).doubleValue();
     }
 
     @Override
@@ -165,9 +167,8 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
 
     @Override
     public EconomyResponse withdrawPlayer(@Nullable final OfflinePlayer player, @Nullable final String worldName, final double amount) {
-        return getAccount(player, worldName)
-                .map(account -> transformTransaction(amount, account.withdraw(amount, getCurrency())))
-                .orElseGet(() -> new EconomyResponse(amount, 0, FAILURE, "Player has no account"));
+        if (player == null) return new EconomyResponse(amount, 0, FAILURE, "Player not found");
+        return transact(economyController.getAccount(player), amount, Account::withdraw);
     }
 
     @Override
@@ -188,9 +189,8 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
 
     @Override
     public EconomyResponse depositPlayer(@Nullable final OfflinePlayer player, @Nullable final String worldName, final double amount) {
-        return getAccount(player, worldName)
-                .map(account -> transformTransaction(amount, account.deposit(amount, getCurrency())))
-                .orElseGet(() -> new EconomyResponse(amount, 0, FAILURE, "Player has no account"));
+        if (player == null) return new EconomyResponse(amount, 0, FAILURE, "Player not found");
+        return transact(economyController.getAccount(player), amount, Account::deposit);
     }
 
     @Override
@@ -201,49 +201,41 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
 
     @Override
     public EconomyResponse createBank(final String name, @Nullable final OfflinePlayer player) {
-        return getBankController(controller -> {
+        return management(management -> {
             if (player == null) return new EconomyResponse(0, 0, FAILURE, "Player not found");
-            resolve(controller.createBank(player, name));
+            resolve(management.createBank(name, player.getUniqueId()));
             return new EconomyResponse(0, 0, SUCCESS, null);
         });
     }
 
     @Override
     public EconomyResponse deleteBank(final String name) {
-        return getBankController(controller -> {
-            final var deleted = resolve(controller.deleteBank(name));
-            return new EconomyResponse(0, 0, deleted ? SUCCESS : FAILURE, null);
-        });
+        return management(management -> withBank(name, bank -> resolve(management.deleteBank(bank.getId()))
+                ? new EconomyResponse(0, 0, SUCCESS, null)
+                : new EconomyResponse(0, 0, FAILURE, "Bank not found")));
     }
 
     @Override
     public EconomyResponse bankBalance(final String name) {
-        return getBankController(controller -> resolve(controller.resolveBank(name)).map(bank -> {
-            return new EconomyResponse(0, bank.getBalance(getCurrency()).doubleValue(), SUCCESS, null);
-        }).orElseGet(() -> new EconomyResponse(0, 0, FAILURE, "Bank not found")));
+        return withBank(name, bank -> new EconomyResponse(0, balance(bank), SUCCESS, null));
     }
 
     @Override
     public EconomyResponse bankHas(final String name, final double amount) {
-        return getBankController(controller -> resolve(controller.resolveBank(name)).map(bank -> {
-            final var balance = bank.getBalance(getCurrency()).doubleValue();
-            final var response = balance >= amount ? SUCCESS : FAILURE;
-            return new EconomyResponse(0, balance, response, null);
-        }).orElseGet(() -> new EconomyResponse(0, 0, FAILURE, "Bank not found")));
+        return withBank(name, bank -> {
+            final var balance = balance(bank);
+            return new EconomyResponse(0, balance, balance >= amount ? SUCCESS : FAILURE, null);
+        });
     }
 
     @Override
     public EconomyResponse bankWithdraw(final String name, final double amount) {
-        return getBankController(controller -> resolve(controller.resolveBank(name))
-                .map(bank -> transformTransaction(amount, bank.withdraw(amount, getCurrency())))
-                .orElseGet(() -> new EconomyResponse(0, 0, FAILURE, "Bank not found")));
+        return withBank(name, bank -> transact(bank, amount, Account::withdraw));
     }
 
     @Override
     public EconomyResponse bankDeposit(final String name, final double amount) {
-        return getBankController(controller -> resolve(controller.resolveBank(name))
-                .map(bank -> transformTransaction(amount, bank.deposit(amount, getCurrency())))
-                .orElseGet(() -> new EconomyResponse(0, 0, FAILURE, "Bank not found")));
+        return withBank(name, bank -> transact(bank, amount, Account::deposit));
     }
 
     @Override
@@ -254,10 +246,10 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
 
     @Override
     public EconomyResponse isBankOwner(final String name, @Nullable final OfflinePlayer player) {
-        return getBankController(controller -> resolve(controller.resolveBank(name)).map(bank -> {
-            final var response = player != null && bank.getOwner().equals(player.getUniqueId()) ? SUCCESS : FAILURE;
-            return new EconomyResponse(0, bank.getBalance(getCurrency()).doubleValue(), response, null);
-        }).orElseGet(() -> new EconomyResponse(0, 0, FAILURE, "Bank not found")));
+        return withBank(name, bank -> {
+            final var owner = player != null && bank.getOwner().filter(player.getUniqueId()::equals).isPresent();
+            return new EconomyResponse(0, balance(bank), owner ? SUCCESS : FAILURE, null);
+        });
     }
 
     @Override
@@ -268,16 +260,19 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
 
     @Override
     public EconomyResponse isBankMember(final String name, @Nullable final OfflinePlayer player) {
-        return getBankController(controller -> resolve(controller.resolveBank(name)).map(bank -> {
-            final var response = player != null && bank.isMember(player.getUniqueId()) ? SUCCESS : FAILURE;
-            return new EconomyResponse(0, bank.getBalance(getCurrency()).doubleValue(), response, null);
-        }).orElseGet(() -> new EconomyResponse(0, 0, FAILURE, "Bank not found")));
+        return withBank(name, bank -> {
+            final var member = player != null && bank.getFeature(BankMembers.class)
+                    .map(members -> resolve(members.getMembers()).contains(player.getUniqueId()))
+                    .orElse(false);
+            return new EconomyResponse(0, balance(bank), member ? SUCCESS : FAILURE, null);
+        });
     }
 
     @Override
     public List<String> getBanks() {
-        if (bankController == null) return List.of();
-        return bankController.getBanks().stream()
+        final var banks = plugin.getServer().getServicesManager().load(BankController.class);
+        if (banks == null) return List.of();
+        return tryResolve(banks.getBanks(), Set.<Bank>of()).stream()
                 .map(Bank::getName)
                 .toList();
     }
@@ -302,45 +297,55 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
     @Override
     public boolean createPlayerAccount(@Nullable final OfflinePlayer player, @Nullable final String worldName) {
         if (player == null) return false;
-        final var world = worldName != null ? plugin.getServer().getWorld(worldName) : null;
-        if (world != null && economyController.hasCapability(EconomyCapability.MULTI_WORLD)) {
-            if (tryResolve(economyController.resolveAccount(player, world), Optional.empty()).isPresent()) return false;
-            return tryResolve(economyController.createAccount(player, world), null) != null;
-        }
-        if (tryResolve(economyController.resolveAccount(player), Optional.empty()).isPresent()) return false;
-        return tryResolve(economyController.createAccount(player), null) != null;
+        return economyController.getFeature(AccountCreation.class)
+                .map(creation -> tryResolve(creation.createAccount(player), false))
+                .orElse(false);
     }
 
-    private Optional<Account> getAccount(@Nullable final OfflinePlayer player, @Nullable final String worldName) {
-        return Optional.ofNullable(player).flatMap(offline -> Optional.ofNullable(worldName)
-                .map(plugin.getServer()::getWorld)
-                .filter(world -> economyController.hasCapability(EconomyCapability.MULTI_WORLD))
-                .flatMap(world -> tryResolve(economyController.resolveAccount(offline, world), Optional.empty()))
-                .or(() -> tryResolve(economyController.resolveAccount(offline), Optional.empty())));
+    private EconomyResponse management(final Function<BankManagement, EconomyResponse> function) {
+        return withBanks(banks -> banks.getFeature(BankManagement.class).map(function)
+                .orElseGet(() -> new EconomyResponse(0, 0, NOT_IMPLEMENTED, "Banks cannot be created or deleted")));
     }
 
-    private EconomyResponse getBankController(final Function<BankController, EconomyResponse> function) {
-        if (bankController == null) {
-            return new EconomyResponse(0, 0, NOT_IMPLEMENTED, "Bank support not available");
-        } else try {
-            return function.apply(bankController);
+    /**
+     * Vault identifies banks by their name, so a bank whose id is not the name is found among all banks. If several
+     * banks have the name, none is used, because the money could go to the wrong one.
+     */
+    private EconomyResponse withBank(final String name, final Function<Bank, EconomyResponse> function) {
+        return withBanks(banks -> {
+            final var exact = resolve(banks.getBank(name)).filter(bank -> bank.getName().equals(name) && bank.getId().equals(name));
+            if (exact.isPresent()) return function.apply(exact.get());
+            final var named = resolve(banks.getBanks()).stream().filter(bank -> bank.getName().equals(name)).toList();
+            if (named.size() == 1) return function.apply(named.getFirst());
+            return new EconomyResponse(0, 0, FAILURE, named.isEmpty()
+                    ? "Bank not found" : "There are " + named.size() + " banks with this name");
+        });
+    }
+
+    private EconomyResponse withBanks(final Function<BankController, EconomyResponse> function) {
+        final var banks = plugin.getServer().getServicesManager().load(BankController.class);
+        if (banks == null) return new EconomyResponse(0, 0, NOT_IMPLEMENTED, "Bank support not available");
+        try {
+            return function.apply(banks);
         } catch (final RuntimeException e) {
-            plugin.getComponentLogger().error("Bank request to {} failed, the Vault caller receives a failure response", economyController.getName(), e);
+            plugin.getComponentLogger().error("Bank request to {} failed, the Vault caller receives a failure response", banks.getName(), e);
             return new EconomyResponse(0, 0, FAILURE, e.getMessage());
         }
     }
 
-    private EconomyResponse transformTransaction(final double amount, final TransactionResult result) {
-        final var responseType = switch (result.status()) {
-            case CURRENCY_NOT_SUPPORTED, FAILURE, INSUFFICIENT_FUNDS -> FAILURE;
-            case SUCCESS -> SUCCESS;
-        };
-        final var errorMessage = switch (result.status()) {
-            case CURRENCY_NOT_SUPPORTED -> "Currency not supported";
-            case INSUFFICIENT_FUNDS -> "Insufficient funds";
-            default -> null;
-        };
-        return new EconomyResponse(amount, result.balance().doubleValue(), responseType, errorMessage);
+    private double balance(final Bank bank) {
+        return resolve(bank.getBalance()).doubleValue();
+    }
+
+    private EconomyResponse transact(final Account account, final double amount, final Transaction transaction) {
+        if (!Double.isFinite(amount)) return new EconomyResponse(amount, 0, FAILURE, "Invalid amount");
+        final var currency = account.getCurrencyProvider().getDefaultCurrency();
+        final var rounded = Amounts.round(BigDecimal.valueOf(amount), currency);
+        final var result = Blocking.transact(transaction.apply(account, rounded, currency), economyController.getName());
+        if (result == null) return new EconomyResponse(amount, 0, FAILURE, "The economy did not answer");
+        final var balance = result.balance().orElseGet(() -> tryResolve(account.getBalance(currency), BigDecimal.ZERO));
+        return new EconomyResponse(rounded.doubleValue(), balance.doubleValue(),
+                result.successful() ? SUCCESS : FAILURE, Messages.of(result));
     }
 
     private <T> T resolve(final Effect<T> effect) {
@@ -350,5 +355,10 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
     @Contract("_, !null -> !null")
     private <T> @Nullable T tryResolve(final Effect<T> effect, @Nullable final T defaultValue) {
         return Blocking.await(effect, defaultValue, economyController.getName());
+    }
+
+    @FunctionalInterface
+    private interface Transaction {
+        Effect<TransactionResult> apply(Account account, BigDecimal amount, Currency currency);
     }
 }

@@ -125,7 +125,7 @@ public final class ServiceListener implements Listener {
                 provider.getPlugin().getName(), provider.getProvider().getName(), priority.name());
 
         if (!provider.getProvider().hasBankSupport()) return;
-        final var banks = new BankServiceWrapper(provider.getProvider(), provider.getPlugin(), wrapper);
+        final var banks = new BankServiceWrapper(provider.getProvider(), provider.getPlugin());
         register(provider, BankController.class, banks, priority);
         plugin.getComponentLogger().info("Registered bank service wrapper for {} - {} ({})",
                 provider.getPlugin().getName(), provider.getProvider().getName(), priority.name());

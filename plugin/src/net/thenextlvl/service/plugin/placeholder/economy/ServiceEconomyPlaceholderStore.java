@@ -1,14 +1,15 @@
 package net.thenextlvl.service.plugin.placeholder.economy;
 
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.plugin.placeholder.api.PlaceholderStore;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.plugin.Plugin;
 
 import java.math.BigDecimal;
-import java.util.Locale;
 
 public final class ServiceEconomyPlaceholderStore extends PlaceholderStore<EconomyController> {
+    private final Balances balances = new Balances();
+
     public ServiceEconomyPlaceholderStore(final Plugin plugin) {
         super(plugin, EconomyController.class);
     }
@@ -16,45 +17,14 @@ public final class ServiceEconomyPlaceholderStore extends PlaceholderStore<Econo
     @Override
     protected void registerResolvers() {
         // %serviceio_balance%
-        registerResolver("balance", (provider, player, matcher) -> {
-            final var currency = provider.getCurrencyController().getDefaultCurrency();
-            return provider.getAccount(player).map(account -> account.getBalance(currency)).orElse(BigDecimal.ZERO).toPlainString();
-        });
-
-        // %serviceio_balance_<world>%
-        registerResolver("balance_%s", (provider, player, matcher) -> {
-            final var world = plugin.getServer().getWorld(matcher.group(1));
-            if (world == null) return null;
-
-            final var currency = provider.getCurrencyController().getDefaultCurrency();
-            return provider.getAccount(player, world).map(bank -> bank.getBalance(currency)).orElse(BigDecimal.ZERO).toPlainString();
-        });
+        registerResolver("balance", (provider, player, matcher) -> balance(provider, player).toPlainString());
 
         // %serviceio_balance_formatted%
-        registerResolver("balance_formatted", (provider, player, matcher) -> {
-            final var currency = provider.getCurrencyController().getDefaultCurrency();
-            final var balance = provider.getAccount(player).map(bank -> bank.getBalance(currency)).orElse(BigDecimal.ZERO);
+        registerResolver("balance_formatted", (provider, player, matcher) ->
+                Balances.format(provider.getDefaultCurrency(), balance(provider, player), player));
+    }
 
-            final var online = player.getPlayer();
-            final var locale = online != null ? online.locale() : Locale.US;
-
-            final var format = currency.format(balance, locale);
-            return PlainTextComponentSerializer.plainText().serialize(format);
-        });
-
-        // %serviceio_balance_formatted_<world>%
-        registerResolver("balance_formatted_%s", (provider, player, matcher) -> {
-            final var world = plugin.getServer().getWorld(matcher.group(1));
-            if (world == null) return null;
-
-            final var currency = provider.getCurrencyController().getDefaultCurrency();
-            final var balance = provider.getAccount(player, world).map(bank -> bank.getBalance(currency)).orElse(BigDecimal.ZERO);
-
-            final var online = player.getPlayer();
-            final var locale = online != null ? online.locale() : Locale.US;
-
-            final var format = currency.format(balance, locale);
-            return PlainTextComponentSerializer.plainText().serialize(format);
-        });
+    private BigDecimal balance(final EconomyController provider, final OfflinePlayer player) {
+        return balances.get(player.getUniqueId(), provider.getAccount(player), provider.getDefaultCurrency());
     }
 }

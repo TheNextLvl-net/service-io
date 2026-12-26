@@ -1,0 +1,19 @@
+{
+  "$schema": "https://github.com/java-package-manager/jpm/releases/latest/download/project.schema.json",
+  "name": "excellent-economy",
+  "dev": {
+    "su.nightexpress.excellenteconomy:ExcellentEconomy": "2.8.0",
+    "su.nightexpress.nightcore:main": {
+      "version": "2.17.2",
+      "exclude": [
+        "su.nightexpress.nightcore:paper",
+        "su.nightexpress.nightcore:spigot",
+        "su.nightexpress.nightcore:intergration-placeholderapi"
+      ]
+    },
+    "workspace:providers": "*"
+  },
+  "repositories": [
+    "https://repo.nightexpressdev.com/releases"
+  ]
+}

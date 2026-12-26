@@ -3,7 +3,15 @@ package net.thenextlvl.service;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.Contract;
 
-public interface Controller {
+/**
+ * A service offered by a plugin.
+ * <p>
+ * Providers register their implementation with Bukkit's services manager, consumers find it with
+ * {@link Services#find(Class)}.
+ *
+ * @since 2.2.1
+ */
+public interface Controller extends FeatureHolder, NativeAccess {
     /**
      * Retrieves the plugin associated with the controller.
      *

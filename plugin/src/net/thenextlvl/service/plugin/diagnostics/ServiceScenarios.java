@@ -78,8 +78,8 @@ public final class ServiceScenarios {
             final Supplier<? extends List<World>> worlds
     ) {
         return switch (provider) {
-            case final BankController controller -> BankScenarios.create(subject, controller);
-            case final EconomyController controller -> EconomyScenarios.create(subject, controller);
+            case final BankController controller -> BankScenarios.create(subject, controller, players);
+            case final EconomyController controller -> EconomyScenarios.create(subject, controller, players);
             case final ChatController controller -> ChatScenarios.create(subject, controller, players);
             case final GroupController controller -> GroupScenarios.create(subject, controller, players);
             case final PermissionController controller -> PermissionScenarios.create(subject, controller, players);

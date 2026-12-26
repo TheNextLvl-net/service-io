@@ -52,7 +52,8 @@ final class Fiber<T extends @Nullable Object> {
 
     private @Nullable Effect<T> start;
     private @Nullable Context context;
-    private int uninterruptible;
+    private volatile int uninterruptible;
+    private final boolean shielded;
     private boolean interruptDelivered;
     private volatile boolean interruptRequested;
     private volatile String interruptReason = "interrupted";
@@ -74,6 +75,7 @@ final class Fiber<T extends @Nullable Object> {
             @Nullable final Awaiter awaiter, @Nullable final Fiber<?> parent
     ) {
         this.parent = parent;
+        this.shielded = parent != null && parent.isProtected();
         this.start = Objects.requireNonNull(start, "start");
         this.runtime = runtime;
         this.mode = mode;
@@ -93,6 +95,21 @@ final class Fiber<T extends @Nullable Object> {
      */
     <S extends @Nullable Object> Fiber<S> child(final Effect<S> effect) {
         return new Fiber<>(effect, runtime, Mode.CHILD, context, awaiter, this);
+    }
+
+    /**
+     * Returns whether the fiber belongs to an uninterruptible region of a parent. Closing the runtime does not
+     * interrupt it, but the parent still can, for example when a timeout inside the region ends.
+     */
+    boolean isShielded() {
+        return shielded;
+    }
+
+    /**
+     * Returns whether the fiber has to continue although the runtime is closed.
+     */
+    boolean isProtected() {
+        return shielded || uninterruptible > 0;
     }
 
     /**
@@ -134,6 +151,19 @@ final class Fiber<T extends @Nullable Object> {
             done = exit;
         }
         notify(observer, done);
+    }
+
+    /**
+     * Registers a callback for the end of the fiber, which does not count as observing the outcome.
+     */
+    void onDone(final Runnable callback) {
+        synchronized (lock) {
+            if (exit == null) {
+                Objects.requireNonNull(observers).add(ignored -> callback.run());
+                return;
+            }
+        }
+        callback.run();
     }
 
     /**
@@ -316,7 +346,8 @@ final class Fiber<T extends @Nullable Object> {
         return (fiber, resume) -> {
             final Runnable task = () -> resume.accept(ARRIVED);
             final Consumer<Throwable> rejected = error -> resume.accept(Exit.failure(Cause.failure(error)));
-            if (!offer(target, task, rejected)) target.dispatch(task, rejected);
+            if (runtime.isClosed() && target == runtime.async()) EffectRuntime.dispatchAfterClose(task, rejected);
+            else if (!offer(target, task, rejected)) target.dispatch(task, rejected);
             return null;
         };
     }
@@ -378,7 +409,7 @@ final class Fiber<T extends @Nullable Object> {
                         failure = Cause.defect(t);
                         continue;
                     }
-                    if (runtime.isClosed()) {
+                    if (runtime.isClosed() && !isProtected()) {
                         interruptRequested = true;
                         interruptDelivered = true;
                         failure = Cause.interruption("The effect runtime is closed");
@@ -434,7 +465,7 @@ final class Fiber<T extends @Nullable Object> {
                         value = null;
                         failure = Cause.of(t);
                     }
-                } else if (frame instanceof Op.Fold<?> fold && (fold.catchesInterruption || failure.isRecoverable())) {
+                } else if (frame instanceof Op.Fold<?> fold && (fold.catchesInterruption || failure.isRecoverable() || uninterruptible > 0)) {
                     final var cause = failure;
                     failure = null;
                     try {

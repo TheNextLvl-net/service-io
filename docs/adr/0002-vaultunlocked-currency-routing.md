@@ -10,15 +10,14 @@ VaultUnlocked offers balance, deposit and withdraw overloads with a currency onl
 
 ## Decision
 
-For a global `VaultUnlockedAccount`:
+Accounts have no world since [ADR 20](0020-economy-api.md). For every `VaultUnlockedAccount`:
 
 - the default currency uses the global overloads `(plugin, uuid[, amount])`;
 - any other currency uses the overloads with a world name, passing the server's primary world (`Bukkit.getWorlds().getFirst().getName()`), which VaultUnlocked documents as the "default world".
 
-World-scoped accounts always pass their own world's name together with the currency. `canHold` also asks the provider via `accountSupportsCurrency`.
+`canHold` accepts every currency of the economy. When the provider refuses a transaction, `accountSupportsCurrency` tells whether the currency was the reason.
 
 ## Consequences
 
-- Non-default currencies work on global accounts for single-world providers, which ignore the world.
-- For multi-world providers, a non-default currency on a global account is read from and written to the primary world's account, not a true global one. VaultUnlocked has no way to express the latter.
+- For multi-world providers, a non-default currency is read from and written to the primary world's account, not a true global one. VaultUnlocked has no way to express the latter.
 - Whether the currency is the default is decided by comparing names with `getDefaultCurrency(pluginName)` on every call.

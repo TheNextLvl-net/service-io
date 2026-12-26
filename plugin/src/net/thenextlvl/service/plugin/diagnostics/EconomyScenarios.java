@@ -1,138 +1,157 @@
 package net.thenextlvl.service.plugin.diagnostics;
 
+import net.thenextlvl.diagnostics.Availability;
 import net.thenextlvl.diagnostics.Expect;
 import net.thenextlvl.diagnostics.Impact;
 import net.thenextlvl.diagnostics.Key;
+import net.thenextlvl.diagnostics.Requirement;
 import net.thenextlvl.diagnostics.Scenario;
 import net.thenextlvl.effect.Effect;
-import net.thenextlvl.service.economy.Account;
 import net.thenextlvl.service.economy.EconomyController;
-import net.thenextlvl.service.economy.currency.Currency;
-import net.thenextlvl.service.plugin.wrapper.service.EconomyServiceWrapper;
+import net.thenextlvl.service.economy.PlayerAccount;
+import net.thenextlvl.service.economy.feature.AccountCreation;
+import net.thenextlvl.service.economy.feature.AccountDeletion;
+import net.thenextlvl.service.economy.feature.Leaderboard;
+import net.thenextlvl.service.economy.feature.TransactionHistory;
+import org.bukkit.OfflinePlayer;
 
+import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
  * The scenarios of an {@link EconomyController}.
  */
 final class EconomyScenarios {
-    private static final Key<UUID> ID = Key.of("unused id");
-    private static final Key<Account> ACCOUNT = Key.of("account");
+    private static final String REFUSED = "the economy refused to create an account for a player who never joined";
+    private static final Key<Optional<Boolean>> CREATED = Key.of("created");
+    private static final Key<PlayerAccount> ACCOUNT = Key.of("account");
+    private static final Key<Original> ORIGINAL = Key.of("original balance");
 
     private EconomyScenarios() {
     }
 
-    static List<Scenario> create(final String subject, final EconomyController controller) {
-        return List.of(currencies(subject, controller), accounts(subject, controller), lifecycle(subject, controller));
-    }
-
-    private static Scenario currencies(final String subject, final EconomyController controller) {
-        return Scenario.builder(subject, "currencies")
-                .description("Reads the capabilities and the default currency and looks the currency up")
-                .readOnly()
-                .check("capabilities", scope -> scope.note(Checks.capabilities(controller)))
-                .check("default currency", scope -> {
-                    final var currency = defaultCurrency(controller);
-                    Expect.that(!currency.getName().isBlank(), "the default currency has a blank name");
-                    scope.note("default currency: " + currency.getName());
-                })
-                .check("currency lookup", scope -> {
-                    final var currencies = controller.getCurrencyController();
-                    final var name = currencies.getDefaultCurrency().getName();
-                    final var found = Expect.present(currencies.getCurrency(name), "getCurrency('" + name + "')");
-                    Expect.equal(name, found.getName(), "name of the currency found by name");
-                    Expect.that(currencies.currencyExists(name), "currencyExists('" + name + "') is false");
-                    Expect.that(currencies.getCurrencies().anyMatch(currency -> currency.getName().equals(name)),
-                            "getCurrencies() does not contain the default currency");
-                    scope.note(currencies.getCurrencies().count() + " currency/currencies");
-                })
-                .check("currency details", scope -> {
-                    final var currency = defaultCurrency(controller);
-                    scope.note("symbol: " + Checks.plain(currency.getSymbol()));
-                    final var digits = currency.getFractionalDigits();
-                    scope.note("fractional digits: " + (digits.isPresent() ? String.valueOf(digits.getAsInt()) : "unlimited"));
-                    scope.note("singular: " + currency.getDisplayNameSingular(Locale.US).map(Checks::plain).orElse("not provided"));
-                    scope.note("plural: " + currency.getDisplayNamePlural(Locale.US).map(Checks::plain).orElse("not provided"));
-                    Expect.equal(currency.getName(), currency.toData().name(), "toData().name()");
-                    scope.note("format(1234.56): " + Checks.plain(currency.format(1234.56, Locale.US)));
-                })
-                .build();
+    static List<Scenario> create(final String subject, final EconomyController controller, final Players players) {
+        final var scenarios = new ArrayList<Scenario>();
+        scenarios.add(CurrencyScenarios.create(subject, controller));
+        scenarios.add(accounts(subject, controller));
+        controller.getFeature(AccountCreation.class).ifPresent(creation ->
+                scenarios.add(lifecycle(subject, controller, creation)));
+        scenarios.add(playerAccount(subject, controller, players));
+        return List.copyOf(scenarios);
     }
 
     private static Scenario accounts(final String subject, final EconomyController controller) {
         return Scenario.builder(subject, "accounts")
-                .description("Counts the cached accounts and loads every account")
+                .description("Loads every account and the ranking")
                 .readOnly()
-                .check("cached accounts", scope -> scope.note(controller.getAccounts().size() + " account(s) cached"))
-                .step("load accounts", scope -> controller.loadAccounts()
-                        .tap(accounts -> scope.note(accounts.size() + " account(s) loaded")))
+                .step("load accounts", scope -> controller.getAccounts()
+                        .tap(accounts -> scope.note(accounts.size() + " account(s)")))
+                .step("leaderboard", scope -> controller.getFeature(Leaderboard.class).orElseThrow()
+                        .getTopAccounts(controller.getDefaultCurrency(), 0, 10).tap(top -> {
+                            Expect.that(top.size() <= 10, "getTopAccounts returned more accounts than the limit");
+                            for (var i = 1; i < top.size(); i++)
+                                Expect.that(top.get(i - 1).balance().compareTo(top.get(i).balance()) >= 0,
+                                        "getTopAccounts is not sorted by balance");
+                            scope.note(top.size() + " account(s) ranked");
+                        }))
+                .onlyIf(scope -> controller.hasFeature(Leaderboard.class), "the economy has no ranking")
                 .build();
     }
 
     /**
      * Creates an account for a random id that no player has, so real accounts are never touched (see ADR 6).
-     * Economies bridged from Vault cannot delete accounts, so there the scenario leaves the account behind and only
-     * runs on request.
+     * Economies may refuse that, which skips the other steps. If the economy cannot delete accounts, the scenario leaves the account behind and only runs on request.
      */
-    private static Scenario lifecycle(final String subject, final EconomyController controller) {
-        final var impact = controller instanceof EconomyServiceWrapper ? Impact.MUTATING : Impact.SELF_CLEANING;
-        final var scenario = Scenario.builder(subject, "account lifecycle")
-                .description(impact == Impact.MUTATING
-                        ? "Creates a disposable account and uses it; Vault cannot delete it, so it is emptied and left behind"
-                        : "Creates a disposable account, uses it and deletes it again")
-                .impact(impact)
-                .setup("pick an unused id", ID, scope -> {
-                    final var id = UUID.randomUUID();
-                    return controller.resolveAccount(id).map(existing -> {
-                        Expect.absent(existing, "account for a random id");
-                        return id;
-                    });
-                })
-                .step("create account", ACCOUNT, scope -> controller.createAccount(scope.get(ID)))
-                .check("account is cached", scope -> Expect.present(controller.getAccount(scope.get(ID)), "getAccount"))
-                .check("owner and world", scope -> {
-                    final var account = scope.get(ACCOUNT);
-                    Expect.equal(scope.get(ID), account.getOwner(), "getOwner");
-                    scope.note("world: " + Checks.world(account.getWorld().orElse(null), "global account"));
-                })
-                .check("balance and capacity", scope -> {
-                    final var account = scope.get(ACCOUNT);
-                    final var currency = controller.getCurrencyController().getDefaultCurrency();
-                    scope.note("starting balance: " + account.getBalance(currency).toPlainString());
-                    Expect.that(account.canHold(currency), "the account cannot hold " + currency.getName());
-                })
-                .check("deposit 100", scope -> Checks.deposit(scope, scope.get(ACCOUNT), defaultCurrency(controller), 100))
-                .check("withdraw 50", scope -> Checks.withdraw(scope, scope.get(ACCOUNT), defaultCurrency(controller), 50))
-                .check("set balance to 1000", scope -> Checks.setBalance(scope.get(ACCOUNT), defaultCurrency(controller), 1000))
-                .check("withdraw more than the balance", scope ->
-                        Checks.overdraw(scope, scope.get(ACCOUNT), defaultCurrency(controller), 5000))
-                .step("load account", scope -> controller.loadAccount(scope.get(ID))
-                        .tap(account -> Expect.present(account, "loadAccount")))
-                .step("resolve account", scope -> controller.resolveAccount(scope.get(ID))
-                        .tap(account -> Expect.present(account, "resolveAccount")));
-        if (impact == Impact.MUTATING) return scenario
-                .cleanup("empty account", ACCOUNT, account -> Effect.run(() ->
-                        Checks.setBalance(account, defaultCurrency(controller), 0)))
+    private static Scenario lifecycle(final String subject, final EconomyController controller, final AccountCreation creation) {
+        final var deletion = controller.getFeature(AccountDeletion.class);
+        final var unused = Requirement.of("unused id", Effect.defer(() -> {
+            final var id = UUID.randomUUID();
+            return controller.getAccount(id).exists().map(exists -> exists
+                    ? Availability.<UUID>unavailable("the economy has an account for every player")
+                    : Availability.available(id));
+        }));
+        final var scenario = AccountSteps.transactions(Scenario.builder(subject, "account lifecycle")
+                        .description(deletion.isEmpty()
+                                ? "Creates a disposable account and uses it; the economy cannot delete it, so it is emptied and left behind"
+                                : "Creates a disposable account, uses it and deletes it again")
+                        .impact(deletion.isEmpty() ? Impact.MUTATING : Impact.SELF_CLEANING)
+                        .requires(unused)
+                        .step("create account", CREATED, scope -> creation.createAccount(offline(controller, scope.get(unused)))
+                                .map(Optional::of)
+                                .recover(IllegalStateException.class, refusal -> {
+                                    scope.note("refused: " + refusal.getMessage());
+                                    return Optional.empty();
+                                }))
+                        .step("find account", ACCOUNT, scope -> Effect.of(() -> {
+                            Expect.that(scope.get(CREATED).orElseThrow(), "createAccount returned false for an account that did not exist");
+                            return controller.getAccount(scope.get(unused));
+                        }))
+                        .onlyIf(scope -> scope.get(CREATED).isPresent(), REFUSED)
+                        .step("account exists", scope -> scope.get(ACCOUNT).exists()
+                                .tap(exists -> Expect.that(exists, "exists() is false after creating the account")))
+                        .onlyIf(scope -> scope.find(ACCOUNT).isPresent(), REFUSED)
+                        .step("create account again", scope -> creation.createAccount(offline(controller, scope.get(unused)))
+                                .tap(created -> Expect.that(!created, "createAccount returned true for an existing account")))
+                        .onlyIf(scope -> scope.find(ACCOUNT).isPresent(), REFUSED)
+                        .check("owner and currency", scope -> {
+                            final var account = scope.get(ACCOUNT);
+                            Expect.equal(scope.get(unused), account.getOwner(), "getOwner");
+                            Expect.that(account.canHold(controller.getDefaultCurrency()), "the account cannot hold the default currency");
+                        })
+                        .onlyIf(scope -> scope.find(ACCOUNT).isPresent(), REFUSED),
+                ACCOUNT);
+        if (deletion.isEmpty()) return scenario
+                .cleanup("empty account", ACCOUNT, account -> AccountSteps.setBalance(account, BigDecimal.ZERO))
                 .build();
         return scenario
-                .cleanup("delete account", ACCOUNT, account -> controller.deleteAccount(account).tap(deleted -> {
-                    if (deleted) return;
-                    final var currency = controller.getCurrencyController().getDefaultCurrency();
-                    throw Expect.fail("the disposable account " + account.getOwner() + " with a balance of "
-                            + account.getBalance(currency).toPlainString() + " " + currency.getName()
-                            + " could not be deleted and remains in " + controller.getName());
-                }))
-                .cleanup("account is gone", ACCOUNT, account -> Effect.defer(() -> {
-                    Expect.absent(controller.getAccount(account.getOwner()), "cached account " + account.getOwner() + " after deleting it");
-                    return controller.loadAccount(account.getOwner())
-                            .tap(loaded -> Expect.absent(loaded, "account " + account.getOwner() + " after deleting it"));
-                }))
+                .cleanup("delete account", ACCOUNT, account -> deletion.get().deleteAccount(account.getOwner()).tap(deleted ->
+                        Expect.that(deleted, "the disposable account " + account.getOwner()
+                                + " could not be deleted and remains in " + controller.getName())))
+                .cleanup("account is gone", ACCOUNT, account -> account.exists().tap(exists ->
+                        Expect.that(!exists, "the account " + account.getOwner() + " exists after deleting it")))
                 .build();
     }
 
-    private static Currency defaultCurrency(final EconomyController controller) {
-        return controller.getCurrencyController().getDefaultCurrency();
+    /**
+     * Changes the balance of an online player, which works for economies that cannot create accounts, and restores it.
+     */
+    private static Scenario playerAccount(final String subject, final EconomyController controller, final Players players) {
+        final var player = players.requirement();
+        return AccountSteps.transactions(Scenario.builder(subject, "player account")
+                        .description("Changes the balance of an online player and restores it")
+                        .mutating()
+                        .requires(player)
+                        .setup("remember the balance", ORIGINAL, scope -> {
+                            final var account = controller.getAccount(scope.get(player));
+                            return account.getBalance().map(balance -> new Original(account, balance));
+                        })
+                        .step("account exists", ACCOUNT, scope -> {
+                            final var account = scope.get(ORIGINAL).account();
+                            return account.exists().map(exists -> {
+                                Expect.that(exists, "an online player has no account");
+                                return account;
+                            });
+                        })
+                        .check("cached balance", scope -> scope.note("cached balance: " + scope.get(ACCOUNT).getCachedBalance()
+                                .map(BigDecimal::toPlainString).orElse("not in memory"))),
+                        ACCOUNT)
+                .step("transaction history", scope -> controller.getFeature(TransactionHistory.class).orElseThrow()
+                        .getTransactions(scope.get(ACCOUNT).getOwner(), 10)
+                        .tap(transactions -> scope.note(transactions.size() + " transaction(s) recorded")))
+                .onlyIf(scope -> controller.hasFeature(TransactionHistory.class), "the economy has no transaction history")
+                .cleanup("restore the balance", ORIGINAL, original ->
+                        AccountSteps.setBalance(original.account(),
+                                controller.getDefaultCurrency().round(original.balance())))
+                .build();
+    }
+
+    private static OfflinePlayer offline(final EconomyController controller, final UUID id) {
+        return controller.getPlugin().getServer().getOfflinePlayer(id);
+    }
+
+    private record Original(PlayerAccount account, BigDecimal balance) {
     }
 }
