@@ -6,16 +6,20 @@ import net.thenextlvl.effect.Effect;
 import net.thenextlvl.effect.paper.PaperEffects;
 import net.thenextlvl.service.hologram.Hologram;
 import net.thenextlvl.service.hologram.HologramController;
+import net.thenextlvl.service.hologram.feature.PrivateHolograms;
 import net.thenextlvl.service.hologram.line.HologramLine;
 import org.bukkit.Location;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
 @NullMarked
-public final class DecentHologramController implements HologramController {
+public final class DecentHologramController implements HologramController, PrivateHolograms {
     @Override
     public Optional<Hologram> getHologram(final String name) {
         return Optional.ofNullable(eu.decentsoftware.holograms.api.holograms.Hologram.getCachedHologram(name)).map(DecentHologram::new);
@@ -38,6 +42,15 @@ public final class DecentHologramController implements HologramController {
      */
     @Override
     public Effect<Hologram> createHologram(final String name, final Location location, final List<? extends HologramLine> lines) {
+        return create(name, location, lines, null);
+    }
+
+    @Override
+    public Effect<Hologram> createPrivateHologram(final String name, final Location location, final Collection<? extends Player> viewers, final List<? extends HologramLine> lines) {
+        return create(name, location, lines, List.copyOf(viewers));
+    }
+
+    private Effect<Hologram> create(final String name, final Location location, final List<? extends HologramLine> lines, @Nullable final List<Player> viewers) {
         final var position = location.clone();
         final var content = List.<HologramLine>copyOf(lines);
         return Effect.on(PaperEffects.region(position), () -> {
@@ -45,13 +58,19 @@ public final class DecentHologramController implements HologramController {
                 throw new IllegalArgumentException("A name can only have letters, digits, dashes and underscores: " + name);
             if (eu.decentsoftware.holograms.api.holograms.Hologram.getCachedHologram(name) != null)
                 throw new IllegalArgumentException("There already is a hologram with the name " + name);
-            final var written = DecentLines.write(List.of(), content);
+            if (!canDisplay(content))
+                throw new UnsupportedOperationException("DecentHolograms cannot display " + content);
             final var hologram = new eu.decentsoftware.holograms.api.holograms.Hologram(name, position.clone(), true);
             hologram.setSaveToFile(false);
             hologram.getConfig().delete();
-            DecentLines.apply(hologram, 0, written);
+            if (viewers != null) {
+                hologram.setDefaultVisibleState(false);
+                viewers.forEach(hologram::setShowPlayer);
+            }
+            final var created = new DecentHologram(hologram);
+            DecentHologram.CYCLES.write(created, List.of(content));
             hologram.showAll();
-            return new DecentHologram(hologram);
+            return created;
         });
     }
 
@@ -62,6 +81,8 @@ public final class DecentHologramController implements HologramController {
             if (eu.decentsoftware.holograms.api.holograms.Hologram.getCachedHologram(decent.getName()) != decent)
                 return false;
             decent.delete();
+            DecentHologram.CYCLES.forget(decent.getName());
+            DecentClicks.forget(decent.getName());
             return true;
         }));
     }

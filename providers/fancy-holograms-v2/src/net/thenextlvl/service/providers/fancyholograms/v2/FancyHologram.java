@@ -14,6 +14,8 @@ import net.thenextlvl.service.hologram.feature.Persistence;
 import net.thenextlvl.service.hologram.feature.Styling;
 import net.thenextlvl.service.hologram.feature.Viewers;
 import net.thenextlvl.service.hologram.line.HologramLine;
+import net.thenextlvl.service.providers.paged.LineCycles;
+import net.thenextlvl.service.providers.paged.PagedHologram;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -37,7 +39,9 @@ import java.util.stream.Stream;
  */
 @NullMarked
 record FancyHologram(
-        de.oliver.fancyholograms.api.hologram.Hologram hologram) implements Hologram, Persistence, Viewers, Styling {
+        de.oliver.fancyholograms.api.hologram.Hologram hologram) implements Hologram, Persistence, Viewers, Styling, PagedHologram {
+    static final LineCycles CYCLES = new LineCycles("FancyHolograms", name -> FancyHologramsPlugin.get().getHologramManager().getHologram(name).map(FancyHologram::new));
+
     @Override
     public String getName() {
         return hologram.getData().getName();
@@ -60,7 +64,7 @@ record FancyHologram(
 
     @Override
     public List<HologramLine> getLines() {
-        return FancyLines.read(hologram.getData());
+        return CYCLES.read(this).getFirst();
     }
 
     @Override
@@ -70,9 +74,25 @@ record FancyHologram(
             final var lines = new ArrayList<>(before);
             change.accept(lines);
             if (lines.equals(before)) return false;
-            FancyLines.write(hologram.getData(), lines);
+            FancyLines.requireDisplayable(hologram.getData(), lines);
+            CYCLES.write(this, List.of(lines));
             return true;
         });
+    }
+
+    @Override
+    public List<List<HologramLine>> readLines() {
+        return List.of(FancyLines.read(hologram.getData()));
+    }
+
+    @Override
+    public void writeLines(final List<List<HologramLine>> lines) {
+        FancyLines.write(hologram.getData(), lines.getFirst());
+    }
+
+    @Override
+    public boolean isSaved() {
+        return isPersistent();
     }
 
     @Override
@@ -94,6 +114,7 @@ record FancyHologram(
                 final var storage = FancyHologramsPlugin.get().getHologramStorage();
                 FancyHologramsPlugin.get().getHologramThread().execute(() -> storage.delete(hologram));
             }
+            CYCLES.persistenceChanged(getName());
             return true;
         });
     }

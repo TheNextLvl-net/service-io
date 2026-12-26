@@ -9,6 +9,9 @@ import org.jetbrains.annotations.Contract;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
+import java.time.Duration;
+import java.util.List;
+
 /**
  * What a line of a hologram shows. Lines are values: to change a line, replace it with another one.
  * <pre>{@code
@@ -18,7 +21,7 @@ import org.jspecify.annotations.Nullable;
  * @see net.thenextlvl.service.hologram.Hologram#editLines(java.util.function.Consumer)
  * @since 2.2.0
  */
-public sealed interface HologramLine permits TextLine, ItemLine, BlockLine, EntityLine {
+public sealed interface HologramLine permits TextLine, ItemLine, BlockLine, EntityLine, PagedLine {
     /**
      * Creates a line that shows text. Placeholders of PlaceholderAPI in it are replaced if the
      * plugin of the hologram supports them.
@@ -66,6 +69,19 @@ public sealed interface HologramLine permits TextLine, ItemLine, BlockLine, Enti
     @Contract(value = "_ -> new", pure = true)
     static EntityLine entity(final EntityType type) {
         return new EntityLine(type);
+    }
+
+    /**
+     * Creates a line that shows one line after the other.
+     *
+     * @param interval how long each line is shown, at least one tick
+     * @param pages    the lines, at least one
+     * @return the line
+     * @since 3.0.0
+     */
+    @Contract(value = "_, _ -> new", pure = true)
+    static PagedLine paged(final Duration interval, final HologramLine... pages) {
+        return new PagedLine(List.of(pages), interval);
     }
 
     /**

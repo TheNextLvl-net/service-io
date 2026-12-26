@@ -20,17 +20,21 @@ We compared the hologram plugins that have an API:
 
 ## Decision
 
-- **Lines are values.** `HologramLine` is sealed: `TextLine`, `ItemLine`, `BlockLine` and `EntityLine`. A hologram has a list of them, and `editLines` changes that list like any other. One method replaces adding, inserting, replacing, removing, swapping and moving.
+- **Lines are values.** `HologramLine` is sealed: `TextLine`, `ItemLine`, `BlockLine`, `EntityLine` and `PagedLine`. A hologram has a list of them, and `editLines` changes that list like any other. One method replaces adding, inserting, replacing, removing, swapping and moving.
 - **Text is a component,** which every plugin can show, instead of a string in the format of one plugin. `TextLine` flattens it, so lines that look the same are equal, and `split` makes one line for each line break.
 - **`canDisplay` answers for a list of lines** whether a new hologram can show them. It is not a feature, because it depends on the combination: FancyHolograms shows an item or text but not both. Creating or changing a hologram with other lines fails with `UnsupportedOperationException` and changes nothing.
 - **Everything not every plugin has is a feature** of the hologram, as in [ADR 22](0022-permission-api.md): `Persistence`, `Viewers`, `ViewPermission`, `Pages` and `Styling`. The capabilities of holograms are gone.
 - **The style belongs to the hologram** and is one immutable `HologramStyle`, changed with `editStyle`. It has every property at least two plugins share. Plugins ignore what they do not have, so `getStyle` tells what was kept.
 - **A line can have settings of its own:** an offset, a style that replaces the one of the hologram, and a view permission. GHolo and Holograms have all three, DecentHolograms has no style. FancyHolograms and HologramLib show all lines with one entity and have none. `canDisplay` answers for settings too, and a conversion leaves out what the target does not have and warns about it.
+- **Every plugin has paged lines.** Only Holograms has them itself. For the others `LineCycles` replaces the content of the line on a timer, the same for all players. A line takes as many rows as its highest page, so the lines around it do not move. The plugin only saves the page it shows, so ServiceIO saves the others in `plugins/ServiceIO/paged-lines`, if the plugin saves the hologram. When someone changes the lines without ServiceIO, the hologram is no longer what we wrote, and the pages are forgotten.
+- **Clicks are two features.** `Clickable` runs code of a plugin and is not saved. `ClickActions` are saved and belong to a page, as in DecentHolograms. They have only the actions DecentHolograms and Holograms share; cost, cooldown and chance stay in Holograms.
+- **A hologram for certain players is created as such.** Creating one and hiding it afterwards shows it to everyone for a moment. `PrivateHolograms` is a feature of the controller, because it has to be known before there is a hologram.
+- **There is no text for each player.** Only HologramLib and Holograms could do that with one hologram; the others would need one for each player. Placeholders of PlaceholderAPI already differ between players in all of them, and `PrivateHolograms` covers the rest.
 - **Changes are effects that switch to the region of the hologram themselves** and produce whether something changed. Reads answer from memory.
 - **A new hologram is not saved** where the plugin leaves the choice, so that plugins that create theirs on each start leave nothing behind.
 - **We added GHolo and HologramLib.** The others we looked at have no API (DisplayEntities), are closed source without a documented one (ez-hologram, axohologram, simple-holograms), or are used by very few servers (dHolograms, Pandora, jholograms).
 
-Removed because the plugins do not share it: renaming, interpolation and rotation of displays, item transforms, viewers of single lines, timed and random pages, and the players tracking a hologram. Use `unwrap` for the hologram of the plugin.
+Removed because the plugins do not share it: renaming, interpolation and rotation of displays, item transforms, viewers of single lines, pages in random order, and the players tracking a hologram. Use `unwrap` for the hologram of the plugin.
 
 ## Alternatives considered
 
@@ -40,6 +44,10 @@ Removed because the plugins do not share it: renaming, interpolation and rotatio
 
 ## Consequences and known problems
 
+- Turning a page does not write to the database of GHolo or the files of DecentHolograms. Both have no method for that, so the providers do what their API does without the last step. FancyHolograms saves the page it shows with its next automatic save.
+- DecentHolograms makes every hologram clickable while anyone listens to its click event, which puts invisible entities in front of players. ServiceIO only listens while there is a handler.
+- DecentHolograms and HologramLib do not tell which line was clicked. FancyHolograms and GHolo have no clicks on holograms in their API.
+- DecentHolograms only plays sounds of the game, without a source.
 - Every implementation has to be rewritten, including the one in TheNextLvl's Holograms.
 - TheNextLvl's Holograms got pages for this API. It also has lines that cycle through pages of their own, which the API cannot describe: `getLines` returns the first page of such a line, and a conversion copies only that. The line keeps its pages until it is changed itself. A style is read from the first line and set for all of them.
 - DecentHolograms keeps the type, enchantment glint, skull and custom model data of an item, GHolo only its type. FancyHolograms, DecentHolograms and GHolo keep only the type of a block. `getLines` returns what was kept.

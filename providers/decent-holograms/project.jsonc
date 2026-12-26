@@ -4,6 +4,7 @@
   "dev": {
     "com.github.decentsoftware-eu:decentholograms": "^2.10.2",
     "workspace:effect-paper": "*",
+    "workspace:paged-lines": "*",
     "workspace:providers": "*"
   },
   "repositories": [

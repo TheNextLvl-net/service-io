@@ -5,20 +5,26 @@ import net.thenextlvl.service.Feature;
 import net.thenextlvl.service.hologram.Hologram;
 import net.thenextlvl.service.hologram.HologramController;
 import net.thenextlvl.service.hologram.HologramStyle;
+import net.thenextlvl.service.hologram.feature.ClickActions;
 import net.thenextlvl.service.hologram.feature.Pages;
 import net.thenextlvl.service.hologram.feature.Persistence;
+import net.thenextlvl.service.hologram.feature.PrivateHolograms;
 import net.thenextlvl.service.hologram.feature.Styling;
 import net.thenextlvl.service.hologram.feature.ViewPermission;
 import net.thenextlvl.service.hologram.feature.Viewers;
 import net.thenextlvl.service.hologram.line.HologramLine;
 import net.thenextlvl.service.hologram.line.LineSettings;
+import net.thenextlvl.service.hologram.line.PagedLine;
 import net.thenextlvl.service.hologram.line.TextLine;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 final class HologramConverter extends Converter<HologramController> {
@@ -58,16 +64,39 @@ final class HologramConverter extends Converter<HologramController> {
     private Effect<?> convert(final Hologram hologram) {
         final var what = describe(hologram);
         final var pages = pages(hologram).stream().map(page -> supported(what, page)).toList();
-        return target.createHologram(hologram.getName(), hologram.getLocation(), pages.getFirst()).flatMap(created ->
+        return create(hologram, pages.getFirst()).flatMap(created ->
                 copyPages(what, pages, created)
                         .andThen(copyStyle(what, hologram, created))
+                        .andThen(copyClickActions(what, hologram, pages.size(), created))
                         .andThen(copyViewPermission(what, hologram, created))
                         .andThen(copyViewers(what, hologram, created))
                         .andThen(copyPersistence(what, hologram, created)));
     }
 
+    /**
+     * Creates the hologram so that nobody sees it who does not see the one of the source, if the target can do that.
+     */
+    private Effect<Hologram> create(final Hologram hologram, final List<HologramLine> lines) {
+        final var viewers = hologram.getFeature(Viewers.class).filter(feature -> !feature.isVisibleByDefault());
+        final var holograms = target.getFeature(PrivateHolograms.class);
+        return viewers.isPresent() && holograms.isPresent()
+                ? holograms.get().createPrivateHologram(hologram.getName(), hologram.getLocation(), viewers.get().getViewers(), lines)
+                : target.createHologram(hologram.getName(), hologram.getLocation(), lines);
+    }
+
+    private static HologramLine withSettings(final HologramLine line, final UnaryOperator<LineSettings> change) {
+        final var settings = change.apply(line.settings());
+        return line instanceof final PagedLine paged
+                ? new PagedLine(paged.pages().stream().map(page -> withSettings(page, change)).toList(), paged.interval(), settings)
+                : line.withSettings(settings);
+    }
+
+    private static List<HologramLine> withSettings(final List<HologramLine> lines, final UnaryOperator<LineSettings> change) {
+        return lines.stream().map(line -> withSettings(line, change)).toList();
+    }
+
     private static List<HologramLine> plain(final List<HologramLine> lines) {
-        return lines.stream().map(line -> line.withSettings(LineSettings.DEFAULT)).toList();
+        return withSettings(lines, ignored -> LineSettings.DEFAULT);
     }
 
     /**
@@ -75,18 +104,18 @@ final class HologramConverter extends Converter<HologramController> {
      */
     private List<HologramLine> supported(final String what, final List<HologramLine> lines) {
         if (target.canDisplay(lines)) return lines;
-        final var offset = supports(what, "offset", lines, line -> LineSettings.DEFAULT.withOffset(line.settings().offset()));
-        final var style = supports(what, "style", lines, line -> LineSettings.DEFAULT.withStyle(line.settings().style()));
-        final var permission = supports(what, "view permission", lines, line -> LineSettings.DEFAULT.withViewPermission(line.settings().viewPermission()));
-        return lines.stream().map(line -> line.withSettings(new LineSettings(
-                offset ? line.settings().offset() : LineSettings.DEFAULT.offset(),
-                style ? line.settings().style() : null,
-                permission ? line.settings().viewPermission() : null
-        ))).toList();
+        final var offset = supports(what, "offset", lines, settings -> LineSettings.DEFAULT.withOffset(settings.offset()));
+        final var style = supports(what, "style", lines, settings -> LineSettings.DEFAULT.withStyle(settings.style()));
+        final var permission = supports(what, "view permission", lines, settings -> LineSettings.DEFAULT.withViewPermission(settings.viewPermission()));
+        return withSettings(lines, settings -> new LineSettings(
+                offset ? settings.offset() : LineSettings.DEFAULT.offset(),
+                style ? settings.style() : null,
+                permission ? settings.viewPermission() : null
+        ));
     }
 
-    private boolean supports(final String what, final String name, final List<HologramLine> lines, final Function<HologramLine, LineSettings> setting) {
-        if (target.canDisplay(lines.stream().map(line -> line.withSettings(setting.apply(line))).toList())) return true;
+    private boolean supports(final String what, final String name, final List<HologramLine> lines, final UnaryOperator<LineSettings> setting) {
+        if (target.canDisplay(withSettings(lines, setting))) return true;
         report.warn(what + ": the " + name + " of single lines was not converted, the target has none");
         return false;
     }
@@ -115,6 +144,25 @@ final class HologramConverter extends Converter<HologramController> {
         return ifPresent(created, Styling.class, what + ": the style was not converted, the target has none",
                 target -> target.editStyle(ignored -> style)
                         .tap(ignored -> report.expectEqual(style, target.getStyle(), what + ": style")));
+    }
+
+    private Effect<?> copyClickActions(final String what, final Hologram hologram, final int pages, final Hologram created) {
+        final var actions = hologram.getFeature(ClickActions.class).map(source -> IntStream.range(0, pages)
+                .mapToObj(source::getClickActions).toList()).orElseGet(List::of);
+        if (actions.stream().allMatch(Map::isEmpty)) return Effect.succeed(true);
+        return ifPresent(created, ClickActions.class, what + ": the click actions were not converted, the target has none", target -> {
+            Effect<?> copy = Effect.succeed(true);
+            final var copied = created.hasFeature(Pages.class) ? actions.size() : 1;
+            for (var index = 0; index < copied; index++) {
+                final var page = index;
+                copy = copy.andThen(target.setClickActions(page, actions.get(page)))
+                        .tap(ignored -> report.expectEqual(actions.get(page), target.getClickActions(page), what + ": click actions"));
+            }
+            return copy.map(ignored -> true).recover(UnsupportedOperationException.class, e -> {
+                report.warn(what + ": not all click actions were converted: " + e.getMessage());
+                return true;
+            });
+        });
     }
 
     private Effect<?> copyViewPermission(final String what, final Hologram hologram, final Hologram created) {

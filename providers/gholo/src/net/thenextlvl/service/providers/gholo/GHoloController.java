@@ -40,8 +40,9 @@ public final class GHoloController implements HologramController {
                 throw new IllegalArgumentException("There already is a hologram with the name " + name);
             final var holo = GHoloAPI.createHolo(name, SimpleLocation.fromBukkitLocation(position));
             if (holo == null) throw new IllegalStateException("GHolo could not save the hologram " + name);
-            GHoloLines.apply(holo, GHoloLines.write(List.of(), content));
-            return new GHoloHologram(holo);
+            final var hologram = new GHoloHologram(holo);
+            GHoloHologram.CYCLES.write(hologram, List.of(content));
+            return hologram;
         });
     }
 
@@ -51,6 +52,7 @@ public final class GHoloController implements HologramController {
         return Effect.defer(() -> Effect.on(PaperEffects.region(holo.getLocation()), () -> {
             if (GHoloAPI.getHolo(holo.getId()) != holo) return false;
             GHoloAPI.removeHolo(holo);
+            GHoloHologram.CYCLES.forget(holo.getId());
             return true;
         }));
     }

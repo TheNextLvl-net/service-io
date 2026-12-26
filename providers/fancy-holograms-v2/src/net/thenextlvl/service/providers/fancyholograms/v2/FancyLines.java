@@ -10,6 +10,7 @@ import net.thenextlvl.service.hologram.line.BlockLine;
 import net.thenextlvl.service.hologram.line.HologramLine;
 import net.thenextlvl.service.hologram.line.ItemLine;
 import net.thenextlvl.service.hologram.line.LineSettings;
+import net.thenextlvl.service.hologram.line.PagedLine;
 import net.thenextlvl.service.hologram.line.TextLine;
 import org.bukkit.Location;
 import org.jspecify.annotations.NullMarked;
@@ -34,18 +35,21 @@ final class FancyLines {
 
     static boolean canDisplay(final List<? extends HologramLine> lines) {
         return lines.stream().allMatch(line -> line.settings().equals(LineSettings.DEFAULT))
-                && (lines.stream().allMatch(TextLine.class::isInstance)
-                || lines.size() == 1 && (lines.getFirst() instanceof ItemLine || lines.getFirst() instanceof BlockLine));
+                && (allMatch(lines, TextLine.class)
+                || lines.size() == 1 && (allMatch(lines, ItemLine.class) || allMatch(lines, BlockLine.class)));
+    }
+
+    private static boolean allMatch(final List<? extends HologramLine> lines, final Class<? extends HologramLine> type) {
+        return lines.stream().allMatch(line -> line instanceof final PagedLine paged ? allMatch(paged.pages(), type)
+                && paged.pages().stream().allMatch(page -> page.settings().equals(LineSettings.DEFAULT)) : type.isInstance(line));
     }
 
     static HologramData create(final String name, final Location location, final List<HologramLine> lines) {
-        final var data = switch (lines.isEmpty() ? null : lines.getFirst()) {
+        return switch (lines.isEmpty() ? null : lines.getFirst() instanceof final PagedLine paged ? paged.page(0) : lines.getFirst()) {
             case final ItemLine ignored -> new ItemHologramData(name, location);
             case final BlockLine ignored -> new BlockHologramData(name, location);
             case null, default -> new TextHologramData(name, location).setText(new ArrayList<>());
         };
-        write(data, lines);
-        return data;
     }
 
     static List<HologramLine> read(final HologramData data) {
@@ -55,6 +59,24 @@ final class FancyLines {
             case final BlockHologramData block -> List.of(HologramLine.block(block.getBlock().createBlockData()));
             default -> List.of();
         };
+    }
+
+    /**
+     * Checks that a hologram, which cannot change its type, can show the lines on all of their pages.
+     */
+    static void requireDisplayable(final HologramData data, final List<HologramLine> lines) {
+        final var type = switch (data) {
+            case final TextHologramData ignored -> TextLine.class;
+            case final ItemHologramData ignored -> ItemLine.class;
+            default -> BlockLine.class;
+        };
+        if (!canDisplay(lines) || !allMatch(lines, type) || lines.isEmpty() && type != TextLine.class)
+            throw unsupported(data);
+    }
+
+    private static UnsupportedOperationException unsupported(final HologramData data) {
+        return new UnsupportedOperationException("A FancyHolograms hologram shows either text or one item or block and"
+                + " cannot switch between them; this one is of the type " + data.getType());
     }
 
     static void write(final HologramData data, final List<HologramLine> lines) {
@@ -78,8 +100,7 @@ final class FancyLines {
             default -> {
             }
         }
-        throw new UnsupportedOperationException("A FancyHolograms hologram shows either text or one item or block and"
-                + " cannot switch between them; this one is of the type " + data.getType());
+        throw unsupported(data);
     }
 
     /**

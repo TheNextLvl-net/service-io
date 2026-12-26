@@ -13,6 +13,8 @@ import net.thenextlvl.service.hologram.HologramStyle;
 import net.thenextlvl.service.hologram.feature.Styling;
 import net.thenextlvl.service.hologram.feature.ViewPermission;
 import net.thenextlvl.service.hologram.line.HologramLine;
+import net.thenextlvl.service.providers.paged.LineCycles;
+import net.thenextlvl.service.providers.paged.PagedHologram;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.NullMarked;
@@ -31,7 +33,9 @@ import java.util.function.UnaryOperator;
  * A hologram of GHolo, which saves every change right away.
  */
 @NullMarked
-record GHoloHologram(GHolo holo) implements Hologram, ViewPermission, Styling {
+record GHoloHologram(GHolo holo) implements Hologram, ViewPermission, Styling, PagedHologram {
+    static final LineCycles CYCLES = new LineCycles("GHolo", name -> Optional.ofNullable(GHoloAPI.getHolo(name)).map(GHoloHologram::new));
+
     @Override
     public String getName() {
         return holo.getId();
@@ -56,7 +60,7 @@ record GHoloHologram(GHolo holo) implements Hologram, ViewPermission, Styling {
 
     @Override
     public List<HologramLine> getLines() {
-        return GHoloLines.read(holo.getRows());
+        return CYCLES.read(this).getFirst();
     }
 
     @Override
@@ -66,9 +70,29 @@ record GHoloHologram(GHolo holo) implements Hologram, ViewPermission, Styling {
             final var lines = new ArrayList<>(before);
             change.accept(lines);
             if (lines.equals(before)) return false;
-            GHoloLines.apply(holo, GHoloLines.write(holo.getRows(), lines));
+            CYCLES.write(this, List.of(lines));
             return true;
         });
+    }
+
+    @Override
+    public List<List<HologramLine>> readLines() {
+        return List.of(GHoloLines.read(holo.getRows()));
+    }
+
+    @Override
+    public void writeLines(final List<List<HologramLine>> lines) {
+        GHoloLines.apply(holo, GHoloLines.write(holo.getRows(), lines.getFirst()));
+    }
+
+    @Override
+    public void showLines(final List<List<HologramLine>> lines) {
+        GHoloLines.show(holo, GHoloLines.write(holo.getRows(), lines.getFirst()));
+    }
+
+    @Override
+    public boolean isSaved() {
+        return true;
     }
 
     @Override

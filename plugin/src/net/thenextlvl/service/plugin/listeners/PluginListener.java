@@ -28,6 +28,7 @@ import net.thenextlvl.service.providers.fancynpcs.FancyNpcsListener;
 import net.thenextlvl.service.providers.gholo.GHoloController;
 import net.thenextlvl.service.providers.groupmanager.GroupManagerPermissionController;
 import net.thenextlvl.service.providers.hologramlib.HologramLibController;
+import net.thenextlvl.service.providers.hologramlib.HologramLibListener;
 import net.thenextlvl.service.providers.luckperms.LuckPermsPermissionController;
 import net.thenextlvl.service.providers.multibank.MultiBankController;
 import net.thenextlvl.service.providers.openeco.OpenEcoEconomyController;
@@ -116,7 +117,7 @@ public final class PluginListener implements Listener {
                     hookService(plugin, HologramController.class, () -> new GHoloController(), ServicePriority.Normal);
                 }),
                 Map.entry("HologramLib", plugin -> {
-                    hookService(plugin, HologramController.class, () -> new HologramLibController(plugin), ServicePriority.Low);
+                    hookService(plugin, HologramController.class, () -> new HologramLibController(plugin), controller -> new HologramLibListener(), ServicePriority.Low);
                 }),
                 Map.entry("GroupManager", plugin -> {
                     hookService(plugin, PermissionController.class, () -> new GroupManagerPermissionController(), ServicePriority.Normal);

@@ -14,8 +14,13 @@ import net.thenextlvl.service.Feature;
 import net.thenextlvl.service.hologram.Hologram;
 import net.thenextlvl.service.hologram.HologramController;
 import net.thenextlvl.service.hologram.HologramStyle;
+import net.thenextlvl.service.hologram.action.ClickAction;
+import net.thenextlvl.service.hologram.action.ClickType;
+import net.thenextlvl.service.hologram.feature.ClickActions;
+import net.thenextlvl.service.hologram.feature.Clickable;
 import net.thenextlvl.service.hologram.feature.Pages;
 import net.thenextlvl.service.hologram.feature.Persistence;
+import net.thenextlvl.service.hologram.feature.PrivateHolograms;
 import net.thenextlvl.service.hologram.feature.Styling;
 import net.thenextlvl.service.hologram.feature.ViewPermission;
 import net.thenextlvl.service.hologram.feature.Viewers;
@@ -27,12 +32,15 @@ import org.bukkit.World;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.StringJoiner;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -116,6 +124,8 @@ final class HologramScenarios {
                             .andThen(unchanged(hologram.teleport(target), "teleport to the same location"));
                 })
                 .step("line settings", scope -> settings(scope, controller, scope.get(HOLOGRAM)))
+                .step("paged line", scope -> pagedLine(controller, scope.get(HOLOGRAM)))
+                .step("click actions", scope -> feature(scope, ClickActions.class, HologramScenarios::clickActions))
                 .step("style", scope -> feature(scope, Styling.class, HologramScenarios::style))
                 .step("more styles", scope -> feature(scope, Styling.class, styling -> styles(scope, styling)))
                 .step("pages", scope -> feature(scope, Pages.class, HologramScenarios::pages))
@@ -180,10 +190,17 @@ final class HologramScenarios {
                     return Effect.succeed(true);
                 })
                 .step("viewers", scope -> feature(scope, Viewers.class, viewers -> viewers(viewers, scope.get(HOLOGRAM), scope.get(player))))
+                .step("click handler", scope -> feature(scope, Clickable.class, clickable -> clickHandler(clickable, controller.getPlugin())))
                 .step("page of the player", scope -> feature(scope, Pages.class, pages -> pages
                         .setPages(List.of(List.of(FIRST), List.of(SECOND)))
                         .andThen(Effect.defer(() -> pages.setPage(scope.get(player), 1)))
                         .tap(changed -> scope.note(changed ? "shows page " + pages.getPage(scope.get(player)) : "page not changed"))))
+                .step("private hologram", scope -> controller.getFeature(PrivateHolograms.class)
+                        .<Effect<?>>map(holograms -> privateHologram(controller, holograms, scope.get(LOCATION), scope.get(player)))
+                        .orElseGet(() -> Effect.sync(() -> {
+                            scope.note("not supported");
+                            return true;
+                        })))
                 .cleanup("delete hologram", HOLOGRAM, hologram -> delete(controller, hologram))
                 .cleanup("hologram is gone", HOLOGRAM, hologram -> gone(controller, hologram))
                 .build();
@@ -251,6 +268,56 @@ final class HologramScenarios {
             return changes;
         }).andThen(Effect.defer(() -> hologram.setLines(before)))
                 .tap(ignored -> Expect.equal(before, hologram.getLines(), "getLines() after removing settings"));
+    }
+
+    /**
+     * Waits until the pages of a line were turned a few times, which must not change what the line is.
+     */
+    private static Effect<?> pagedLine(final HologramController controller, final Hologram hologram) {
+        final var before = hologram.getLines();
+        final var lines = List.of(HologramLine.paged(Duration.ofMillis(100), FIRST, SECOND, THIRD), SECOND);
+        Expect.that(controller.canDisplay(lines), "canDisplay() is false for a paged line");
+        return Checks.changes(hologram.setLines(lines), "setLines with a paged line")
+                .tap(ignored -> Expect.equal(lines, hologram.getLines(), "getLines() with a paged line"))
+                .andThen(Effect.sleep(Duration.ofMillis(350)))
+                .tap(ignored -> Expect.equal(lines, hologram.getLines(), "getLines() after the page turned"))
+                .andThen(Effect.defer(() -> unchanged(hologram.setLines(lines), "setLines with the same paged line")))
+                .andThen(Effect.defer(() -> Checks.changes(hologram.setLines(before), "setLines without a paged line")))
+                .tap(ignored -> Expect.equal(before, hologram.getLines(), "getLines() after removing the paged line"));
+    }
+
+    private static Effect<?> clickActions(final ClickActions clickable) {
+        final var actions = Map.of(
+                ClickType.LEFT, List.of(new ClickAction.PlayerCommand("help"), new ClickAction.ConsoleCommand("say {player}")),
+                ClickType.SHIFT_RIGHT, List.<ClickAction>of(new ClickAction.Message(Component.text("Hello {player}", NamedTextColor.GOLD)),
+                        new ClickAction.NextPage(), new ClickAction.ShowPage(0))
+        );
+        Expect.equal(Map.of(), clickable.getClickActions(0), "getClickActions() of a new hologram");
+        return Checks.changes(clickable.setClickActions(0, actions), "setClickActions")
+                .tap(ignored -> Expect.equal(actions, clickable.getClickActions(0), "getClickActions()"))
+                .andThen(Effect.defer(() -> unchanged(clickable.setClickActions(0, actions), "setClickActions with the same actions")))
+                .andThen(Effect.defer(() -> Checks.changes(clickable.setClickActions(0, Map.of()), "setClickActions")))
+                .tap(ignored -> Expect.equal(Map.of(), clickable.getClickActions(0), "getClickActions() after removing them"));
+    }
+
+    private static Effect<?> clickHandler(final Clickable clickable, final Plugin plugin) {
+        return Checks.changes(clickable.onClick(plugin, ignored -> {
+        }), "onClick").andThen(Checks.changes(clickable.removeClickHandler(plugin), "removeClickHandler"))
+                .andThen(unchanged(clickable.removeClickHandler(plugin), "removeClickHandler without a handler"));
+    }
+
+    private static Effect<?> privateHologram(
+            final HologramController controller, final PrivateHolograms holograms, final Location location, final Player player
+    ) {
+        return unusedName(controller).flatMap(name -> holograms.createPrivateHologram(name, location, List.of(player), List.of(FIRST)))
+                .flatMap(hologram -> Effect.defer(() -> {
+                    final var viewers = hologram.require(Viewers.class);
+                    Expect.that(!viewers.isVisibleByDefault(), "a private hologram is visible by default");
+                    Expect.that(hologram.canSee(player), "a viewer cannot see their private hologram");
+                    Expect.equal(Set.of(player), viewers.getViewers(), "getViewers() of a private hologram");
+                    return Checks.changes(viewers.removeViewer(player), "removeViewer");
+                }).tap(ignored -> Expect.that(!hologram.canSee(player), "a removed viewer still sees the private hologram"))
+                        .ensuring(delete(controller, hologram)));
     }
 
     /**

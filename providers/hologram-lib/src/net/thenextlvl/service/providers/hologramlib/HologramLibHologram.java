@@ -6,14 +6,20 @@ import net.thenextlvl.effect.Effect;
 import net.thenextlvl.effect.paper.PaperEffects;
 import net.thenextlvl.service.hologram.Hologram;
 import net.thenextlvl.service.hologram.HologramStyle;
+import net.thenextlvl.service.hologram.action.ClickHandlers;
+import net.thenextlvl.service.hologram.action.HologramClick;
+import net.thenextlvl.service.hologram.feature.Clickable;
 import net.thenextlvl.service.hologram.feature.Styling;
 import net.thenextlvl.service.hologram.feature.Viewers;
 import net.thenextlvl.service.hologram.line.HologramLine;
+import net.thenextlvl.service.providers.paged.LineCycles;
+import net.thenextlvl.service.providers.paged.PagedHologram;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.entity.Display.Brightness;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
 import org.joml.Vector3f;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -30,7 +36,9 @@ import java.util.stream.Collectors;
 
 @NullMarked
 record HologramLibHologram(
-        com.maximde.hologramlib.hologram.Hologram<?> hologram) implements Hologram, Viewers, Styling {
+        com.maximde.hologramlib.hologram.Hologram<?> hologram) implements Hologram, Viewers, Styling, Clickable, PagedHologram {
+    static final LineCycles CYCLES = new LineCycles("HologramLib", name -> HologramLibController.manager().getHologram(name).map(HologramLibHologram::new));
+    static final ClickHandlers<String> CLICKS = new ClickHandlers<>();
     /**
      * How many blocks a view range of 1 is.
      */
@@ -60,7 +68,7 @@ record HologramLibHologram(
 
     @Override
     public List<HologramLine> getLines() {
-        return HologramLibLines.read(hologram);
+        return CYCLES.read(this).getFirst();
     }
 
     @Override
@@ -70,9 +78,49 @@ record HologramLibHologram(
             final var lines = new ArrayList<>(before);
             change.accept(lines);
             if (lines.equals(before)) return false;
-            HologramLibLines.write(hologram, lines).update();
+            HologramLibLines.requireDisplayable(hologram, lines);
+            CYCLES.write(this, List.of(lines));
             return true;
         });
+    }
+
+    @Override
+    public List<List<HologramLine>> readLines() {
+        return List.of(HologramLibLines.read(hologram));
+    }
+
+    @Override
+    public void writeLines(final List<List<HologramLine>> lines) {
+        HologramLibLines.write(hologram, lines.getFirst());
+        if (hologram.getLocation() != null) hologram.update();
+    }
+
+    @Override
+    public boolean isSaved() {
+        return false;
+    }
+
+    /**
+     * {@inheritDoc}
+     * <p>
+     * HologramLib reports clicks on a box around the hologram, which it only has after it is told what to do on a click.
+     */
+    @Override
+    public Effect<Boolean> onClick(final Plugin plugin, final Consumer<? super HologramClick> handler) {
+        return change(() -> {
+            final var changed = CLICKS.set(getName(), plugin, handler);
+            if (hologram.getInteractionBox() == null) {
+                hologram.onInteract(ignored -> {
+                });
+                HologramLibController.manager().spawn(hologram.getInteractionBox(), getLocation());
+            }
+            return changed;
+        });
+    }
+
+    @Override
+    public Effect<Boolean> removeClickHandler(final Plugin plugin) {
+        return Effect.of(() -> CLICKS.remove(getName(), plugin));
     }
 
     @Override

@@ -1,21 +1,26 @@
 package net.thenextlvl.service.providers.fancyholograms.v2;
 
 import de.oliver.fancyholograms.api.FancyHologramsPlugin;
+import de.oliver.fancyholograms.api.data.property.Visibility;
 import de.oliver.fancyholograms.api.data.property.Visibility.ManualVisibility;
 import net.thenextlvl.effect.Effect;
 import net.thenextlvl.effect.paper.PaperEffects;
 import net.thenextlvl.service.hologram.Hologram;
 import net.thenextlvl.service.hologram.HologramController;
+import net.thenextlvl.service.hologram.feature.PrivateHolograms;
 import net.thenextlvl.service.hologram.line.HologramLine;
 import org.bukkit.Location;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
 @NullMarked
-public final class FancyHologramController implements HologramController {
+public final class FancyHologramController implements HologramController, PrivateHolograms {
     @Override
     public Optional<Hologram> getHologram(final String name) {
         return FancyHologramsPlugin.get().getHologramManager().getHologram(name).map(FancyHologram::new);
@@ -33,17 +38,33 @@ public final class FancyHologramController implements HologramController {
 
     @Override
     public Effect<Hologram> createHologram(final String name, final Location location, final List<? extends HologramLine> lines) {
+        return create(name, location, lines, null);
+    }
+
+    @Override
+    public Effect<Hologram> createPrivateHologram(final String name, final Location location, final Collection<? extends Player> viewers, final List<? extends HologramLine> lines) {
+        return create(name, location, lines, List.copyOf(viewers));
+    }
+
+    private Effect<Hologram> create(final String name, final Location location, final List<? extends HologramLine> lines, @Nullable final List<Player> viewers) {
         final var position = location.clone();
         final var content = List.<HologramLine>copyOf(lines);
         return Effect.on(PaperEffects.region(position), () -> {
             if (getHologram(name).isPresent())
                 throw new IllegalArgumentException("There already is a hologram with the name " + name);
             final var data = FancyLines.create(name, position.clone(), content);
+            FancyLines.requireDisplayable(data, content);
             data.setPersistent(false);
-            final var manager = FancyHologramsPlugin.get().getHologramManager();
-            final var hologram = manager.create(data);
-            manager.addHologram(hologram);
-            return new FancyHologram(hologram);
+            if (viewers != null) {
+                data.setVisibility(Visibility.MANUAL);
+                ManualVisibility.remove(name);
+                viewers.forEach(viewer -> ManualVisibility.addDistantViewer(name, viewer.getUniqueId()));
+            }
+            final var hologram = FancyHologramsPlugin.get().getHologramManager().create(data);
+            final var created = new FancyHologram(hologram);
+            FancyHologram.CYCLES.write(created, List.of(content));
+            FancyHologramsPlugin.get().getHologramManager().addHologram(hologram);
+            return created;
         });
     }
 
@@ -55,6 +76,7 @@ public final class FancyHologramController implements HologramController {
                 return false;
             FancyHologramsPlugin.get().getHologramManager().removeHologram(fancy);
             ManualVisibility.remove(fancy);
+            FancyHologram.CYCLES.forget(fancy.getData().getName());
             return true;
         }));
     }
