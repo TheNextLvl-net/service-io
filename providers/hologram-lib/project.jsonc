@@ -1,0 +1,15 @@
+{
+  "$schema": "https://github.com/java-package-manager/jpm/releases/latest/download/project.schema.json",
+  "name": "hologram-lib",
+  "dev": {
+    "github:maximjsx/HologramLib": "2.0.3",
+    "com.github.retrooper:packetevents-spigot": "^2.15.1",
+    "workspace:effect-paper": "*",
+    "workspace:providers": "*"
+  },
+  "repositories": [
+    "https://jitpack.io",
+    "https://repo.codemc.io/repository/maven-releases/",
+    "https://repo.viaversion.com"
+  ]
+}

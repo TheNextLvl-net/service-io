@@ -86,7 +86,7 @@ public final class PluginDiagnostics {
             scenarios.register(provider, controller.getName()).ifPresent(subject ->
                     plugin.getComponentLogger().debug("Registered the diagnostics of {}", subject));
         } catch (final RuntimeException e) {
-            plugin.getComponentLogger().warn("Failed to register the diagnostics of {}", provider.getClass().getName(), e);
+            plugin.getComponentLogger().error("Failed to register the diagnostics of {}", provider.getClass().getName(), e);
         }
     }
 

@@ -1,92 +1,64 @@
 package net.thenextlvl.service.hologram.line;
 
-import net.thenextlvl.service.hologram.Hologram;
-import net.thenextlvl.service.hologram.HologramCapability;
-import net.thenextlvl.service.hologram.LineType;
-import org.bukkit.World;
-import org.bukkit.entity.Player;
-import org.jspecify.annotations.Nullable;
-
-import java.util.Optional;
+import net.kyori.adventure.text.Component;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.entity.EntityType;
+import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.Contract;
 
 /**
- * Represents a line within a hologram.
- * <p>
- * Hologram lines form a type hierarchy based on their content and behavior:
- * <ul>
- *     <li>{@link StaticHologramLine} — a line with fixed, non-cycling content
- *         <ul>
- *             <li>{@link BlockHologramLine} — displays a block</li>
- *             <li>{@link EntityHologramLine} — displays an entity</li>
- *             <li>{@link ItemHologramLine} — displays an item</li>
- *             <li>{@link TextHologramLine} — displays text</li>
- *         </ul>
- *     </li>
- *     <li>{@link PagedHologramLine} — a line that cycles through multiple pages of static content</li>
- * </ul>
- * <p>
- * Some hologram providers are backed by display entities (e.g., {@code TextDisplay}, {@code ItemDisplay}).
- * In that case, the line implementations may additionally implement {@link DisplayHologramLine},
- * which provides access to display-entity specific properties such as transformations, interpolation,
- * shadow, brightness, and view range.
- * <p>
- * Whether a provider is display-backed can be checked using the
- * {@link HologramCapability#DISPLAY_BACKED} capability or by testing {@code line instanceof DisplayHologramLine}.
+ * What a line of a hologram shows. Lines are values: to change a line, replace it with another one.
  *
- * @see StaticHologramLine
- * @see PagedHologramLine
- * @see DisplayHologramLine
- * @since 3.0.0
+ * @see net.thenextlvl.service.hologram.Hologram#editLines(java.util.function.Consumer)
+ * @since 2.2.0
  */
-public interface HologramLine {
+public sealed interface HologramLine permits TextLine, ItemLine, BlockLine, EntityLine {
     /**
-     * Gets the hologram this line belongs to.
+     * Creates a line that shows text. Placeholders of PlaceholderAPI in it are replaced if the
+     * plugin of the hologram supports them.
      *
-     * @return the hologram
+     * @param text the text
+     * @return the line
      * @since 3.0.0
      */
-    Hologram getHologram();
+    @Contract(value = "_ -> new", pure = true)
+    static TextLine text(final Component text) {
+        return new TextLine(text);
+    }
 
     /**
-     * Gets the type of this line.
+     * Creates a line that shows an item.
      *
-     * @return the line type
+     * @param item the item
+     * @return the line
      * @since 3.0.0
      */
-    LineType getType();
+    @Contract(value = "_ -> new", pure = true)
+    static ItemLine item(final ItemStack item) {
+        return new ItemLine(item);
+    }
 
     /**
-     * Gets the world of this line.
+     * Creates a line that shows a block.
      *
-     * @return the world
+     * @param block the block
+     * @return the line
      * @since 3.0.0
      */
-    World getWorld();
+    @Contract(value = "_ -> new", pure = true)
+    static BlockLine block(final BlockData block) {
+        return new BlockLine(block);
+    }
 
     /**
-     * Returns the view permission of this line.
+     * Creates a line that shows an entity.
      *
-     * @return the view permission, or empty if not set
+     * @param type the type of the entity
+     * @return the line
      * @since 3.0.0
      */
-    Optional<String> getViewPermission();
-
-    /**
-     * Sets the view permission of this line.
-     *
-     * @param permission the view permission, or null to unset
-     * @return {@code true} if the view permission was changed, {@code false} otherwise
-     * @since 3.0.0
-     */
-    boolean setViewPermission(@Nullable String permission);
-
-    /**
-     * Checks if the given player can see this line.
-     *
-     * @param player the player
-     * @return {@code true} if the given player can see this line, {@code false} otherwise
-     * @see #getViewPermission()
-     * @since 3.0.0
-     */
-    boolean canSee(Player player);
+    @Contract(value = "_ -> new", pure = true)
+    static EntityLine entity(final EntityType type) {
+        return new EntityLine(type);
+    }
 }

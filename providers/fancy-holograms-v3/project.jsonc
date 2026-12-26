@@ -3,6 +3,7 @@
   "name": "fancy-holograms-v3",
   "dev": {
     "de.oliver:FancyHolograms": "3.0.0-SNAPSHOT.4",
+    "workspace:effect-paper": "*",
     "workspace:providers": "*"
   },
   "repositories": [

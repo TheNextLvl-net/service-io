@@ -43,7 +43,15 @@ dependencies:
       load: "AFTER"
       required: false
       join-classpath: true
+    GHolo:
+      load: "AFTER"
+      required: false
+      join-classpath: true
     GroupManager:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    HologramLib:
       load: "AFTER"
       required: false
       join-classpath: true

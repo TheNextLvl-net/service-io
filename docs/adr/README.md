@@ -25,3 +25,4 @@ Each record describes one decision: the context it was made in, what was decided
 | [0020](0020-economy-api.md)                    | The economy and bank API of version 3                   | Accepted   |
 | [0021](0021-economy-adapters.md)               | Economy and bank adapters                               | Accepted   |
 | [0022](0022-permission-api.md)                 | The permission API of version 3                         | Accepted   |
+| [0023](0023-hologram-api.md)                   | The hologram API of version 3                           | Accepted   |

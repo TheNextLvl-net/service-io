@@ -3,7 +3,10 @@
   "name": "decent-holograms",
   "dev": {
     "com.github.decentsoftware-eu:decentholograms": "^2.10.2",
+    "workspace:effect-paper": "*",
     "workspace:providers": "*"
   },
-  "repositories": ["https://jitpack.io"]
+  "repositories": [
+    "https://jitpack.io"
+  ]
 }

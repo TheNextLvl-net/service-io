@@ -10,6 +10,7 @@ module net.thenextlvl.services {
     exports net.thenextlvl.service.economy.currency;
     exports net.thenextlvl.service.economy.feature;
     exports net.thenextlvl.service.economy;
+    exports net.thenextlvl.service.hologram.feature;
     exports net.thenextlvl.service.hologram.line;
     exports net.thenextlvl.service.hologram;
     exports net.thenextlvl.service.permission.feature;

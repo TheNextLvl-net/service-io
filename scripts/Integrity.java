@@ -77,6 +77,7 @@ import java.util.zip.ZipFile;
  *         <li>{@code default}: LuckPerms, PlaceholderAPI, Citizens, FancyNpcs, DecentHolograms, FancyHolograms 3</li>
  *         <li>{@code legacy}: GroupManager and FancyHolograms 2, which cannot share a server with the above</li>
  *         <li>{@code holograms}: TheNextLvl's Holograms, which implements ServiceIO's hologram service itself</li>
+ *         <li>{@code packet-holograms}: GHolo and HologramLib, the latter with packetevents</li>
  *         <li>{@code essentials}, {@code excellent-economy}, {@code player-points}, {@code ez-economy},
  *         {@code z-essentials}: one natively supported economy each; most of them are also tested through their
  *         Vault economy</li>
@@ -140,6 +141,15 @@ public final class Integrity {
     private static final Plugin GROUP_MANAGER = new Plugin("GroupManager", "GroupManager-3.2.jar",
             "https://github.com/ElgarL/GroupManager/releases/download/v3.2/GroupManager.jar", "SHA-256",
             "7c9fa7e2ea5b3ff2b114be876b2521976408e78ec1587ee56f4aae65521f30ef");
+    private static final Plugin GHOLO = new Plugin("GHolo", "GHolo-2.7.0.jar",
+            "https://cdn.modrinth.com/data/3jCj3ElB/versions/NwMrO0Y3/GHolo-2.7.0.jar", "SHA-512",
+            "175ac682e08e49dfe55d4748d387df5c6cf597235dad9be4395aa31f96e65eb005fe9e6041b3d4765396bf403c11ec692580a62537aedfd36a54cf57ba78e7d3");
+    private static final Plugin HOLOGRAM_LIB = new Plugin("HologramLib", "HologramLib-2.1.1.jar",
+            "https://cdn.modrinth.com/data/bDTfffy3/versions/uadHLaNO/HologramLib-2.1.1.jar", "SHA-512",
+            "ce302ca10e7cdf06995de90de9fcc1d4334f822f47a3f1e0d021d8d4fde111597e7992782fe9e4921ec7a2bfa1f7ca35f39dfc3f07ac32ed905b5631a1858d96");
+    private static final Plugin PACKET_EVENTS = new Plugin("packetevents", "packetevents-spigot-2.15.1.jar",
+            "https://cdn.modrinth.com/data/HYKaKraK/versions/qayhOCO2/packetevents-spigot-2.15.1.jar", "SHA-512",
+            "778350591da94d0bfe81641310a0707c66d5965dd42af65f92ceaedd079266c40a79afb3736968e18bd045b578fce79f692663cff69438e0d00fc945dd8545ae");
     private static final Plugin HOLOGRAMS = new Plugin("Holograms", "holograms-1.5.5-all.jar",
             "https://hangarcdn.papermc.io/plugins/TheNextLvl/Holograms/versions/1.5.5/PAPER/holograms-1.5.5-all.jar", "SHA-256",
             "296e3d546d409928f0e67a017049310ce8be439712315620153754cc833f4586");
@@ -193,7 +203,7 @@ public final class Integrity {
             "ae2a7dbbacf235acead7d425e5a1343e8f84c190579eeb598cb4f45174b7053d1325772d1729d15593f6605b1d822bb8bcb20c157ae15600f4369c8712b5eed9");
 
     private static final Map<String, List<Plugin>> PROFILES = profiles();
-    private static final List<String> DEFAULT_PROFILES = List.of("default", "legacy", "holograms",
+    private static final List<String> DEFAULT_PROFILES = List.of("default", "legacy", "holograms", "packet-holograms",
             "essentials", "excellent-economy", "player-points", "ez-economy", "z-essentials", "open-eco", "banks",
             "redis-economy", "total-economy", "vaultunlocked-2.15");
     private static final Map<String, Backend> BACKENDS = Map.of("redis-economy", Backend.REDIS, "total-economy", Backend.MARIADB);
@@ -280,6 +290,7 @@ public final class Integrity {
         profiles.put("default", List.of(LUCKPERMS, PLACEHOLDER_API, CITIZENS, FANCY_NPCS, DECENT_HOLOGRAMS, FANCY_HOLOGRAMS_3));
         profiles.put("legacy", List.of(GROUP_MANAGER, FANCY_HOLOGRAMS_2));
         profiles.put("holograms", List.of(HOLOGRAMS));
+        profiles.put("packet-holograms", List.of(GHOLO, PACKET_EVENTS, HOLOGRAM_LIB));
         profiles.put("essentials", List.of(ESSENTIALS));
         profiles.put("excellent-economy", List.of(NIGHTCORE, EXCELLENT_ECONOMY));
         profiles.put("player-points", List.of(PLAYER_POINTS));

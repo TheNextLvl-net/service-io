@@ -428,13 +428,13 @@ public final class Scenario {
         }
 
         /**
-         * Runs the step added last only if a condition holds when it is the step's turn, for example a capability
-         * the provider claims. Otherwise the step is {@link Status#SKIPPED skipped} with the reason, and the scenario
+         * Runs the step added last only if a condition holds when it is the step's turn, for example a feature
+         * of the provider. Otherwise the step is {@link Status#SKIPPED skipped} with the reason, and the scenario
          * goes on with the next step. A condition that throws fails the step.
          *
          * <pre>{@code
-         * .step("text lines", scope -> addTextLine(scope.get(HOLOGRAM)))
-         * .onlyIf(scope -> controller.hasCapability(TEXT_LINES), "the provider does not support text lines")
+         * .step("group membership", scope -> joinGroup(scope.get(USER)))
+         * .onlyIf(scope -> controller.hasFeature(Groups.class), "the provider has no groups")
          * }</pre>
          *
          * @param condition whether the step runs

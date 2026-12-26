@@ -1,318 +1,178 @@
 package net.thenextlvl.service.providers.fancyholograms.v3;
 
 import com.fancyinnovations.fancyholograms.api.FancyHolograms;
-import com.fancyinnovations.fancyholograms.api.data.BlockHologramData;
-import com.fancyinnovations.fancyholograms.api.data.ItemHologramData;
+import com.fancyinnovations.fancyholograms.api.data.DisplayHologramData;
 import com.fancyinnovations.fancyholograms.api.data.TextHologramData;
 import com.fancyinnovations.fancyholograms.api.data.property.Visibility;
+import com.fancyinnovations.fancyholograms.api.data.property.Visibility.ManualVisibility;
 import net.thenextlvl.effect.Effect;
-import net.thenextlvl.service.capability.CapabilityException;
+import net.thenextlvl.effect.paper.PaperEffects;
 import net.thenextlvl.service.hologram.Hologram;
-import net.thenextlvl.service.hologram.HologramCapability;
-import net.thenextlvl.service.hologram.line.BlockHologramLine;
-import net.thenextlvl.service.hologram.line.EntityHologramLine;
+import net.thenextlvl.service.hologram.HologramStyle;
+import net.thenextlvl.service.hologram.feature.Persistence;
+import net.thenextlvl.service.hologram.feature.Styling;
+import net.thenextlvl.service.hologram.feature.Viewers;
 import net.thenextlvl.service.hologram.line.HologramLine;
-import net.thenextlvl.service.hologram.line.ItemHologramLine;
-import net.thenextlvl.service.hologram.line.PagedHologramLine;
-import net.thenextlvl.service.hologram.line.TextHologramLine;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.World;
-import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
-import org.jetbrains.annotations.Unmodifiable;
+import org.joml.Vector3f;
 import org.jspecify.annotations.NullMarked;
-import org.jspecify.annotations.Nullable;
 
-import java.util.Collection;
-import java.util.Iterator;
-import java.util.Objects;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+/**
+ * A hologram of FancyHolograms, which itself sends changes to players within a second.
+ */
 @NullMarked
-public record FancyHologram(com.fancyinnovations.fancyholograms.api.hologram.Hologram hologram) implements Hologram {
-    @Override
-    public Effect<Boolean> teleportAsync(final Location location) {
-        return Effect.of(() -> {
-            hologram().getData().setLocation(location);
-            FancyHolograms.get().getController().refreshHologram(hologram, getTrackedBy().toList());
-            return true;
-        });
-    }
-
-    @Override
-    public Stream<HologramLine> getLines() {
-        return Stream.of(switch (hologram().getData().getType()) {
-            case BLOCK -> new FancyBlockHologramLine(this, (BlockHologramData) hologram().getData());
-            case ITEM -> new FancyItemHologramLine(this, (ItemHologramData) hologram().getData());
-            case TEXT -> new FancyTextHologramLine(this, (TextHologramData) hologram().getData());
-        });
-    }
-
-    @Override
-    public int getLineCount() {
-        return 1;
-    }
-
-    @Override
-    public Optional<HologramLine> getLine(final int index) {
-        if (index != 0) return Optional.empty();
-        return getLines().findAny();
-    }
-
-    @Override
-    public <T extends HologramLine> Optional<T> getLine(final int index, final Class<T> type) {
-        return getLine(index).filter(type::isInstance).map(type::cast);
-    }
-
-    @Override
-    public int getLineIndex(final HologramLine line) {
-        return line instanceof FancyHologramLine<?> ? 0 : -1;
-    }
-
-    @Override
-    public boolean removeLine(final HologramLine line) {
-        return false;
-    }
-
-    @Override
-    public boolean removeLine(final int index) {
-        return false;
-    }
-
-    @Override
-    public boolean removeLines(final Collection<HologramLine> lines) {
-        return false;
-    }
-
-    @Override
-    public boolean clearLines() {
-        return false;
-    }
-
-    @Override
-    public boolean hasLine(final HologramLine line) {
-        return line instanceof final FancyHologramLine<?> fancy && equals(fancy.hologram);
-    }
-
-    @Override
-    public boolean moveLine(final int from, final int to) {
-        return false;
-    }
-
-    @Override
-    public boolean swapLines(final int line1, final int line2) {
-        return false;
-    }
-
-    @Override
-    public EntityHologramLine addEntityLine(final EntityType entityType) throws IllegalArgumentException, CapabilityException {
-        throw new CapabilityException("FancyHolograms does not support entity lines", HologramCapability.ENTITY_LINES);
-    }
-
-    @Override
-    public EntityHologramLine addEntityLine(final int index, final EntityType entityType) throws IllegalArgumentException, IndexOutOfBoundsException, CapabilityException {
-        throw new CapabilityException("FancyHolograms does not support entity lines", HologramCapability.ENTITY_LINES);
-    }
-
-    @Override
-    public BlockHologramLine addBlockLine() throws CapabilityException {
-        throw new CapabilityException("FancyHolograms does not support multiline holograms", HologramCapability.MULTILINE);
-    }
-
-    @Override
-    public BlockHologramLine addBlockLine(final int index) throws IndexOutOfBoundsException, CapabilityException {
-        throw new CapabilityException("FancyHolograms does not support multiline holograms", HologramCapability.MULTILINE);
-    }
-
-    @Override
-    public ItemHologramLine addItemLine() throws CapabilityException {
-        throw new CapabilityException("FancyHolograms does not support multiline holograms", HologramCapability.MULTILINE);
-    }
-
-    @Override
-    public ItemHologramLine addItemLine(final int index) throws IndexOutOfBoundsException, CapabilityException {
-        throw new CapabilityException("FancyHolograms does not support multiline holograms", HologramCapability.MULTILINE);
-    }
-
-    @Override
-    public TextHologramLine addTextLine() throws CapabilityException {
-        throw new CapabilityException("FancyHolograms does not support multiline holograms", HologramCapability.MULTILINE);
-    }
-
-    @Override
-    public TextHologramLine addTextLine(final int index) throws IndexOutOfBoundsException, CapabilityException {
-        throw new CapabilityException("FancyHolograms does not support multiline holograms", HologramCapability.MULTILINE);
-    }
-
-    @Override
-    public PagedHologramLine addPagedLine() throws CapabilityException {
-        throw new CapabilityException("FancyHolograms does not support pagination", HologramCapability.PAGINATION);
-    }
-
-    @Override
-    public PagedHologramLine addPagedLine(final int index) throws IndexOutOfBoundsException, CapabilityException {
-        throw new CapabilityException("FancyHolograms does not support pagination", HologramCapability.PAGINATION);
-    }
-
-    @Override
-    public PagedHologramLine setPagedLine(final int index) throws IndexOutOfBoundsException, CapabilityException {
-        throw new CapabilityException("FancyHolograms does not support pagination", HologramCapability.PAGINATION);
-    }
-
-    @Override
-    public EntityHologramLine setEntityLine(final int index, final EntityType entityType) throws IllegalArgumentException, IndexOutOfBoundsException, CapabilityException {
-        throw new CapabilityException("FancyHolograms does not support entity lines", HologramCapability.ENTITY_LINES);
-    }
-
-    @Override
-    public BlockHologramLine setBlockLine(final int index) throws IndexOutOfBoundsException, CapabilityException {
-        throw new CapabilityException("FancyHolograms does not support multiline holograms", HologramCapability.MULTILINE);
-    }
-
-    @Override
-    public ItemHologramLine setItemLine(final int index) throws IndexOutOfBoundsException, CapabilityException {
-        throw new CapabilityException("FancyHolograms does not support multiline holograms", HologramCapability.MULTILINE);
-    }
-
-    @Override
-    public TextHologramLine setTextLine(final int index) throws IndexOutOfBoundsException, CapabilityException {
-        throw new CapabilityException("FancyHolograms does not support multiline holograms", HologramCapability.MULTILINE);
-    }
-
-    @Override
-    public Optional<String> getViewPermission() {
-        return Optional.empty();
-    }
-
-    @Override
-    public boolean setViewPermission(@Nullable final String permission) {
-        return false;
-    }
-
-    @Override
-    public Stream<Player> getTrackedBy() {
-        return hologram().getViewers().stream()
-                .map(Bukkit::getPlayer)
-                .filter(Objects::nonNull);
-    }
-
-    @Override
-    public @Unmodifiable Set<UUID> getViewers() {
-        return Bukkit.getOnlinePlayers().stream()
-                .map(Player::getUniqueId)
-                .filter(this::isViewer)
-                .collect(Collectors.toUnmodifiableSet());
-    }
-
-    @Override
-    public boolean addViewer(final UUID player) {
-        if (isVisibleByDefault() || isViewer(player)) return false;
-        Visibility.ManualVisibility.addDistantViewer(hologram(), player);
-        final var online = Bukkit.getPlayer(player);
-        if (online != null && canSee(online))
-            hologram.spawnTo(online);
-        return true;
-    }
-
-    @Override
-    public boolean addViewers(final Collection<UUID> players) {
-        return players.stream().map(this::addViewer).reduce(false, Boolean::logicalOr);
-    }
-
-    @Override
-    public boolean removeViewer(final UUID player) {
-        if (!isViewer(player)) return false;
-        Visibility.ManualVisibility.removeDistantViewer(hologram(), player);
-        final var online = Bukkit.getPlayer(player);
-        if (online == null) return true;
-        hologram.despawnFrom(online);
-        return true;
-    }
-
-    @Override
-    public boolean removeViewers(final Collection<UUID> players) {
-        return players.stream().map(this::removeViewer).reduce(false, Boolean::logicalOr);
-    }
-
-    @Override
-    public boolean isViewer(final UUID player) {
-        if (isVisibleByDefault()) return false;
-        final var online = Bukkit.getPlayer(player);
-        return online != null && Visibility.ManualVisibility.canSee(online, hologram());
-    }
-
-    @Override
-    public boolean isTrackedBy(final Player player) {
-        return hologram().isViewer(player);
-    }
-
-    @Override
-    public boolean canSee(final Player player) {
-        final var data = hologram.getData();
-        if (!data.getVisibility().canSee(player, hologram)) return false;
-        final var location = data.getLocation();
-        if (location.getWorld() == null || !location.getWorld().equals(player.getWorld())) return false;
-        final var distance = (double) data.getVisibilityDistance();
-        return location.distanceSquared(player.getLocation()) <= distance * distance;
-    }
-
-    @Override
-    public boolean isVisibleByDefault() {
-        return hologram().getData().getVisibility().equals(Visibility.ALL);
-    }
-
-    @Override
-    public boolean setVisibleByDefault(final boolean visible) {
-        final var current = hologram().getData().getVisibility().equals(Visibility.ALL);
-        if (current == visible) return false;
-        hologram().getData().setVisibility(visible ? Visibility.ALL : Visibility.MANUAL);
-        return true;
-    }
-
+record FancyHologram(
+        com.fancyinnovations.fancyholograms.api.hologram.Hologram hologram) implements Hologram, Persistence, Viewers, Styling {
     @Override
     public String getName() {
         return hologram.getData().getName();
     }
 
     @Override
-    public boolean setName(final String name) {
-        return false;
+    public Location getLocation() {
+        return hologram.getData().getLocation().clone();
+    }
+
+    @Override
+    public Effect<Boolean> teleport(final Location location) {
+        final var target = location.clone();
+        return change(() -> {
+            if (target.equals(getLocation())) return false;
+            hologram.getData().setLocation(target.clone());
+            return true;
+        });
+    }
+
+    @Override
+    public List<HologramLine> getLines() {
+        return FancyLines.read(hologram.getData());
+    }
+
+    @Override
+    public Effect<Boolean> editLines(final Consumer<? super List<HologramLine>> change) {
+        return change(() -> {
+            final var before = getLines();
+            final var lines = new ArrayList<>(before);
+            change.accept(lines);
+            if (lines.equals(before)) return false;
+            FancyLines.write(hologram.getData(), lines);
+            return true;
+        });
+    }
+
+    @Override
+    public boolean canSee(final Player player) {
+        return hologram.getData().getVisibility().canSee(player, hologram);
     }
 
     @Override
     public boolean isPersistent() {
-        return hologram().getData().isPersistent();
+        return hologram.getData().isPersistent();
+    }
+
+    /**
+     * {@inheritDoc}
+     * <p>
+     * FancyHolograms only removes a saved hologram from disk when it is unregistered.
+     */
+    @Override
+    public Effect<Boolean> setPersistent(final boolean persistent) {
+        return change(() -> {
+            if (persistent == isPersistent()) return false;
+            final var registry = FancyHolograms.get().getRegistry();
+            if (!persistent) registry.unregister(hologram);
+            hologram.getData().setPersistent(persistent);
+            if (!persistent) registry.register(hologram);
+            return true;
+        });
     }
 
     @Override
-    public boolean setPersistent(final boolean persistent) {
-        if (isPersistent() == persistent) return false;
-        hologram().getData().setPersistent(persistent);
-        return true;
+    public boolean isVisibleByDefault() {
+        return hologram.getData().getVisibility() == Visibility.ALL;
+    }
+
+    /**
+     * {@inheritDoc}
+     * <p>
+     * FancyHolograms counts everyone who sees the hologram as a viewer, so it is hidden from them first.
+     */
+    @Override
+    public Effect<Boolean> setVisibleByDefault(final boolean visible) {
+        return change(() -> {
+            if (visible == isVisibleByDefault()) return false;
+            if (!visible) Bukkit.getOnlinePlayers().forEach(player -> hologram.despawnFrom(player));
+            hologram.getData().setVisibility(visible ? Visibility.ALL : Visibility.MANUAL);
+            return true;
+        });
     }
 
     @Override
-    public boolean persist() {
-        return false;
+    public Set<Player> getViewers() {
+        if (hologram.getData().getVisibility() != Visibility.MANUAL) return Set.of();
+        return Bukkit.getOnlinePlayers().stream().filter(this::canSee).collect(Collectors.toUnmodifiableSet());
     }
 
     @Override
-    public Location getLocation() {
-        return hologram().getData().getLocation();
+    public Effect<Boolean> addViewer(final Player player) {
+        return change(() -> {
+            if (hologram.getData().getVisibility() != Visibility.MANUAL || canSee(player)) return false;
+            ManualVisibility.addDistantViewer(hologram, player.getUniqueId());
+            return true;
+        });
     }
 
     @Override
-    public World getWorld() {
-        return getLocation().getWorld();
+    public Effect<Boolean> removeViewer(final Player player) {
+        return change(() -> {
+            if (hologram.getData().getVisibility() != Visibility.MANUAL || !canSee(player)) return false;
+            ManualVisibility.removeDistantViewer(hologram, player.getUniqueId());
+            hologram.despawnFrom(player);
+            return true;
+        });
     }
 
     @Override
-    public Iterator<HologramLine> iterator() {
-        return getLines().iterator();
+    public HologramStyle getStyle() {
+        if (!(hologram.getData() instanceof final DisplayHologramData display)) return HologramStyle.DEFAULT;
+        final var style = HologramStyle.DEFAULT.withBillboard(display.getBillboard()).withScale(display.getScale())
+                .withBrightness(display.getBrightness());
+        if (!(display instanceof final TextHologramData text)) return style;
+        return style.withBackground(text.getBackground()).withShadowed(text.hasTextShadow())
+                .withSeeThrough(text.isSeeThrough()).withAlignment(text.getTextAlignment());
+    }
+
+    @Override
+    public Effect<Boolean> editStyle(final UnaryOperator<HologramStyle> change) {
+        return change(() -> {
+            final var before = getStyle();
+            final var style = change.apply(before);
+            if (hologram.getData() instanceof final DisplayHologramData display) display.setBillboard(style.billboard())
+                    .setScale(new Vector3f(style.scale())).setBrightness(style.brightness());
+            if (hologram.getData() instanceof final TextHologramData text) text.setBackground(style.background())
+                    .setTextShadow(style.shadowed()).setSeeThrough(style.seeThrough()).setTextAlignment(style.alignment());
+            return !before.equals(getStyle());
+        });
+    }
+
+    private Effect<Boolean> change(final Supplier<Boolean> change) {
+        return Effect.defer(() -> Effect.on(PaperEffects.region(getLocation()), change::get));
+    }
+
+    @Override
+    public <T> Optional<T> unwrap(final Class<T> type) {
+        return Stream.of(hologram, hologram.getData()).filter(type::isInstance).map(type::cast).findFirst();
     }
 }
