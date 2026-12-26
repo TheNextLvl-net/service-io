@@ -6,6 +6,9 @@ import net.thenextlvl.effect.Context;
 import net.thenextlvl.effect.Effect;
 import net.thenextlvl.effect.EffectRuntime;
 import net.thenextlvl.service.hologram.HologramStyle;
+import net.thenextlvl.service.hologram.action.ClickAction;
+import net.thenextlvl.service.hologram.action.ClickType;
+import net.thenextlvl.service.hologram.feature.ClickActions;
 import net.thenextlvl.service.hologram.feature.Persistence;
 import net.thenextlvl.service.hologram.feature.Styling;
 import net.thenextlvl.service.hologram.line.HologramLine;
@@ -20,6 +23,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -68,6 +72,17 @@ class HologramConverterTest {
 
         assertEquals(1, convert().warnings().size(), "only the style is worth a warning");
         assertEquals(List.of(line), target.getHologram("spawn").orElseThrow().getLines());
+    }
+
+    @Test
+    void warnsAboutClickActionsTheTargetDoesNotHave() {
+        final var hologram = await(source.createHologram("spawn", location, HologramLine.text(Component.text("Hello"))));
+        await(hologram.require(ClickActions.class).setClickActions(0, Map.of(ClickType.LEFT, List.of(new ClickAction.NextPage()))));
+
+        final var warnings = convert().warnings();
+        assertEquals(1, warnings.size());
+        assertTrue(warnings.getFirst().contains("click actions"), warnings.getFirst());
+        assertEquals(hologram.getLines(), target.getHologram("spawn").orElseThrow().getLines());
     }
 
     @Test

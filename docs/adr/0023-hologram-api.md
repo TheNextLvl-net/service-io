@@ -49,7 +49,7 @@ Removed because the plugins do not share it: renaming, interpolation and rotatio
 - DecentHolograms and HologramLib do not tell which line was clicked. FancyHolograms and GHolo have no clicks on holograms in their API.
 - DecentHolograms only plays sounds of the game, without a source.
 - Every implementation has to be rewritten, including the one in TheNextLvl's Holograms.
-- TheNextLvl's Holograms got pages for this API. It also has lines that cycle through pages of their own, which the API cannot describe: `getLines` returns the first page of such a line, and a conversion copies only that. The line keeps its pages until it is changed itself. A style is read from the first line and set for all of them.
+- TheNextLvl's Holograms got pages for this API, and paged lines are its own, so each player has a page of their own there. It only has styles of lines. The style of a hologram is remembered until a restart, after which it is that of the first line. Click actions belong to lines as well: all lines of a page get them, and a page without lines keeps none.
 - DecentHolograms keeps the type, enchantment glint, skull and custom model data of an item, GHolo only its type. FancyHolograms, DecentHolograms and GHolo keep only the type of a block. `getLines` returns what was kept.
 - DecentHolograms has text with colors and decorations only. Fonts, hover and click events are lost, and an `&` followed by a color code in text becomes a color.
 - The type of the glow color in FancyHolograms 3 is part of FancyLib, which FancyNpcs has a copy of as well. Linking to it fails on servers with both, so the provider uses reflection for it. It has only 16 glow colors, and the closest one is used.

@@ -4,6 +4,9 @@ import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.hologram.Hologram;
 import net.thenextlvl.service.hologram.HologramController;
 import net.thenextlvl.service.hologram.HologramStyle;
+import net.thenextlvl.service.hologram.action.ClickAction;
+import net.thenextlvl.service.hologram.action.ClickType;
+import net.thenextlvl.service.hologram.feature.ClickActions;
 import net.thenextlvl.service.hologram.feature.Persistence;
 import net.thenextlvl.service.hologram.feature.Styling;
 import net.thenextlvl.service.hologram.line.HologramLine;
@@ -19,9 +22,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
 
 /**
- * Holograms in memory, which can be limited to text.
+ * Holograms in memory, which can be limited to text without click actions.
  */
 public final class MemoryHolograms implements HologramController {
     private final Map<String, Hologram> holograms = new LinkedHashMap<>();
@@ -62,7 +66,7 @@ public final class MemoryHolograms implements HologramController {
     public Effect<Hologram> createHologram(final String name, final Location location, final List<? extends HologramLine> lines) {
         return Effect.of(() -> {
             if (!canDisplay(lines)) throw new UnsupportedOperationException();
-            final var hologram = new MemoryHologram(name, location, lines);
+            final var hologram = onlyText ? new MemoryHologram(name, location, lines) : new ClickableHologram(name, location, lines);
             if (holograms.putIfAbsent(name, hologram) != null) throw new IllegalArgumentException(name);
             return hologram;
         });
@@ -73,7 +77,14 @@ public final class MemoryHolograms implements HologramController {
         return Effect.of(() -> holograms.remove(hologram.getName(), hologram));
     }
 
-    private static final class MemoryHologram implements Hologram, Styling, Persistence {
+    /**
+     * Returns a hologram that does not belong to a controller.
+     */
+    static Hologram hologram(final String name, final Location location) {
+        return new MemoryHologram(name, location, List.of());
+    }
+
+    private static class MemoryHologram implements Hologram, Styling, Persistence {
         private final String name;
         private Location location;
         private List<HologramLine> lines;
@@ -151,6 +162,28 @@ public final class MemoryHolograms implements HologramController {
                 final var changed = this.persistent != persistent;
                 this.persistent = persistent;
                 return changed;
+            });
+        }
+    }
+
+    private static final class ClickableHologram extends MemoryHologram implements ClickActions {
+        private Map<ClickType, List<ClickAction>> actions = Map.of();
+
+        private ClickableHologram(final String name, final Location location, final List<? extends HologramLine> lines) {
+            super(name, location, lines);
+        }
+
+        @Override
+        public Map<ClickType, List<ClickAction>> getClickActions(final int page) {
+            return actions;
+        }
+
+        @Override
+        public Effect<Boolean> setClickActions(final int page, final Map<ClickType, ? extends List<? extends ClickAction>> actions) {
+            return Effect.of(() -> {
+                final var before = this.actions;
+                this.actions = actions.entrySet().stream().collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, entry -> List.copyOf(entry.getValue())));
+                return !before.equals(this.actions);
             });
         }
     }
