@@ -4,7 +4,9 @@ import net.kyori.adventure.util.TriState;
 import net.milkbowl.vault.chat.Chat;
 import net.milkbowl.vault.permission.Permission;
 import net.thenextlvl.effect.Effect;
+import net.thenextlvl.service.Feature;
 import net.thenextlvl.service.permission.User;
+import net.thenextlvl.service.permission.feature.GroupMember;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.World;
 import org.bukkit.permissions.PermissionAttachmentInfo;
@@ -19,7 +21,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 @NullMarked
-public final class WrappedUser extends LegacyHolder implements User {
+public final class WrappedUser extends LegacyHolder implements User, GroupMember {
     private final Permission permission;
     private final @Nullable Chat chat;
     private final OfflinePlayer player;
@@ -87,6 +89,12 @@ public final class WrappedUser extends LegacyHolder implements User {
     }
 
     @Override
+    public <T extends Feature> Optional<T> getFeature(final Class<T> type) {
+        if (type == GroupMember.class && !permission.hasGroupSupport()) return Optional.empty();
+        return super.getFeature(type);
+    }
+
+    @Override
     public UUID getUniqueId() {
         return player.getUniqueId();
     }
@@ -136,19 +144,17 @@ public final class WrappedUser extends LegacyHolder implements User {
 
     @Override
     public Effect<Set<String>> getGroups() {
-        return Effect.of(() -> permission.hasGroupSupport()
-                ? Set.copyOf(Arrays.asList(permission.getPlayerGroups(worldName(), player))) : Set.of());
+        return Effect.of(() -> Set.copyOf(Arrays.asList(permission.getPlayerGroups(worldName(), player))));
     }
 
     @Override
     public Effect<Boolean> inGroup(final String group) {
-        return Effect.of(() -> permission.hasGroupSupport() && permission.playerInGroup(worldName(), player, group));
+        return Effect.of(() -> permission.playerInGroup(worldName(), player, group));
     }
 
     @Override
     public Effect<Boolean> addGroup(final String group) {
         return Effect.of(() -> {
-            requireGroups();
             return permission.playerAddGroup(worldName(), player, group);
         });
     }
@@ -156,19 +162,17 @@ public final class WrappedUser extends LegacyHolder implements User {
     @Override
     public Effect<Boolean> removeGroup(final String group) {
         return Effect.of(() -> {
-            requireGroups();
             return permission.playerRemoveGroup(worldName(), player, group);
         });
     }
 
     @Override
     public Effect<Optional<String>> getPrimaryGroup() {
-        return Effect.of(() -> permission.hasGroupSupport()
-                ? present(permission.getPrimaryGroup(worldName(), player)) : Optional.empty());
+        return Effect.of(() -> present(permission.getPrimaryGroup(worldName(), player)));
     }
 
-    private void requireGroups() {
-        if (!permission.hasGroupSupport())
-            throw new UnsupportedOperationException(permission.getName() + " does not support groups");
+    @Override
+    public Effect<Boolean> setPrimaryGroup(final String group) {
+        return Effect.defer(() -> Effect.fail(new UnsupportedOperationException("Vault cannot change the primary group")));
     }
 }

@@ -2,6 +2,7 @@ package net.thenextlvl.service.providers.luckperms;
 
 import net.luckperms.api.model.user.User;
 import net.thenextlvl.effect.Effect;
+import net.thenextlvl.service.permission.feature.GroupMember;
 import org.bukkit.World;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -11,7 +12,7 @@ import java.util.Set;
 import java.util.UUID;
 
 @NullMarked
-final class LuckPermsUser extends LuckPermsHolder<User> implements net.thenextlvl.service.permission.User {
+final class LuckPermsUser extends LuckPermsHolder<User> implements net.thenextlvl.service.permission.User, GroupMember {
     private final UUID uuid;
 
     LuckPermsUser(final LuckPermsPermissionController controller, final UUID uuid, @Nullable final World world) {

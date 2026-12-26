@@ -1,7 +1,6 @@
 package net.thenextlvl.service.permission.feature;
 
 import net.thenextlvl.effect.Effect;
-import net.thenextlvl.service.Feature;
 import org.jetbrains.annotations.CheckReturnValue;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.Unmodifiable;
@@ -15,7 +14,7 @@ import java.util.Map;
  *
  * @since 3.0.0
  */
-public interface PrefixPriorities extends Feature {
+public interface PrefixPriorities extends Prefixes {
     /**
      * Returns the prefixes that are set on the holder itself, not the ones inherited from groups.
      *

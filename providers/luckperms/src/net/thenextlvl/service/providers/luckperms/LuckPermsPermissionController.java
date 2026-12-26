@@ -52,16 +52,6 @@ public final class LuckPermsPermissionController implements PermissionController
     }
 
     @Override
-    public boolean supportsGroups() {
-        return true;
-    }
-
-    @Override
-    public boolean supportsPrefixes() {
-        return true;
-    }
-
-    @Override
     public Group getGroup(final String name) {
         return new LuckPermsGroup(this, name, null);
     }

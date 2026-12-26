@@ -2,19 +2,19 @@ package net.thenextlvl.service.permission;
 
 import net.kyori.adventure.util.TriState;
 import net.thenextlvl.effect.Effect;
-import net.thenextlvl.effect.EffectException;
+import net.thenextlvl.service.permission.feature.GroupMember;
+import net.thenextlvl.service.permission.feature.Groups;
+import net.thenextlvl.service.permission.feature.Prefixes;
 import org.bukkit.plugin.Plugin;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Proxy;
 import java.time.Duration;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -37,30 +37,11 @@ class PermissionControllerTest {
     }
 
     @Test
-    void readsNothingFromAProviderWithoutGroupsAndPrefixes() {
-        assertFalse(permissions.supportsGroups());
-        assertFalse(permissions.supportsPrefixes());
-        assertEquals(Set.of(), await(permissions.getGroups()));
-        assertEquals(Set.of(), await(user.getGroups()));
-        assertFalse(await(user.inGroup("vip")));
-        assertEquals(Optional.empty(), await(user.getPrimaryGroup()));
-        assertEquals(Optional.empty(), await(user.getPrefix()));
-        assertEquals(Optional.empty(), user.getCachedPrefix());
-        assertThrows(UnsupportedOperationException.class, () -> permissions.getGroup("vip"));
-    }
-
-    @Test
-    void failsChangesThatAreNotSupported() {
-        assertUnsupported(user.setPrefix("[VIP] "));
-        assertUnsupported(user.setSuffix(null));
-        assertUnsupported(user.addGroup("vip"));
-        assertUnsupported(user.removeGroup("vip"));
-        assertUnsupported(user.setPrimaryGroup("vip"));
-    }
-
-    private static void assertUnsupported(final Effect<Boolean> change) {
-        final var failure = assertThrows(EffectException.class, () -> await(change));
-        assertInstanceOf(UnsupportedOperationException.class, failure.reason().error());
+    void requiresOnlyFeaturesThatAreSupported() {
+        assertFalse(permissions.hasFeature(Groups.class));
+        assertEquals(Optional.empty(), user.getFeature(Prefixes.class));
+        assertThrows(UnsupportedOperationException.class, () -> permissions.require(Groups.class));
+        assertThrows(UnsupportedOperationException.class, () -> user.require(GroupMember.class));
     }
 
     private static <T> T await(final Effect<T> effect) {

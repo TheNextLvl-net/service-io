@@ -3,9 +3,11 @@ package net.thenextlvl.service.plugin.wrapper.service;
 import net.milkbowl.vault.chat.Chat;
 import net.milkbowl.vault.permission.Permission;
 import net.thenextlvl.effect.Effect;
+import net.thenextlvl.service.Feature;
 import net.thenextlvl.service.permission.Group;
 import net.thenextlvl.service.permission.PermissionController;
 import net.thenextlvl.service.permission.User;
+import net.thenextlvl.service.permission.feature.Groups;
 import net.thenextlvl.service.plugin.wrapper.Wrapper;
 import net.thenextlvl.service.plugin.wrapper.service.model.WrappedGroup;
 import net.thenextlvl.service.plugin.wrapper.service.model.WrappedUser;
@@ -28,7 +30,7 @@ import java.util.stream.Stream;
  * because the plugin can register them in any order.
  */
 @NullMarked
-public final class PermissionServiceWrapper implements PermissionController, Wrapper {
+public final class PermissionServiceWrapper implements PermissionController, Groups, Wrapper {
     private final Supplier<@Nullable Permission> permission;
     private final Supplier<@Nullable Chat> chat;
     private final Plugin provider;
@@ -67,26 +69,19 @@ public final class PermissionServiceWrapper implements PermissionController, Wra
     }
 
     @Override
-    public boolean supportsGroups() {
-        return permission().hasGroupSupport();
-    }
-
-    @Override
-    public boolean supportsPrefixes() {
-        return chat.get() != null;
+    public <T extends Feature> Optional<T> getFeature(final Class<T> type) {
+        if (type == Groups.class && !permission().hasGroupSupport()) return Optional.empty();
+        return PermissionController.super.getFeature(type);
     }
 
     @Override
     public Group getGroup(final String name) {
-        if (!supportsGroups()) return PermissionController.super.getGroup(name);
         return new WrappedGroup(permission(), chat.get(), name, null);
     }
 
     @Override
     public Effect<Set<Group>> getGroups() {
-        return Effect.of(() -> supportsGroups()
-                ? Arrays.stream(permission().getGroups()).distinct().map(this::getGroup).collect(Collectors.toUnmodifiableSet())
-                : Set.of());
+        return Effect.of(() -> Arrays.stream(permission().getGroups()).distinct().map(this::getGroup).collect(Collectors.toUnmodifiableSet()));
     }
 
     @Override

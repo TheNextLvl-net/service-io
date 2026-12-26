@@ -4,7 +4,9 @@ import net.milkbowl.vault2.chat.Chat;
 import net.milkbowl.vault2.permission.Permission;
 import net.thenextlvl.service.permission.PermissionController;
 import net.thenextlvl.service.permission.PermissionHolder;
+import net.thenextlvl.service.permission.feature.Groups;
 import net.thenextlvl.service.permission.feature.Metadata;
+import net.thenextlvl.service.permission.feature.Prefixes;
 import net.thenextlvl.service.plugin.wrapper.Blocking;
 import net.thenextlvl.service.plugin.wrapper.Holders;
 import net.thenextlvl.service.plugin.wrapper.Wrapper;
@@ -46,7 +48,7 @@ public final class VaultUnlockedChatServiceWrapper extends Chat implements Wrapp
 
     @Override
     public void setPlayerPrefix(@Nullable final String world, final String player, @Nullable final String prefix) {
-        user(world, player).ifPresent(user -> user.setPrefix(value(prefix)).fork());
+        prefixes(user(world, player)).ifPresent(user -> user.setPrefix(value(prefix)).fork());
     }
 
     @Override
@@ -56,7 +58,7 @@ public final class VaultUnlockedChatServiceWrapper extends Chat implements Wrapp
 
     @Override
     public void setPlayerSuffix(@Nullable final String world, final String player, @Nullable final String suffix) {
-        user(world, player).ifPresent(user -> user.setSuffix(value(suffix)).fork());
+        prefixes(user(world, player)).ifPresent(user -> user.setSuffix(value(suffix)).fork());
     }
 
     @Override
@@ -66,7 +68,7 @@ public final class VaultUnlockedChatServiceWrapper extends Chat implements Wrapp
 
     @Override
     public void setGroupPrefix(@Nullable final String world, final String group, @Nullable final String prefix) {
-        group(world, group).ifPresent(holder -> holder.setPrefix(value(prefix)).fork());
+        prefixes(group(world, group)).ifPresent(holder -> holder.setPrefix(value(prefix)).fork());
     }
 
     @Override
@@ -76,7 +78,7 @@ public final class VaultUnlockedChatServiceWrapper extends Chat implements Wrapp
 
     @Override
     public void setGroupSuffix(@Nullable final String world, final String group, @Nullable final String suffix) {
-        group(world, group).ifPresent(holder -> holder.setSuffix(value(suffix)).fork());
+        prefixes(group(world, group)).ifPresent(holder -> holder.setSuffix(value(suffix)).fork());
     }
 
     @Override
@@ -164,22 +166,26 @@ public final class VaultUnlockedChatServiceWrapper extends Chat implements Wrapp
     }
 
     private Optional<PermissionHolder> group(@Nullable final String world, final String group) {
-        return controller.supportsGroups() ? Optional.of(holders.group(group, world)) : Optional.empty();
+        return controller.hasFeature(Groups.class) ? Optional.of(holders.group(group, world)) : Optional.empty();
     }
 
     private String prefix(final Optional<PermissionHolder> holder) {
-        return holder.flatMap(found -> found.getCachedPrefix()
+        return prefixes(holder).flatMap(found -> found.getCachedPrefix()
                 .or(() -> Blocking.await(found.getPrefix(), Optional.<String>empty(), controller.getName()))).orElse("");
     }
 
     private String suffix(final Optional<PermissionHolder> holder) {
-        return holder.flatMap(found -> found.getCachedSuffix()
+        return prefixes(holder).flatMap(found -> found.getCachedSuffix()
                 .or(() -> Blocking.await(found.getSuffix(), Optional.<String>empty(), controller.getName()))).orElse("");
     }
 
     private Optional<String> info(final Optional<PermissionHolder> holder, final String node) {
         return metadata(holder).flatMap(metadata ->
                 Blocking.await(metadata.getMetadata(node), Optional.<String>empty(), controller.getName()));
+    }
+
+    private static Optional<Prefixes> prefixes(final Optional<PermissionHolder> holder) {
+        return holder.flatMap(found -> found.getFeature(Prefixes.class));
     }
 
     private static Optional<Metadata> metadata(final Optional<PermissionHolder> holder) {

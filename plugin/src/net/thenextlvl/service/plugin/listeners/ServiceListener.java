@@ -6,6 +6,7 @@ import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.bank.BankController;
 import net.thenextlvl.service.permission.PermissionController;
 import net.thenextlvl.service.plugin.diagnostics.PluginDiagnostics;
+import net.thenextlvl.service.plugin.wrapper.Holders;
 import net.thenextlvl.service.plugin.wrapper.Wrapper;
 import net.thenextlvl.service.plugin.wrapper.service.BankServiceWrapper;
 import net.thenextlvl.service.plugin.wrapper.service.EconomyServiceWrapper;
@@ -152,7 +153,7 @@ public final class ServiceListener implements Listener {
         final var permission = new VaultPermissionServiceWrapper(controller, provider.getPlugin());
         final var priority = getWrapperPriority(provider);
         register(provider, net.milkbowl.vault.permission.Permission.class, permission, priority);
-        if (controller.supportsPrefixes()) register(provider, net.milkbowl.vault.chat.Chat.class,
+        if (Holders.hasPrefixes(controller)) register(provider, net.milkbowl.vault.chat.Chat.class,
                 new VaultChatServiceWrapper(permission, controller, provider.getPlugin()), priority);
         plugin.getComponentLogger().info("Registered vault permission wrappers for {} - {} ({})",
                 provider.getPlugin().getName(), provider.getProvider().getName(), priority.name());
@@ -173,7 +174,7 @@ public final class ServiceListener implements Listener {
         final var permission = new VaultUnlockedPermissionServiceWrapper(controller, provider.getPlugin());
         final var priority = getWrapperPriority(provider);
         register(provider, net.milkbowl.vault2.permission.Permission.class, permission, priority);
-        if (controller.supportsPrefixes()) register(provider, net.milkbowl.vault2.chat.Chat.class,
+        if (Holders.hasPrefixes(controller)) register(provider, net.milkbowl.vault2.chat.Chat.class,
                 new VaultUnlockedChatServiceWrapper(permission, controller, provider.getPlugin()), priority);
         plugin.getComponentLogger().info("Registered vault unlocked permission wrappers for {} - {} ({})",
                 provider.getPlugin().getName(), provider.getProvider().getName(), priority.name());

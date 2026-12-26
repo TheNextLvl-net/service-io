@@ -1,7 +1,6 @@
 package net.thenextlvl.service.permission.feature;
 
 import net.thenextlvl.effect.Effect;
-import net.thenextlvl.service.Feature;
 import net.thenextlvl.service.permission.Group;
 import org.jetbrains.annotations.CheckReturnValue;
 import org.jetbrains.annotations.Contract;
@@ -12,13 +11,12 @@ import org.jetbrains.annotations.Contract;
  *
  * @since 3.0.0
  */
-public interface GroupManagement extends Feature {
+public interface GroupManagement extends Groups {
     /**
      * Creates a group. If the provider has separate groups for each world, the group is created in the world it is
      * {@linkplain Group#in(org.bukkit.World) limited to}, or else in the default world.
      *
-     * @param group the group, as returned by
-     *              {@link net.thenextlvl.service.permission.PermissionController#getGroup(String)}
+     * @param group the group, as returned by {@link #getGroup(String)}
      * @return a lazy effect that produces {@code true} if the group was created, {@code false} if it already existed
      * @since 3.0.0
      */

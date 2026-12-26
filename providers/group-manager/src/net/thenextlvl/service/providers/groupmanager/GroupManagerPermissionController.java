@@ -10,12 +10,15 @@ import org.anjocaido.groupmanager.dataholder.WorldDataHolder;
 import org.bukkit.World;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.jetbrains.annotations.CheckReturnValue;
+import org.jetbrains.annotations.Contract;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -31,6 +34,24 @@ public final class GroupManagerPermissionController implements PermissionControl
         return Optional.ofNullable(world != null ? worlds.getWorldData(world.getName()) : worlds.getDefaultWorld());
     }
 
+    /**
+     * Runs a change while GroupManager does not save. During a save, it counts as not loaded, and then neither gives
+     * online players their new permissions nor saves the change afterward.
+     */
+    @CheckReturnValue
+    @Contract(pure = true)
+    Effect<Boolean> change(final BooleanSupplier change) {
+        return Effect.sync(() -> {
+            final var lock = groupManager.getSaveLock();
+            lock.lock();
+            try {
+                return change.getAsBoolean();
+            } finally {
+                lock.unlock();
+            }
+        });
+    }
+
     @Override
     public Plugin getPlugin() {
         return groupManager;
@@ -44,16 +65,6 @@ public final class GroupManagerPermissionController implements PermissionControl
     @Override
     public User getUser(final UUID player) {
         return new GroupManagerUser(this, player, null);
-    }
-
-    @Override
-    public boolean supportsGroups() {
-        return true;
-    }
-
-    @Override
-    public boolean supportsPrefixes() {
-        return true;
     }
 
     @Override
@@ -73,7 +84,7 @@ public final class GroupManagerPermissionController implements PermissionControl
 
     @Override
     public Effect<Boolean> createGroup(final Group group) {
-        return Effect.sync(() -> data(group.getWorld().orElse(null))
+        return change(() -> data(group.getWorld().orElse(null))
                 .filter(data -> !data.groupExists(group.getName()))
                 .map(data -> data.createGroup(group.getName()))
                 .isPresent());
@@ -81,7 +92,7 @@ public final class GroupManagerPermissionController implements PermissionControl
 
     @Override
     public Effect<Boolean> deleteGroup(final Group group) {
-        return Effect.sync(() -> {
+        return change(() -> {
             final var world = group.getWorld().orElse(null);
             final var data = data(world).filter(holder -> holder.groupExists(group.getName()));
             if (data.isPresent()) return data.get().removeGroup(group.getName());

@@ -11,6 +11,7 @@ import net.thenextlvl.service.capability.CapabilityProvider;
 import net.thenextlvl.service.permission.PermissionHolder;
 import net.thenextlvl.service.permission.feature.Metadata;
 import net.thenextlvl.service.permission.feature.PrefixPriorities;
+import net.thenextlvl.service.permission.feature.Prefixes;
 import org.bukkit.World;
 import org.jspecify.annotations.Nullable;
 
@@ -144,7 +145,7 @@ final class Checks {
      * removes a real value.
      */
     static Effect<Metadata> unusedMetadata(final PermissionHolder holder) {
-        final var metadata = holder.getFeature(Metadata.class).orElseThrow();
+        final var metadata = holder.require(Metadata.class);
         return metadata(metadata, null, "before the test").map(ignored -> metadata);
     }
 
@@ -177,7 +178,7 @@ final class Checks {
     /**
      * Sets the prefix and the suffix to {@link #VALUE} and checks what is read back.
      */
-    static Effect<?> prefixes(final Scope scope, final PermissionHolder holder) {
+    static Effect<?> prefixes(final Scope scope, final Prefixes holder) {
         return changes(holder.setPrefix(VALUE), "setPrefix")
                 .andThen(holder.getPrefix().tap(prefix -> Expect.equal(Optional.of(VALUE), prefix, "getPrefix")))
                 .tap(ignored -> scope.note("cached prefix: " + describe(holder.getCachedPrefix().orElse(null))))

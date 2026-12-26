@@ -7,8 +7,10 @@ import net.thenextlvl.service.permission.PermissionController;
 import net.thenextlvl.service.permission.PermissionHolder;
 import net.thenextlvl.service.permission.User;
 import net.thenextlvl.service.permission.feature.GroupManagement;
+import net.thenextlvl.service.permission.feature.GroupMember;
 import net.thenextlvl.service.permission.feature.Inheritance;
 import net.thenextlvl.service.permission.feature.Metadata;
+import net.thenextlvl.service.permission.feature.Prefixes;
 import org.bukkit.World;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
@@ -45,16 +47,6 @@ public final class MemoryPermissions implements PermissionController, GroupManag
     }
 
     @Override
-    public boolean supportsGroups() {
-        return true;
-    }
-
-    @Override
-    public boolean supportsPrefixes() {
-        return true;
-    }
-
-    @Override
     public User getUser(final UUID player) {
         return new MemoryUser(player, null);
     }
@@ -85,7 +77,7 @@ public final class MemoryPermissions implements PermissionController, GroupManag
         private final Set<String> groups = new LinkedHashSet<>();
     }
 
-    private abstract class Holder implements PermissionHolder, Metadata {
+    private abstract class Holder implements PermissionHolder, Prefixes, Metadata {
         protected final String id;
         protected final @Nullable World world;
 
@@ -159,12 +151,22 @@ public final class MemoryPermissions implements PermissionController, GroupManag
         }
 
         @Override
+        public Effect<Optional<String>> getSuffix() {
+            return getMetadata("suffix");
+        }
+
+        @Override
+        public Effect<Boolean> setSuffix(@Nullable final String suffix) {
+            return set("suffix", suffix);
+        }
+
+        @Override
         public Effect<Boolean> setMetadata(final String key, @Nullable final String value) {
             return set(key, value);
         }
     }
 
-    private final class MemoryUser extends Holder implements User {
+    private final class MemoryUser extends Holder implements User, GroupMember {
         private final UUID uuid;
 
         private MemoryUser(final UUID uuid, @Nullable final World world) {
@@ -200,6 +202,16 @@ public final class MemoryPermissions implements PermissionController, GroupManag
         @Override
         public Effect<Boolean> removeGroup(final String group) {
             return leave(group);
+        }
+
+        @Override
+        public Effect<Optional<String>> getPrimaryGroup() {
+            return Effect.of(() -> data().groups.stream().findFirst());
+        }
+
+        @Override
+        public Effect<Boolean> setPrimaryGroup(final String group) {
+            return Effect.succeed(false);
         }
     }
 

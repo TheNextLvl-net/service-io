@@ -10,8 +10,11 @@ import net.thenextlvl.service.permission.PermissionController;
 import net.thenextlvl.service.permission.PermissionHolder;
 import net.thenextlvl.service.permission.User;
 import net.thenextlvl.service.permission.feature.GroupManagement;
+import net.thenextlvl.service.permission.feature.GroupMember;
+import net.thenextlvl.service.permission.feature.Groups;
 import net.thenextlvl.service.permission.feature.Metadata;
 import net.thenextlvl.service.permission.feature.PrefixPriorities;
+import net.thenextlvl.service.permission.feature.Prefixes;
 import net.thenextlvl.service.permission.feature.Weight;
 
 import java.util.List;
@@ -29,7 +32,7 @@ final class PermissionScenarios {
     private static final Key<Metadata> METADATA = Key.of("metadata");
     private static final Key<PrefixPriorities> PRIORITIES = Key.of("prefix priorities");
     private static final Key<Boolean> UNPREFIXED = Key.of("whether there is no prefix and suffix");
-    private static final Key<User> PREFIXED = Key.of("user without a prefix and suffix");
+    private static final Key<Prefixes> PREFIXED = Key.of("user without a prefix and suffix");
     private static final Key<Membership> JOINED = Key.of("membership in the group");
     private static final Key<Primary> PRIMARY = Key.of("original primary group");
 
@@ -38,11 +41,13 @@ final class PermissionScenarios {
 
     static List<Scenario> create(final String subject, final PermissionController controller, final Players players) {
         final var user = List.of(user(subject, controller, players), changes(subject, controller, players));
-        if (!controller.supportsGroups()) return user;
+        final var groups = controller.getFeature(Groups.class);
+        if (groups.isEmpty()) return user;
+        final var listing = groups(subject, groups.get());
         return controller.getFeature(GroupManagement.class).map(management -> List.of(
-                user.getFirst(), user.getLast(), groups(subject, controller),
+                user.getFirst(), user.getLast(), listing,
                 lifecycle(subject, controller, management), membership(subject, controller, management, players)
-        )).orElseGet(() -> List.of(user.getFirst(), user.getLast(), groups(subject, controller)));
+        )).orElseGet(() -> List.of(user.getFirst(), user.getLast(), listing));
     }
 
     private static Scenario user(final String subject, final PermissionController controller, final Players players) {
@@ -61,19 +66,19 @@ final class PermissionScenarios {
                         scope.get(USER).getCachedPermission(Checks.PERMISSION).ifPresentOrElse(
                                 cached -> Expect.equal(state, cached, "getCachedPermission"),
                                 () -> scope.note("the permission is not in memory"))))
-                .step("groups", scope -> scope.get(USER).getGroups().zip(scope.get(USER).getPrimaryGroup(), (groups, primary) -> {
+                .step("groups", scope -> scope.get(USER).require(GroupMember.class).getGroups().zip(scope.get(USER).require(GroupMember.class).getPrimaryGroup(), (groups, primary) -> {
                     scope.note(groups.size() + " group(s), primary group: " + primary.orElse("none"));
                     return groups;
-                }).flatMap(groups -> Effect.all(groups.stream().map(group -> scope.get(USER).inGroup(group).tap(member ->
+                }).flatMap(groups -> Effect.all(groups.stream().map(group -> scope.get(USER).require(GroupMember.class).inGroup(group).tap(member ->
                         Expect.that(member, "inGroup is false for a group of the user"))).toList())))
-                .onlyIf(scope -> controller.supportsGroups(), "there are no groups")
-                .step("prefix and suffix", scope -> scope.get(USER).getPrefix().zip(scope.get(USER).getSuffix(), (prefix, suffix) -> {
+                .onlyIf(scope -> scope.get(USER).hasFeature(GroupMember.class), "there are no groups")
+                .step("prefix and suffix", scope -> scope.get(USER).require(Prefixes.class).getPrefix().zip(scope.get(USER).require(Prefixes.class).getSuffix(), (prefix, suffix) -> {
                     scope.note("prefix: " + Checks.describe(prefix.orElse(null)) + ", suffix: " + Checks.describe(suffix.orElse(null)));
-                    scope.get(USER).getCachedPrefix().ifPresent(cached -> Expect.equal(prefix, Optional.of(cached), "getCachedPrefix"));
-                    scope.get(USER).getCachedSuffix().ifPresent(cached -> Expect.equal(suffix, Optional.of(cached), "getCachedSuffix"));
+                    scope.get(USER).require(Prefixes.class).getCachedPrefix().ifPresent(cached -> Expect.equal(prefix, Optional.of(cached), "getCachedPrefix"));
+                    scope.get(USER).require(Prefixes.class).getCachedSuffix().ifPresent(cached -> Expect.equal(suffix, Optional.of(cached), "getCachedSuffix"));
                     return true;
                 }))
-                .onlyIf(scope -> controller.supportsPrefixes(), "there are no prefixes and suffixes")
+                .onlyIf(scope -> scope.get(USER).hasFeature(Prefixes.class), "there are no prefixes and suffixes")
                 .build();
     }
 
@@ -87,10 +92,10 @@ final class PermissionScenarios {
                 .mutating()
                 .requires(player)
                 .setup("find user", USER, scope -> Effect.of(() -> controller.getUser(scope.get(player)))), USER)
-                .step("look for a prefix and suffix", UNPREFIXED, scope -> scope.get(USER).getPrefix()
-                        .zip(scope.get(USER).getSuffix(), (prefix, suffix) -> prefix.isEmpty() && suffix.isEmpty()))
-                .onlyIf(scope -> controller.supportsPrefixes(), "there are no prefixes and suffixes")
-                .step("claim the prefix and suffix", PREFIXED, scope -> Effect.succeed(scope.get(USER)))
+                .step("look for a prefix and suffix", UNPREFIXED, scope -> scope.get(USER).require(Prefixes.class).getPrefix()
+                        .zip(scope.get(USER).require(Prefixes.class).getSuffix(), (prefix, suffix) -> prefix.isEmpty() && suffix.isEmpty()))
+                .onlyIf(scope -> scope.get(USER).hasFeature(Prefixes.class), "there are no prefixes and suffixes")
+                .step("claim the prefix and suffix", PREFIXED, scope -> Effect.of(() -> scope.get(USER).require(Prefixes.class)))
                 .onlyIf(scope -> scope.find(UNPREFIXED).orElse(false), "the player has a prefix or suffix, or cannot have one")
                 .step("prefix and suffix", scope -> Checks.prefixes(scope, scope.get(PREFIXED)))
                 .onlyIf(scope -> scope.find(PREFIXED).isPresent(), "the player has a prefix or suffix, or cannot have one")
@@ -100,7 +105,7 @@ final class PermissionScenarios {
                 .build();
     }
 
-    private static Scenario groups(final String subject, final PermissionController controller) {
+    private static Scenario groups(final String subject, final Groups controller) {
         return Scenario.builder(subject, "groups")
                 .description("Lists the groups and looks up one that does not exist")
                 .readOnly()
@@ -113,22 +118,22 @@ final class PermissionScenarios {
     private static Scenario lifecycle(final String subject, final PermissionController controller, final GroupManagement management) {
         return withHolder(disposableGroup(Scenario.builder(subject, "group lifecycle")
                 .description("Creates a disposable group, changes its weight, prefix, suffix, permissions and metadata and deletes it")
-                .selfCleaning(), controller, management)
+                .selfCleaning(), management)
                 .step("group exists", scope -> scope.get(GROUP).exists().tap(exists ->
                         Expect.that(exists, "exists() is false after creating the group")))
-                .step("group is listed", scope -> controller.getGroups().tap(groups -> Expect.that(groups.stream()
+                .step("group is listed", scope -> management.getGroups().tap(groups -> Expect.that(groups.stream()
                                 .anyMatch(group -> group.getName().equalsIgnoreCase(scope.get(GROUP).getName())),
                         "getGroups() does not contain the new group")))
                 .step("create group again", scope -> management.createGroup(scope.get(GROUP)).tap(created ->
                         Expect.that(!created, "createGroup returned true for an existing group")))
                 .step("weight", scope -> {
-                    final var weight = scope.get(GROUP).getFeature(Weight.class).orElseThrow();
+                    final var weight = scope.get(GROUP).require(Weight.class);
                     return Checks.changes(weight.setWeight(42), "setWeight").andThen(weight.getWeight())
                             .tap(value -> Expect.equal(OptionalInt.of(42), value, "getWeight"));
                 })
                 .onlyIf(scope -> scope.get(GROUP).hasFeature(Weight.class), "groups have no weight")
-                .step("prefix and suffix", scope -> Checks.prefixes(scope, scope.get(GROUP)))
-                .onlyIf(scope -> controller.supportsPrefixes(), "there are no prefixes and suffixes"), GROUP)
+                .step("prefix and suffix", scope -> Checks.prefixes(scope, scope.get(GROUP).require(Prefixes.class)))
+                .onlyIf(scope -> scope.get(GROUP).hasFeature(Prefixes.class), "there are no prefixes and suffixes"), GROUP)
                 .cleanup("delete group", GROUP, group -> deleteGroup(controller, management, group))
                 .cleanup("group is gone", GROUP, group -> group.exists().tap(exists ->
                         Expect.that(!exists, "group '" + group.getName() + "' exists after deleting it")))
@@ -143,28 +148,29 @@ final class PermissionScenarios {
         return disposableGroup(Scenario.builder(subject, "group membership")
                 .description("Puts an online player into a disposable group, makes it their primary group and undoes it all")
                 .mutating()
-                .requires(player), controller, management)
+                .requires(player), management)
                 .setup("remember the primary group", PRIMARY, scope -> {
                     final var user = controller.getUser(scope.get(player));
-                    return user.getPrimaryGroup().map(group -> new Primary(user, group));
+                    final var member = user.require(GroupMember.class);
+                    return member.getPrimaryGroup().map(group -> new Primary(user, member, group));
                 })
                 .step("join the group", JOINED, scope -> {
-                    final var membership = new Membership(scope.get(PRIMARY).user(), scope.get(GROUP).getName());
-                    return Checks.changes(membership.user().addGroup(membership.group()), "addGroup")
-                            .andThen(membership.user().inGroup(membership.group()))
+                    final var membership = new Membership(scope.get(PRIMARY).member(), scope.get(GROUP).getName());
+                    return Checks.changes(membership.member().addGroup(membership.group()), "addGroup")
+                            .andThen(membership.member().inGroup(membership.group()))
                             .tap(member -> Expect.that(member, "inGroup is false after addGroup"))
-                            .andThen(membership.user().getGroups())
+                            .andThen(membership.member().getGroups())
                             .tap(groups -> Expect.that(groups.stream().anyMatch(membership.group()::equalsIgnoreCase),
                                     "getGroups() does not contain the group"))
                             .map(ignored -> membership);
                 })
                 .step("inherit a permission", scope -> scope.get(GROUP).addPermission(Checks.PERMISSION)
-                        .andThen(scope.get(JOINED).user().hasPermission(Checks.PERMISSION))
+                        .andThen(scope.get(PRIMARY).user().hasPermission(Checks.PERMISSION))
                         .tap(granted -> Expect.that(granted, "the user does not have a permission of their group")))
                 .step("make it the primary group", scope -> {
                     final var membership = scope.get(JOINED);
-                    return membership.user().setPrimaryGroup(membership.group())
-                            .flatMap(changed -> membership.user().getPrimaryGroup().tap(primary -> {
+                    return membership.member().setPrimaryGroup(membership.group())
+                            .flatMap(changed -> membership.member().getPrimaryGroup().tap(primary -> {
                                 if (!changed) scope.note("the provider picks the primary group on its own");
                                 else Expect.that(primary.filter(membership.group()::equalsIgnoreCase).isPresent(),
                                         "setPrimaryGroup returned true, but the primary group is " + primary);
@@ -191,7 +197,7 @@ final class PermissionScenarios {
                 .step("set, replace and remove the test value", scope -> Checks.metadata(scope.get(METADATA)))
                 .onlyIf(scope -> scope.find(METADATA).isPresent(), "there is no metadata")
                 .step("test priority is unused", PRIORITIES, scope -> {
-                    final var feature = scope.get(key).getFeature(PrefixPriorities.class).orElseThrow();
+                    final var feature = scope.get(key).require(PrefixPriorities.class);
                     return feature.getPrefixes().zip(feature.getSuffixes(), (prefixes, suffixes) -> {
                         Expect.that(!prefixes.containsKey(Checks.PRIORITY) && !suffixes.containsKey(Checks.PRIORITY),
                                 "there is a prefix or suffix with priority " + Checks.PRIORITY);
@@ -210,10 +216,10 @@ final class PermissionScenarios {
      * Adds the setup that creates a group with a random name, so no real group is touched.
      */
     private static Scenario.Builder disposableGroup(
-            final Scenario.Builder builder, final PermissionController controller, final GroupManagement management
+            final Scenario.Builder builder, final GroupManagement management
     ) {
         return builder.setup("create group", GROUP, scope -> {
-            final var group = controller.getGroup(Checks.disposableName("service-io-"));
+            final var group = management.getGroup(Checks.disposableName("service-io-"));
             return Checks.changes(management.createGroup(group), "createGroup").map(ignored -> group);
         });
     }
@@ -224,7 +230,7 @@ final class PermissionScenarios {
     }
 
     private static Effect<?> restore(final Primary original) {
-        final var user = original.user();
+        final var user = original.member();
         return user.getPrimaryGroup()
                 .flatMap(primary -> primary.equals(original.group()) || original.group().isEmpty()
                         ? Effect.succeed(true) : user.setPrimaryGroup(original.group().get()))
@@ -233,14 +239,14 @@ final class PermissionScenarios {
     }
 
     private static Effect<?> leave(final Membership membership) {
-        final var user = membership.user();
+        final var user = membership.member();
         return user.removeGroup(membership.group()).andThen(user.inGroup(membership.group())).tap(member ->
                 Expect.that(!member, "inGroup('" + membership.group() + "') is still true after removeGroup"));
     }
 
-    private record Primary(User user, Optional<String> group) {
+    private record Primary(User user, GroupMember member, Optional<String> group) {
     }
 
-    private record Membership(User user, String group) {
+    private record Membership(GroupMember member, String group) {
     }
 }

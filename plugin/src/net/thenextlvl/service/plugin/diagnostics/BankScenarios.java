@@ -66,7 +66,7 @@ final class BankScenarios {
                                 .isAllowed(scope.get(player).getUniqueId(), BankAction.WITHDRAW)
                                 .tap(allowed -> Expect.that(allowed, "the owner is not allowed to withdraw"))),
                         BANK)
-                .step("members", scope -> members(scope.get(BANK).getFeature(BankMembers.class).orElseThrow()))
+                .step("members", scope -> members(scope.get(BANK).require(BankMembers.class)))
                 .onlyIf(scope -> scope.find(BANK).filter(bank -> bank.hasFeature(BankMembers.class)).isPresent(),
                         "the bank has no members")
                 .cleanup("delete bank", BANK, bank -> management.deleteBank(bank.getId()).tap(deleted ->

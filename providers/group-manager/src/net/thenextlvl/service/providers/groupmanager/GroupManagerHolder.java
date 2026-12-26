@@ -4,6 +4,7 @@ import net.kyori.adventure.util.TriState;
 import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.permission.PermissionHolder;
 import net.thenextlvl.service.permission.feature.Metadata;
+import net.thenextlvl.service.permission.feature.Prefixes;
 import org.anjocaido.groupmanager.data.DataUnit;
 import org.anjocaido.groupmanager.data.Variables;
 import org.anjocaido.groupmanager.utils.PermissionCheckResult;
@@ -27,7 +28,7 @@ import java.util.stream.Collectors;
  * @param <D> the type of the holder in GroupManager
  */
 @NullMarked
-abstract class GroupManagerHolder<D extends DataUnit> implements PermissionHolder, Metadata {
+abstract class GroupManagerHolder<D extends DataUnit> implements PermissionHolder, Prefixes, Metadata {
     private static final String DENIED = "-";
     private static final String EXCEPTION = "+";
     private static final String PREFIX = "prefix";
@@ -66,7 +67,7 @@ abstract class GroupManagerHolder<D extends DataUnit> implements PermissionHolde
     @CheckReturnValue
     @Contract(pure = true)
     protected final Effect<Boolean> change(final Predicate<? super D> change) {
-        return Effect.sync(() -> find().filter(change).isPresent());
+        return controller.change(() -> find().filter(change).isPresent());
     }
 
     @CheckReturnValue

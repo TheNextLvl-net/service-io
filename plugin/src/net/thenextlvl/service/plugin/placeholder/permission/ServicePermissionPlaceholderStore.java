@@ -2,6 +2,8 @@ package net.thenextlvl.service.plugin.placeholder.permission;
 
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.thenextlvl.service.permission.PermissionController;
+import net.thenextlvl.service.permission.feature.GroupMember;
+import net.thenextlvl.service.permission.feature.Prefixes;
 import net.thenextlvl.service.plugin.placeholder.api.LastKnown;
 import net.thenextlvl.service.plugin.placeholder.api.PlaceholderStore;
 import org.bukkit.OfflinePlayer;
@@ -32,20 +34,16 @@ public final class ServicePermissionPlaceholderStore extends PlaceholderStore<Pe
     @Override
     protected void registerResolvers() {
         // %serviceio_prefix%
-        registerResolver("prefix", (provider, player, matcher) -> {
-            final var user = provider.getUser(player);
-            return user.getCachedPrefix()
-                    .or(() -> prefixes.get(key(provider, player), user.getPrefix()).flatMap(prefix -> prefix))
-                    .orElse("");
-        });
+        registerResolver("prefix", (provider, player, matcher) -> provider.getUser(player).getFeature(Prefixes.class)
+                .flatMap(user -> user.getCachedPrefix()
+                        .or(() -> prefixes.get(key(provider, player), user.getPrefix()).flatMap(prefix -> prefix)))
+                .orElse(""));
 
         // %serviceio_suffix%
-        registerResolver("suffix", (provider, player, matcher) -> {
-            final var user = provider.getUser(player);
-            return user.getCachedSuffix()
-                    .or(() -> suffixes.get(key(provider, player), user.getSuffix()).flatMap(suffix -> suffix))
-                    .orElse("");
-        });
+        registerResolver("suffix", (provider, player, matcher) -> provider.getUser(player).getFeature(Prefixes.class)
+                .flatMap(user -> user.getCachedSuffix()
+                        .or(() -> suffixes.get(key(provider, player), user.getSuffix()).flatMap(suffix -> suffix)))
+                .orElse(""));
 
         // %serviceio_displayname%
         registerResolver("displayname", (provider, player, matcher) -> Optional.ofNullable(player.getPlayer())
@@ -53,14 +51,14 @@ public final class ServicePermissionPlaceholderStore extends PlaceholderStore<Pe
                 .orElseGet(player::getName));
 
         // %serviceio_group%
-        registerResolver("group", (provider, player, matcher) -> primaryGroups
-                .get(key(provider, player), provider.getUser(player).getPrimaryGroup())
+        registerResolver("group", (provider, player, matcher) -> provider.getUser(player).getFeature(GroupMember.class)
+                .flatMap(member -> primaryGroups.get(key(provider, player), member.getPrimaryGroup()))
                 .flatMap(group -> group)
                 .orElse(""));
 
         // %serviceio_groups%
-        registerResolver("groups", (provider, player, matcher) -> groups
-                .get(key(provider, player), provider.getUser(player).getGroups())
+        registerResolver("groups", (provider, player, matcher) -> provider.getUser(player).getFeature(GroupMember.class)
+                .flatMap(member -> groups.get(key(provider, player), member.getGroups()))
                 .orElseGet(Set::of).stream()
                 .sorted()
                 .collect(Collectors.joining(", ")));

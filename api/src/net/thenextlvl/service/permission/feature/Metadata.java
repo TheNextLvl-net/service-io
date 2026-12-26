@@ -12,7 +12,7 @@ import java.util.Optional;
  * Supported by {@link net.thenextlvl.service.permission.PermissionHolder users and groups} that can hold any other
  * value, such as the number of homes a player may have.
  * <pre>{@code
- * user.getFeature(Metadata.class).ifPresent(metadata -> metadata.setMetadata("max-homes", "3").fork());
+ * user.require(Metadata.class).setMetadata("max-homes", "3").fork();
  * }</pre>
  *
  * @since 3.0.0

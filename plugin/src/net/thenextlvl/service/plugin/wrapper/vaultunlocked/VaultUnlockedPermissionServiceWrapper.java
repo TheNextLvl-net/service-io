@@ -6,7 +6,8 @@ import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.permission.Group;
 import net.thenextlvl.service.permission.PermissionController;
 import net.thenextlvl.service.permission.PermissionHolder;
-import net.thenextlvl.service.permission.User;
+import net.thenextlvl.service.permission.feature.GroupMember;
+import net.thenextlvl.service.permission.feature.Groups;
 import net.thenextlvl.service.plugin.wrapper.Blocking;
 import net.thenextlvl.service.plugin.wrapper.Holders;
 import net.thenextlvl.service.plugin.wrapper.Wrapper;
@@ -75,37 +76,36 @@ public final class VaultUnlockedPermissionServiceWrapper extends Permission impl
 
     @Override
     public boolean playerInGroup(@Nullable final String world, final String player, final String group) {
-        return answer(user(world, player), user -> user.inGroup(group));
+        return answer(member(world, player), member -> member.inGroup(group));
     }
 
     @Override
     public boolean playerAddGroup(@Nullable final String world, final String player, final String group) {
-        return answer(user(world, player), user -> user.addGroup(group));
+        return answer(member(world, player), member -> member.addGroup(group));
     }
 
     @Override
     public boolean playerRemoveGroup(@Nullable final String world, final String player, final String group) {
-        return answer(user(world, player), user -> user.removeGroup(group));
+        return answer(member(world, player), member -> member.removeGroup(group));
     }
 
     @Override
     public String[] getPlayerGroups(@Nullable final String world, final String player) {
-        return user(world, player)
-                .map(user -> Blocking.await(user.getGroups(), Set.<String>of(), controller.getName()))
+        return member(world, player)
+                .map(member -> Blocking.await(member.getGroups(), Set.<String>of(), controller.getName()))
                 .orElseGet(Set::of).toArray(String[]::new);
     }
 
     @Override
     public String getPrimaryGroup(@Nullable final String world, final String player) {
-        return user(world, player)
-                .flatMap(user -> Blocking.await(user.getPrimaryGroup(), Optional.<String>empty(), controller.getName()))
+        return member(world, player)
+                .flatMap(member -> Blocking.await(member.getPrimaryGroup(), Optional.<String>empty(), controller.getName()))
                 .orElse("");
     }
 
     @Override
     public String[] getGroups() {
-        requireGroups();
-        return Blocking.await(controller.getGroups(), Set.<Group>of(), controller.getName()).stream()
+        return Blocking.await(controller.require(Groups.class).getGroups(), Set.<Group>of(), controller.getName()).stream()
                 .map(Group::getName)
                 .distinct()
                 .toArray(String[]::new);
@@ -113,16 +113,14 @@ public final class VaultUnlockedPermissionServiceWrapper extends Permission impl
 
     @Override
     public boolean hasGroupSupport() {
-        return controller.supportsGroups();
+        return controller.hasFeature(Groups.class);
     }
 
-    private Optional<User> user(@Nullable final String world, final String player) {
-        requireGroups();
-        return holders.user(player, world);
+    private Optional<GroupMember> member(@Nullable final String world, final String player) {
+        return holders.user(player, world).map(user -> user.require(GroupMember.class));
     }
 
     private Group group(@Nullable final String world, final String group) {
-        requireGroups();
         return holders.group(group, world);
     }
 
@@ -132,11 +130,7 @@ public final class VaultUnlockedPermissionServiceWrapper extends Permission impl
                 == TriState.TRUE;
     }
 
-    private <H extends PermissionHolder> boolean answer(final Optional<H> holder, final Function<H, Effect<Boolean>> question) {
+    private <H> boolean answer(final Optional<H> holder, final Function<H, Effect<Boolean>> question) {
         return holder.map(found -> Blocking.await(question.apply(found), false, controller.getName())).orElse(false);
-    }
-
-    private void requireGroups() {
-        if (!hasGroupSupport()) throw new UnsupportedOperationException(getName() + " has no group support");
     }
 }

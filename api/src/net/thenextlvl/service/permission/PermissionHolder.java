@@ -7,29 +7,29 @@ import org.bukkit.World;
 import org.jetbrains.annotations.CheckReturnValue;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.Unmodifiable;
-import org.jspecify.annotations.Nullable;
 
 import java.util.Map;
 import java.util.Optional;
 
 /**
- * Something that has permissions, a prefix and a suffix: a {@link User} or a {@link Group}.
+ * Something that has permissions: a {@link User} or a {@link Group}.
  * <p>
  * Everything that can require loading or saving is an {@link Effect}, which does nothing until it is run. The
  * {@code getCached} methods answer immediately, for chat formats and placeholders.
  * <p>
  * An effect that changes something produces {@code true} once the provider has accepted and, if it saves changes
  * right away, saved the change. It produces {@code false} if there was nothing to change, for example because the value
- * was already set or the group does not exist. It fails if the change could not be saved, and with an
- * {@link UnsupportedOperationException} if the provider does not support it.
+ * was already set or the group does not exist. It fails if the change could not be saved.
  * <p>
  * Without a world, changes apply everywhere. What is read is what applies to the holder right now, which can depend on
  * the world an online player is in, except for lists, which only contain what applies in every world.
  * {@link #in(World)} selects a world.
  * <p>
- * Not every provider supports the same things. The following are {@link net.thenextlvl.service.Feature features}, look
- * them up with {@link #getFeature(Class)}:
+ * Not every provider supports the same things. The following are {@link net.thenextlvl.service.Feature features}, get
+ * them with {@link #require(Class)}, or with {@link #getFeature(Class)} if you can do without:
  * <ul>
+ *     <li>{@link net.thenextlvl.service.permission.feature.GroupMember}, only for users</li>
+ *     <li>{@link net.thenextlvl.service.permission.feature.Prefixes}</li>
  *     <li>{@link net.thenextlvl.service.permission.feature.Metadata}</li>
  *     <li>{@link net.thenextlvl.service.permission.feature.PrefixPriorities}</li>
  *     <li>{@link net.thenextlvl.service.permission.feature.Inheritance} and
@@ -143,76 +143,4 @@ public interface PermissionHolder extends FeatureHolder {
     @CheckReturnValue
     @Contract(pure = true)
     Effect<Boolean> removePermission(String permission);
-
-    /**
-     * Returns the prefix that applies to this holder, which can be inherited from a group.
-     *
-     * @return a lazy effect that produces the prefix, or empty if there is none
-     * @since 3.0.0
-     */
-    @CheckReturnValue
-    @Contract(pure = true)
-    default Effect<Optional<String>> getPrefix() {
-        return Effect.succeed(Optional.empty());
-    }
-
-    /**
-     * Returns the prefix that applies to this holder if it is in memory, without loading anything.
-     *
-     * @return the prefix, or empty if there is none or it would have to be loaded
-     * @since 3.0.0
-     */
-    @Contract(pure = true)
-    default Optional<String> getCachedPrefix() {
-        return Optional.empty();
-    }
-
-    /**
-     * Replaces the prefix of this holder.
-     *
-     * @param prefix the prefix, or {@code null} to remove it, after which an inherited one can apply
-     * @return a lazy effect that produces whether something changed
-     * @since 3.0.0
-     */
-    @CheckReturnValue
-    @Contract(pure = true)
-    default Effect<Boolean> setPrefix(@Nullable final String prefix) {
-        return Unsupported.change("Prefixes are");
-    }
-
-    /**
-     * Returns the suffix that applies to this holder, which can be inherited from a group.
-     *
-     * @return a lazy effect that produces the suffix, or empty if there is none
-     * @since 3.0.0
-     */
-    @CheckReturnValue
-    @Contract(pure = true)
-    default Effect<Optional<String>> getSuffix() {
-        return Effect.succeed(Optional.empty());
-    }
-
-    /**
-     * Returns the suffix that applies to this holder if it is in memory, without loading anything.
-     *
-     * @return the suffix, or empty if there is none or it would have to be loaded
-     * @since 3.0.0
-     */
-    @Contract(pure = true)
-    default Optional<String> getCachedSuffix() {
-        return Optional.empty();
-    }
-
-    /**
-     * Replaces the suffix of this holder.
-     *
-     * @param suffix the suffix, or {@code null} to remove it, after which an inherited one can apply
-     * @return a lazy effect that produces whether something changed
-     * @since 3.0.0
-     */
-    @CheckReturnValue
-    @Contract(pure = true)
-    default Effect<Boolean> setSuffix(@Nullable final String suffix) {
-        return Unsupported.change("Suffixes are");
-    }
 }

@@ -5,6 +5,7 @@ import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.Feature;
 import net.thenextlvl.service.permission.PermissionHolder;
 import net.thenextlvl.service.permission.feature.Metadata;
+import net.thenextlvl.service.permission.feature.Prefixes;
 import org.bukkit.World;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -19,7 +20,7 @@ import java.util.Optional;
  * compared before and after a change. It reports missing ones as empty.
  */
 @NullMarked
-abstract class LegacyHolder implements PermissionHolder, Metadata {
+abstract class LegacyHolder implements PermissionHolder, Prefixes, Metadata {
     protected final @Nullable World world;
 
     protected LegacyHolder(@Nullable final World world) {
@@ -55,7 +56,7 @@ abstract class LegacyHolder implements PermissionHolder, Metadata {
 
     @Override
     public <T extends Feature> Optional<T> getFeature(final Class<T> type) {
-        if (type == Metadata.class && !hasChat()) return Optional.empty();
+        if ((type == Prefixes.class || type == Metadata.class) && !hasChat()) return Optional.empty();
         return PermissionHolder.super.getFeature(type);
     }
 
@@ -89,13 +90,12 @@ abstract class LegacyHolder implements PermissionHolder, Metadata {
 
     @Override
     public Effect<Optional<String>> getPrefix() {
-        return Effect.of(() -> hasChat() ? present(prefix()) : Optional.empty());
+        return Effect.of(() -> present(prefix()));
     }
 
     @Override
     public Effect<Boolean> setPrefix(@Nullable final String prefix) {
         return Effect.of(() -> {
-            requireChat();
             final var before = present(prefix());
             prefix(prefix);
             return !before.equals(present(prefix()));
@@ -104,13 +104,12 @@ abstract class LegacyHolder implements PermissionHolder, Metadata {
 
     @Override
     public Effect<Optional<String>> getSuffix() {
-        return Effect.of(() -> hasChat() ? present(suffix()) : Optional.empty());
+        return Effect.of(() -> present(suffix()));
     }
 
     @Override
     public Effect<Boolean> setSuffix(@Nullable final String suffix) {
         return Effect.of(() -> {
-            requireChat();
             final var before = present(suffix());
             suffix(suffix);
             return !before.equals(present(suffix()));
@@ -119,13 +118,12 @@ abstract class LegacyHolder implements PermissionHolder, Metadata {
 
     @Override
     public Effect<Optional<String>> getMetadata(final String key) {
-        return Effect.of(() -> hasChat() ? present(info(key)) : Optional.empty());
+        return Effect.of(() -> present(info(key)));
     }
 
     @Override
     public Effect<Boolean> setMetadata(final String key, @Nullable final String value) {
         return Effect.of(() -> {
-            requireChat();
             final var before = present(info(key));
             info(key, value);
             return !before.equals(present(info(key)));
@@ -134,9 +132,5 @@ abstract class LegacyHolder implements PermissionHolder, Metadata {
 
     protected static Optional<String> present(@Nullable final String value) {
         return Optional.ofNullable(value).filter(present -> !present.isEmpty());
-    }
-
-    private void requireChat() {
-        if (!hasChat()) throw new UnsupportedOperationException("There is no chat provider on Vault");
     }
 }

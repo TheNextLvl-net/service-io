@@ -6,9 +6,13 @@ import net.thenextlvl.service.permission.PermissionController;
 import net.thenextlvl.service.permission.PermissionHolder;
 import net.thenextlvl.service.permission.User;
 import net.thenextlvl.service.permission.feature.GroupManagement;
+import net.thenextlvl.service.permission.feature.GroupMember;
+import net.thenextlvl.service.permission.feature.Groups;
 import net.thenextlvl.service.permission.feature.Inheritance;
 import net.thenextlvl.service.permission.feature.PrefixPriorities;
+import net.thenextlvl.service.permission.feature.Prefixes;
 import net.thenextlvl.service.permission.feature.Weight;
+import net.thenextlvl.service.plugin.wrapper.Holders;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.World;
 import org.bukkit.plugin.Plugin;
@@ -39,10 +43,10 @@ final class PermissionConverter extends PlayerConverter<PermissionController> {
 
     @Override
     public Effect<@Nullable Void> convert() {
-        return source.getGroups().flatMap(groups -> {
-            if (!groups.isEmpty() && !target.supportsGroups())
+        return groups(source).flatMap(groups -> {
+            if (!groups.isEmpty() && !target.hasFeature(Groups.class))
                 report.block(target.getName() + " does not support groups, but there are " + groups.size());
-            if (source.supportsPrefixes() && !target.supportsPrefixes())
+            if (Holders.hasPrefixes(source) && !Holders.hasPrefixes(target))
                 report.block(target.getName() + " does not support prefixes and suffixes");
             if (report.isBlocked()) return Effect.succeed(null);
             return isolateAll(groups, group -> "group " + describe(group), this::create)
@@ -85,12 +89,26 @@ final class PermissionConverter extends PlayerConverter<PermissionController> {
                             + entry.holder().getWorld().map(world -> " in world " + world.key()).orElse("");
                     return write(scoped, entry.data(), who);
                 }).toList()))
-                .flatMap(ignored -> from.getPrimaryGroup())
-                .flatMap(primary -> primary.isEmpty() ? Effect.succeed(true) : to.getPrimaryGroup()
-                        .flatMap(current -> same(primary.get(), current) ? Effect.succeed(true)
-                                : set("Primary group '" + primary.get() + "' of player " + describe(player),
-                                        to.setPrimaryGroup(primary.get()), to.getPrimaryGroup().map(now -> same(primary.get(), now)))))
+                .flatMap(ignored -> from.getFeature(GroupMember.class).map(GroupMember::getPrimaryGroup)
+                        .orElseGet(() -> Effect.succeed(Optional.empty())))
+                .flatMap(primary -> primary.map(group -> primaryGroup(to, group, player)).orElseGet(() -> Effect.succeed(true)))
                 .map(ignored -> null);
+    }
+
+    @CheckReturnValue
+    @Contract(pure = true)
+    private Effect<Boolean> primaryGroup(final User user, final String group, final OfflinePlayer player) {
+        final var what = "Primary group '" + group + "' of player " + describe(player);
+        return user.getFeature(GroupMember.class).map(member -> {
+            final var present = member.getPrimaryGroup().map(current -> same(group, current));
+            return present.flatMap(held -> held ? Effect.succeed(true) : set(what, member.setPrimaryGroup(group), present));
+        }).orElseGet(() -> lost(what));
+    }
+
+    @CheckReturnValue
+    @Contract(pure = true)
+    private static Effect<Set<Group>> groups(final PermissionController controller) {
+        return controller.getFeature(Groups.class).map(Groups::getGroups).orElseGet(() -> Effect.succeed(Set.of()));
     }
 
     private static boolean same(final String group, final Optional<String> other) {
@@ -98,7 +116,7 @@ final class PermissionConverter extends PlayerConverter<PermissionController> {
     }
 
     private Group counterpart(final Group group) {
-        final var counterpart = target.getGroup(group.getName());
+        final var counterpart = target.require(Groups.class).getGroup(group.getName());
         return group.getWorld().map(counterpart::in).orElse(counterpart);
     }
 
@@ -116,14 +134,23 @@ final class PermissionConverter extends PlayerConverter<PermissionController> {
     @CheckReturnValue
     @Contract(pure = true)
     private Effect<Data> userData(final User user) {
-        return user.getGroups().flatMap(names -> {
-            final var groups = names.stream().map(source::getGroup)
+        final var member = user.getFeature(GroupMember.class);
+        if (member.isEmpty())
+            return data(user, Effect.succeed(Set.of()), Effect.succeed(Set.of()), Effect.succeed(Set.of()));
+        return member.get().getGroups().flatMap(names -> {
+            final var groups = names.stream().map(source.require(Groups.class)::getGroup)
                     .map(group -> user.getWorld().map(group::in).orElse(group))
                     .toList();
             return data(user, Effect.succeed(names),
-                    Effect.all(groups.stream().map(PermissionHolder::getPrefix).toList()).map(PermissionConverter::values),
-                    Effect.all(groups.stream().map(PermissionHolder::getSuffix).toList()).map(PermissionConverter::values));
+                    Effect.all(groups.stream().map(group -> prefix(group, Prefixes::getPrefix)).toList()).map(PermissionConverter::values),
+                    Effect.all(groups.stream().map(group -> prefix(group, Prefixes::getSuffix)).toList()).map(PermissionConverter::values));
         });
+    }
+
+    @CheckReturnValue
+    @Contract(pure = true)
+    private static Effect<Optional<String>> prefix(final PermissionHolder holder, final Function<Prefixes, Effect<Optional<String>>> value) {
+        return holder.getFeature(Prefixes.class).map(value).orElseGet(() -> Effect.succeed(Optional.empty()));
     }
 
     private static Set<String> values(final Collection<Optional<String>> values) {
@@ -138,9 +165,9 @@ final class PermissionConverter extends PlayerConverter<PermissionController> {
     ) {
         final var priorities = holder.getFeature(PrefixPriorities.class);
         final var prefixes = priorities.map(PrefixPriorities::getPrefixes)
-                .orElseGet(() -> single(holder.getPrefix(), inheritedPrefixes));
+                .orElseGet(() -> single(prefix(holder, Prefixes::getPrefix), inheritedPrefixes));
         final var suffixes = priorities.map(PrefixPriorities::getSuffixes)
-                .orElseGet(() -> single(holder.getSuffix(), inheritedSuffixes));
+                .orElseGet(() -> single(prefix(holder, Prefixes::getSuffix), inheritedSuffixes));
         return groups.flatMap(names -> holder.getPermissions().flatMap(permissions ->
                 prefixes.flatMap(prefix -> suffixes.map(suffix -> new Data(names, permissions, prefix, suffix)))));
     }
@@ -193,12 +220,12 @@ final class PermissionConverter extends PlayerConverter<PermissionController> {
             data.suffixes().forEach((priority, suffix) -> changes.add(set("Suffix '" + suffix + "'" + which,
                     feature.setSuffix(suffix, priority),
                     feature.getSuffixes().map(suffixes -> suffix.equals(suffixes.get(priority))))));
-        }, () -> {
+        }, () -> holder.getFeature(Prefixes.class).ifPresent(feature -> {
             highest(data.prefixes(), "Prefix", which).ifPresent(prefix -> changes.add(set("Prefix '" + prefix + "'" + which,
-                    holder.setPrefix(prefix), holder.getPrefix().map(Optional.of(prefix)::equals))));
+                    feature.setPrefix(prefix), feature.getPrefix().map(Optional.of(prefix)::equals))));
             highest(data.suffixes(), "Suffix", which).ifPresent(suffix -> changes.add(set("Suffix '" + suffix + "'" + which,
-                    holder.setSuffix(suffix), holder.getSuffix().map(Optional.of(suffix)::equals))));
-        });
+                    feature.setSuffix(suffix), feature.getSuffix().map(Optional.of(suffix)::equals))));
+        }));
         return sequence(changes);
     }
 
@@ -206,8 +233,10 @@ final class PermissionConverter extends PlayerConverter<PermissionController> {
     @Contract(pure = true)
     private Effect<Boolean> join(final PermissionHolder holder, final String group, final String which) {
         return switch (holder) {
-            case final User user ->
-                    set("Group membership '" + group + "'" + which, user.addGroup(group), user.inGroup(group));
+            case final User user -> {
+                final var member = user.require(GroupMember.class);
+                yield set("Group membership '" + group + "'" + which, member.addGroup(group), member.inGroup(group));
+            }
             default -> holder.getFeature(Inheritance.class)
                     .map(inheritance -> set("Parent group '" + group + "'" + which, inheritance.addParent(group),
                             inheritance.getParents().map(parents -> parents.stream().anyMatch(group::equalsIgnoreCase))))

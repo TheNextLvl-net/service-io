@@ -49,7 +49,7 @@ final class EconomyScenarios {
                 .readOnly()
                 .step("load accounts", scope -> controller.getAccounts()
                         .tap(accounts -> scope.note(accounts.size() + " account(s)")))
-                .step("leaderboard", scope -> controller.getFeature(Leaderboard.class).orElseThrow()
+                .step("leaderboard", scope -> controller.require(Leaderboard.class)
                         .getTopAccounts(controller.getDefaultCurrency(), 0, 10).tap(top -> {
                             Expect.that(top.size() <= 10, "getTopAccounts returned more accounts than the limit");
                             for (var i = 1; i < top.size(); i++)
@@ -136,7 +136,7 @@ final class EconomyScenarios {
                         .check("cached balance", scope -> scope.note("cached balance: " + scope.get(ACCOUNT).getCachedBalance()
                                 .map(BigDecimal::toPlainString).orElse("not in memory"))),
                         ACCOUNT)
-                .step("transaction history", scope -> controller.getFeature(TransactionHistory.class).orElseThrow()
+                .step("transaction history", scope -> controller.require(TransactionHistory.class)
                         .getTransactions(scope.get(ACCOUNT).getOwner(), 10)
                         .tap(transactions -> scope.note(transactions.size() + " transaction(s) recorded")))
                 .onlyIf(scope -> controller.hasFeature(TransactionHistory.class), "the economy has no transaction history")

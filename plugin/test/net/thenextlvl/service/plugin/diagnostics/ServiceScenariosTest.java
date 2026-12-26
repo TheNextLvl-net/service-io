@@ -120,9 +120,5 @@ class ServiceScenariosTest {
     }
 
     private interface GroupedPermissions extends PermissionController, GroupManagement {
-        @Override
-        default boolean supportsGroups() {
-            return true;
-        }
     }
 }

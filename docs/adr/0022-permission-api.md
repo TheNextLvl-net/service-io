@@ -12,15 +12,15 @@ We looked for other permission plugins to support. Apart from LuckPerms and Grou
 
 ## Decision
 
-- **One service.** `PermissionController` has users and groups. Both are a `PermissionHolder`, with permissions, a prefix and a suffix. `GroupController`, `GroupHolder`, `ChatController`, `ChatProfile`, `Display` and `MetadataHolder` are gone.
+- **One service.** `PermissionController` has users and groups. Both are a `PermissionHolder`. `GroupController`, `GroupHolder`, `ChatController`, `ChatProfile`, `Display` and `MetadataHolder` are gone.
 - **Users and groups are handles,** like accounts (see [ADR 20](0020-economy-api.md)). `getUser` and `getGroup` load nothing and always return one. Whether a group exists is told by `exists()`.
 - **Everything that can require IO is an effect,** and a change completes once the provider saved it. It produces whether something changed, and fails if it could not be saved. GroupManager saves on its own schedule, so there a change completes once it applies.
 - **Cached reads for chat formats.** `getCachedPrefix`, `getCachedSuffix` and `getCachedPermission` answer from memory or not at all.
 - **The world is a scope,** selected with `in(world)`, instead of a second variant of every method. Without a world, single values are what applies to the holder right now, and lists contain what is set for every world.
 - **A denied permission is not a missing one.** `checkPermission` returns a `TriState`, and `removePermission` is separate from `setPermission(permission, false)`.
-- **Optional abilities are features:** `GroupManagement`, `Inheritance`, `Metadata`, `PrefixPriorities` and `Weight`. Groups and prefixes themselves are not features but `supportsGroups()` and `supportsPrefixes()`, because nearly every caller needs them and both supported plugins have them.
-- **A change that is not supported fails** with `UnsupportedOperationException` instead of returning `false`, which means that there was nothing to change.
-- **Vault keeps its two services.** The bridges offer a controller as Vault permissions and, if it supports prefixes, as Vault chat. In the other direction, `PermissionServiceWrapper` combines the permissions and the chat of the same plugin, which it looks up on each call, since a plugin can register them in any order. The chat of a plugin without permissions is combined with the best permissions on Vault, as a controller of its own.
+- **Everything but permissions is a feature:** `Groups` and `GroupManagement` of the controller, `GroupMember` of users, `Inheritance` and `Weight` of groups, `Prefixes`, `PrefixPriorities` and `Metadata` of both. `FeatureHolder.require(Class)` returns a feature or throws, so callers that cannot do without it need no `Optional`.
+- **A change that is not supported fails** with `UnsupportedOperationException` instead of returning `false`, which means that there was nothing to change. This is left for gaps within a feature, such as denying a permission on Vault.
+- **Vault keeps its two services.** The bridges offer a controller as Vault permissions and, if its users have `Prefixes`, as Vault chat. In the other direction, `PermissionServiceWrapper` combines the permissions and the chat of the same plugin, which it looks up on each call, since a plugin can register them in any order. The chat of a plugin without permissions is combined with the best permissions on Vault, as a controller of its own.
 - **GroupManager is registered with priority Normal** instead of Low. A Vault bridge gets one priority less than its controller, and with Low it would tie with SuperPerms, the fallback.
 
 Removed because the plugins do not share it: display names. LuckPerms has them only for groups, GroupManager not at all, and the display name of a user was a meta value only ServiceIO knew. `%serviceio_displayname%` shows Bukkit's display name now. The typed getters for metadata are gone too, `map` does the same.
@@ -28,7 +28,7 @@ Removed because the plugins do not share it: display names. LuckPerms has them o
 ## Alternatives considered
 
 - **Keeping three services with a common base:** keeps the three registrations, which can come from different plugins, and the question which one to ask.
-- **Making groups and prefixes features as well:** every caller would start with an `Optional` that is empty only on servers without a permission plugin.
+- **Groups and prefixes in the core, with `supportsGroups()` and `supportsPrefixes()`:** shorter calls, but callers have to know that they must check first, and a flag can disagree with the implementation, which is why the economy has none.
 - **Expiring permissions and other contexts than the world:** only LuckPerms has them. Use `unwrap(LuckPerms.class)`.
 
 ## Consequences and known problems

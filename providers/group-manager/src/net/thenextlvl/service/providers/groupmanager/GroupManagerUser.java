@@ -1,6 +1,7 @@
 package net.thenextlvl.service.providers.groupmanager;
 
 import net.thenextlvl.effect.Effect;
+import net.thenextlvl.service.permission.feature.GroupMember;
 import org.anjocaido.groupmanager.GroupManager;
 import org.anjocaido.groupmanager.data.Group;
 import org.anjocaido.groupmanager.data.User;
@@ -18,7 +19,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @NullMarked
-final class GroupManagerUser extends GroupManagerHolder<User> implements net.thenextlvl.service.permission.User {
+final class GroupManagerUser extends GroupManagerHolder<User> implements net.thenextlvl.service.permission.User, GroupMember {
     private final UUID uuid;
 
     GroupManagerUser(final GroupManagerPermissionController controller, final UUID uuid, @Nullable final World world) {

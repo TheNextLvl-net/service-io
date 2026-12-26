@@ -3,11 +3,14 @@ package net.thenextlvl.service.plugin.wrapper;
 import net.thenextlvl.service.permission.Group;
 import net.thenextlvl.service.permission.PermissionController;
 import net.thenextlvl.service.permission.User;
+import net.thenextlvl.service.permission.feature.Groups;
+import net.thenextlvl.service.permission.feature.Prefixes;
 import org.bukkit.Server;
 import org.bukkit.World;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Finds users and groups by the names of players and worlds, which is how Vault identifies them. An unknown world
@@ -17,6 +20,16 @@ import java.util.Optional;
  * @param server     the server
  */
 public record Holders(PermissionController controller, Server server) {
+    /**
+     * Returns whether users of a provider can have prefixes, which is asked of the user of nobody.
+     *
+     * @param controller the permission provider
+     * @return {@code true} if users have the feature {@link Prefixes}
+     */
+    public static boolean hasPrefixes(final PermissionController controller) {
+        return controller.getUser(new UUID(0, 0)).hasFeature(Prefixes.class);
+    }
+
     /**
      * Returns a user.
      *
@@ -39,7 +52,7 @@ public record Holders(PermissionController controller, Server server) {
      * @return the group, which may not exist
      */
     public Group group(final String name, @Nullable final String world) {
-        final var group = controller.getGroup(name);
+        final var group = controller.require(Groups.class).getGroup(name);
         return world(world).map(group::in)
                 .filter(scoped -> Blocking.await(scoped.exists(), false, controller.getName()))
                 .orElse(group);

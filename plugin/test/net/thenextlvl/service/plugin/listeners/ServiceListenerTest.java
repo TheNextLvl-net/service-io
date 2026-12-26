@@ -5,6 +5,7 @@ import net.milkbowl.vault.permission.Permission;
 import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.permission.PermissionController;
 import net.thenextlvl.service.permission.feature.Metadata;
+import net.thenextlvl.service.permission.feature.Prefixes;
 import net.thenextlvl.service.plugin.Fakes;
 import net.thenextlvl.service.plugin.MemoryPermissions;
 import net.thenextlvl.service.plugin.wrapper.vault.VaultChatServiceWrapper;
@@ -90,7 +91,7 @@ class ServiceListenerTest {
         final var registrations = server.getServicesManager().getRegistrations(PermissionController.class).stream().toList();
         assertEquals(List.of("Prefixes (Vault)", "Ranks (Vault)"),
                 registrations.stream().map(registration -> registration.getProvider().getName()).toList());
-        assertFalse(registrations.getLast().getProvider().supportsPrefixes());
+        assertFalse(registrations.getLast().getProvider().getUser(alice).hasFeature(Prefixes.class));
         assertPrefixesAndPermissions(registrations.getFirst().getProvider());
     }
 
@@ -104,13 +105,13 @@ class ServiceListenerTest {
 
     private void assertPrefixesAndPermissions(final PermissionController controller) {
         final var user = controller.getUser(alice);
-        assertTrue(controller.supportsPrefixes());
+        final var prefixes = user.require(Prefixes.class);
         assertTrue(await(user.addPermission("fly")));
         assertTrue(await(memory.getUser(alice).hasPermission("fly")));
-        assertEquals(Optional.empty(), await(user.getPrefix()));
-        assertTrue(await(user.setPrefix("[A] ")));
-        assertFalse(await(user.setPrefix("[A] ")));
-        assertEquals(Optional.of("[A] "), await(user.getPrefix()));
+        assertEquals(Optional.empty(), await(prefixes.getPrefix()));
+        assertTrue(await(prefixes.setPrefix("[A] ")));
+        assertFalse(await(prefixes.setPrefix("[A] ")));
+        assertEquals(Optional.of("[A] "), await(prefixes.getPrefix()));
         assertTrue(user.hasFeature(Metadata.class));
     }
 
