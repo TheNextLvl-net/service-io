@@ -8,8 +8,11 @@ Make the hologram API small enough for every plugin to support it
 - Lines are immutable values (`HologramLine.text`, `item`, `block`, `entity`) in a list that `editLines` and `setLines` change
 - Changes are effects that can be run from any thread and tell whether something changed
 - Saving, viewers, view permissions, pages and styles are features; `require` returns a feature or throws
+- Lines can have an offset, a style and a view permission of their own (`withOffset`, `withStyle`, `withViewPermission`), which GHolo supports and DecentHolograms except for the style
+- Styles include text opacity, glow color, view distance, line width and the shadow on the ground
 - `HologramController.canDisplay` tells whether a plugin can show a list of lines
 - Added support for GHolo and HologramLib
 - DecentHolograms supports view permissions, and players see holograms that are visible by default according to `canSee`
+- FancyHolograms 3 requires at least `3.0.0-SNAPSHOT.100`
 - FancyHolograms and DecentHolograms remove a hologram from disk when it is no longer persistent
 - Removed `HologramCapability`, `LineType`, paged lines, renaming and everything only one plugin has; use `unwrap` for that

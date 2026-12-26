@@ -55,7 +55,7 @@ public final class MemoryHolograms implements HologramController {
 
     @Override
     public boolean canDisplay(final List<? extends HologramLine> lines) {
-        return !onlyText || lines.stream().allMatch(TextLine.class::isInstance);
+        return !onlyText || lines.stream().allMatch(line -> line instanceof TextLine && line.settings().style() == null);
     }
 
     @Override

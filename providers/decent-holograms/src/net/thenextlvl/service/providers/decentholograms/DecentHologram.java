@@ -65,7 +65,7 @@ record DecentHologram(
             change.accept(lines);
             if (lines.equals(before)) return false;
             if (hologram.size() == 0) hologram.addPage();
-            DHAPI.setHologramLines(hologram, 0, DecentLines.write(hologram.getPage(0).getLines(), lines));
+            DecentLines.apply(hologram, 0, DecentLines.write(hologram.getPage(0).getLines(), lines));
             return true;
         });
     }
@@ -90,7 +90,7 @@ record DecentHologram(
             final var written = copy.stream().map(page -> DecentLines.write(existing, page)).toList();
             while (hologram.size() < written.size()) hologram.addPage();
             while (hologram.size() > written.size()) hologram.removePage(hologram.size() - 1);
-            for (var page = 0; page < written.size(); page++) DHAPI.setHologramLines(hologram, page, written.get(page));
+            for (var page = 0; page < written.size(); page++) DecentLines.apply(hologram, page, written.get(page));
             return true;
         });
     }

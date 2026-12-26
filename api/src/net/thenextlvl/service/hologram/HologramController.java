@@ -47,7 +47,8 @@ public interface HologramController extends Controller {
 
     /**
      * Checks whether a new hologram can show the given lines. Some plugins show either text or one item or block, but
-     * not both in one hologram, and not every plugin can show entities.
+     * not both in one hologram, and not every plugin can show entities or supports every {@linkplain
+     * net.thenextlvl.service.hologram.line.LineSettings setting} of a line.
      *
      * @param lines the lines
      * @return {@code true} if {@link #createHologram(String, Location, List)} accepts the lines

@@ -1,18 +1,24 @@
 package net.thenextlvl.service.providers.gholo;
 
 import dev.geco.gholo.api.GHoloAPI;
+import dev.geco.gholo.object.holo.GHolo;
 import dev.geco.gholo.object.holo.GHoloRow;
+import dev.geco.gholo.object.holo.GHoloUpdateType;
+import dev.geco.gholo.object.simple.SimpleVector;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.thenextlvl.service.hologram.HologramStyle;
 import net.thenextlvl.service.hologram.line.BlockLine;
 import net.thenextlvl.service.hologram.line.EntityLine;
 import net.thenextlvl.service.hologram.line.HologramLine;
 import net.thenextlvl.service.hologram.line.ItemLine;
+import net.thenextlvl.service.hologram.line.LineSettings;
 import net.thenextlvl.service.hologram.line.TextLine;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
 import org.bukkit.inventory.ItemStack;
+import org.joml.Vector3f;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.HashMap;
@@ -34,7 +40,47 @@ final class GHoloLines {
     }
 
     static List<HologramLine> read(final List<GHoloRow> rows) {
-        return rows.stream().map(row -> read(row.getContent())).toList();
+        return rows.stream().map(row -> read(row.getContent()).withSettings(settings(row))).toList();
+    }
+
+    private static LineSettings settings(final GHoloRow row) {
+        final var offset = row.getRawOffset();
+        final var style = GHoloStyles.read(row.getRawData());
+        return new LineSettings(new Vector3f((float) offset.getX(), (float) offset.getY(), (float) offset.getZ()),
+                style.equals(HologramStyle.DEFAULT) ? null : style, row.getRawData().getPermission());
+    }
+
+    static void apply(final GHolo holo, final List<Row> content) {
+        final var rows = List.copyOf(holo.getRows());
+        if (content.size() != rows.size())
+            GHoloAPI.setAllHoloRowContent(holo, content.stream().map(Row::content).toList());
+        else for (var i = 0; i < content.size(); i++) {
+            if (!content.get(i).content().equals(rows.get(i).getContent()))
+                GHoloAPI.updateHoloRowContent(rows.get(i), content.get(i).content());
+        }
+        final var written = holo.getRows();
+        for (var i = 0; i < content.size(); i++) apply(written.get(i), content.get(i).settings());
+    }
+
+    private static void apply(final GHoloRow row, final LineSettings settings) {
+        final var before = settings(row);
+        if (settings.equals(before)) return;
+        final var offset = settings.offset();
+        if (!offset.equals(before.offset()))
+            GHoloAPI.updateHoloRowOffset(row, new SimpleVector(offset.x(), offset.y(), offset.z()));
+        GHoloAPI.updateHoloRowData(row, GHoloStyles.write(row.getData(), settings.style() != null ? settings.style() : HologramStyle.DEFAULT)
+                .setPermission(settings.viewPermission()));
+        final var content = row.getHoloRowContent();
+        if (content == null) return;
+        content.publishUpdate(GHoloUpdateType.LOCATION);
+        content.publishUpdate(GHoloUpdateType.PERMISSION);
+        GHoloStyles.UPDATES.forEach(content::publishUpdate);
+    }
+
+    /**
+     * How GHolo describes a line.
+     */
+    record Row(String content, LineSettings settings) {
     }
 
     private static HologramLine read(final String content) {
@@ -61,18 +107,22 @@ final class GHoloLines {
      * Describes the lines. Lines that are already there keep their description, which can say more than a line does,
      * such as an animation.
      */
-    static List<String> write(final List<GHoloRow> existing, final List<HologramLine> lines) {
+    static List<Row> write(final List<GHoloRow> existing, final List<HologramLine> lines) {
         final var known = new HashMap<HologramLine, String>();
         existing.forEach(row -> known.putIfAbsent(read(row.getContent()), row.getContent()));
-        return lines.stream().flatMap(line -> known.containsKey(line) ? Stream.of(known.get(line)) : write(line)).toList();
+        return lines.stream().flatMap(line -> {
+            final var plain = line.withSettings(LineSettings.DEFAULT);
+            return (known.containsKey(plain) ? Stream.of(known.get(plain)) : write(line)).map(content -> new Row(content, line.settings()));
+        }).toList();
     }
 
     private static Stream<String> write(final HologramLine line) {
         return switch (line) {
             case final TextLine text -> text.split().stream().map(part -> escape(WRITER.serialize(part.text())));
-            case ItemLine(final var item) -> Stream.of("item:" + item.getType().key().asString());
-            case BlockLine(final var block) -> Stream.of("block:" + block.getMaterial().key().asString());
-            case EntityLine(final var type) -> Stream.of("entity:" + type.key().asString());
+            case ItemLine(final var item, final var ignored) -> Stream.of("item:" + item.getType().key().asString());
+            case BlockLine(final var block, final var ignored) ->
+                    Stream.of("block:" + block.getMaterial().key().asString());
+            case EntityLine(final var type, final var ignored) -> Stream.of("entity:" + type.key().asString());
         };
     }
 

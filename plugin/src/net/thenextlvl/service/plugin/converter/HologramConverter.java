@@ -11,6 +11,7 @@ import net.thenextlvl.service.hologram.feature.Styling;
 import net.thenextlvl.service.hologram.feature.ViewPermission;
 import net.thenextlvl.service.hologram.feature.Viewers;
 import net.thenextlvl.service.hologram.line.HologramLine;
+import net.thenextlvl.service.hologram.line.LineSettings;
 import net.thenextlvl.service.hologram.line.TextLine;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
@@ -45,7 +46,7 @@ final class HologramConverter extends Converter<HologramController> {
             report.warn("Hologram '" + hologram.getName() + "' already exists in the target and was not converted");
             return false;
         }).toList();
-        holograms.stream().filter(hologram -> !pages(hologram).stream().allMatch(target::canDisplay)).forEach(hologram ->
+        holograms.stream().filter(hologram -> !pages(hologram).stream().allMatch(page -> target.canDisplay(plain(page)))).forEach(hologram ->
                 report.block("The target cannot display the lines of " + describe(hologram)));
         return report.isBlocked() ? List.of() : holograms;
     }
@@ -55,14 +56,39 @@ final class HologramConverter extends Converter<HologramController> {
     }
 
     private Effect<?> convert(final Hologram hologram) {
-        final var pages = pages(hologram);
         final var what = describe(hologram);
+        final var pages = pages(hologram).stream().map(page -> supported(what, page)).toList();
         return target.createHologram(hologram.getName(), hologram.getLocation(), pages.getFirst()).flatMap(created ->
                 copyPages(what, pages, created)
                         .andThen(copyStyle(what, hologram, created))
                         .andThen(copyViewPermission(what, hologram, created))
                         .andThen(copyViewers(what, hologram, created))
                         .andThen(copyPersistence(what, hologram, created)));
+    }
+
+    private static List<HologramLine> plain(final List<HologramLine> lines) {
+        return lines.stream().map(line -> line.withSettings(LineSettings.DEFAULT)).toList();
+    }
+
+    /**
+     * Leaves out the settings of the lines which the target does not have.
+     */
+    private List<HologramLine> supported(final String what, final List<HologramLine> lines) {
+        if (target.canDisplay(lines)) return lines;
+        final var offset = supports(what, "offset", lines, line -> LineSettings.DEFAULT.withOffset(line.settings().offset()));
+        final var style = supports(what, "style", lines, line -> LineSettings.DEFAULT.withStyle(line.settings().style()));
+        final var permission = supports(what, "view permission", lines, line -> LineSettings.DEFAULT.withViewPermission(line.settings().viewPermission()));
+        return lines.stream().map(line -> line.withSettings(new LineSettings(
+                offset ? line.settings().offset() : LineSettings.DEFAULT.offset(),
+                style ? line.settings().style() : null,
+                permission ? line.settings().viewPermission() : null
+        ))).toList();
+    }
+
+    private boolean supports(final String what, final String name, final List<HologramLine> lines, final Function<HologramLine, LineSettings> setting) {
+        if (target.canDisplay(lines.stream().map(line -> line.withSettings(setting.apply(line))).toList())) return true;
+        report.warn(what + ": the " + name + " of single lines was not converted, the target has none");
+        return false;
     }
 
     private Effect<?> copyPages(final String what, final List<List<HologramLine>> pages, final Hologram created) {

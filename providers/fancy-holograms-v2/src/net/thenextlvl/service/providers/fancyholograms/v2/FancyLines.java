@@ -9,6 +9,7 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.thenextlvl.service.hologram.line.BlockLine;
 import net.thenextlvl.service.hologram.line.HologramLine;
 import net.thenextlvl.service.hologram.line.ItemLine;
+import net.thenextlvl.service.hologram.line.LineSettings;
 import net.thenextlvl.service.hologram.line.TextLine;
 import org.bukkit.Location;
 import org.jspecify.annotations.NullMarked;
@@ -32,8 +33,9 @@ final class FancyLines {
     }
 
     static boolean canDisplay(final List<? extends HologramLine> lines) {
-        return lines.stream().allMatch(TextLine.class::isInstance)
-                || lines.size() == 1 && (lines.getFirst() instanceof ItemLine || lines.getFirst() instanceof BlockLine);
+        return lines.stream().allMatch(line -> line.settings().equals(LineSettings.DEFAULT))
+                && (lines.stream().allMatch(TextLine.class::isInstance)
+                || lines.size() == 1 && (lines.getFirst() instanceof ItemLine || lines.getFirst() instanceof BlockLine));
     }
 
     static HologramData create(final String name, final Location location, final List<HologramLine> lines) {
@@ -62,13 +64,13 @@ final class FancyLines {
                 return;
             }
             case final ItemHologramData item when !lines.isEmpty() && lines.getFirst() instanceof ItemLine(
-                    final var stack
+                    final var stack, final var ignored
             ) -> {
                 item.setItemStack(stack);
                 return;
             }
             case final BlockHologramData block when !lines.isEmpty() && lines.getFirst() instanceof BlockLine(
-                    final var state
+                    final var state, final var ignored
             ) -> {
                 block.setBlock(state.getMaterial());
                 return;

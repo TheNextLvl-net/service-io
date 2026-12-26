@@ -5,6 +5,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.thenextlvl.effect.Context;
 import net.thenextlvl.effect.Effect;
 import net.thenextlvl.effect.EffectRuntime;
+import net.thenextlvl.service.hologram.HologramStyle;
 import net.thenextlvl.service.hologram.feature.Persistence;
 import net.thenextlvl.service.hologram.feature.Styling;
 import net.thenextlvl.service.hologram.line.HologramLine;
@@ -58,6 +59,15 @@ class HologramConverterTest {
         assertEquals(hologram.getLines(), converted.getLines());
         assertEquals(hologram.require(Styling.class).getStyle(), converted.require(Styling.class).getStyle());
         assertTrue(converted.require(Persistence.class).isPersistent());
+    }
+
+    @Test
+    void leavesOutLineSettingsTheTargetDoesNotHave() {
+        final var line = HologramLine.text(Component.text("Hello")).withOffset(0, 1, 0).withViewPermission("staff");
+        await(source.createHologram("spawn", location, line.withStyle(HologramStyle.DEFAULT.withScale(2))));
+
+        assertEquals(1, convert().warnings().size(), "only the style is worth a warning");
+        assertEquals(List.of(line), target.getHologram("spawn").orElseThrow().getLines());
     }
 
     @Test

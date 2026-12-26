@@ -15,10 +15,11 @@ import java.util.stream.Stream;
  * <p>
  * The text is flattened to parts next to each other, so lines that look the same are equal.
  *
- * @param text the text
+ * @param text     the text
+ * @param settings what the line has besides its content
  * @since 3.0.0
  */
-public record TextLine(Component text) implements HologramLine {
+public record TextLine(Component text, LineSettings settings) implements HologramLine {
     /**
      * Creates a line of text.
      */
@@ -27,9 +28,24 @@ public record TextLine(Component text) implements HologramLine {
     }
 
     /**
+     * Creates a line with the default settings.
+     *
+     * @param text the text
+     * @since 3.0.0
+     */
+    public TextLine(final Component text) {
+        this(text, LineSettings.DEFAULT);
+    }
+
+    @Override
+    public TextLine withSettings(final LineSettings settings) {
+        return new TextLine(text, settings);
+    }
+
+    /**
      * Splits the text at its line breaks, for plugins whose lines cannot have any.
      *
-     * @return one line for each line of the text
+     * @return one line for each line of the text, with the settings of this one
      * @since 3.0.0
      */
     @Unmodifiable
@@ -46,7 +62,7 @@ public record TextLine(Component text) implements HologramLine {
                 }
             } else lines.getLast().add(part);
         });
-        return lines.stream().map(parts -> new TextLine(join(parts))).toList();
+        return lines.stream().map(parts -> new TextLine(join(parts), settings)).toList();
     }
 
     /**

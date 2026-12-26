@@ -31,6 +31,12 @@ import java.util.stream.Collectors;
 @NullMarked
 record HologramLibHologram(
         com.maximde.hologramlib.hologram.Hologram<?> hologram) implements Hologram, Viewers, Styling {
+    /**
+     * How many blocks a view range of 1 is.
+     */
+    private static final double VIEW_DISTANCE = 64;
+    private static final int LINE_WIDTH = 200;
+
     @Override
     public String getName() {
         return hologram.getId();
@@ -126,11 +132,15 @@ record HologramLibHologram(
     public HologramStyle getStyle() {
         final var scale = hologram.getScale();
         final var style = HologramStyle.DEFAULT.withBillboard(hologram.getBillboard())
-                .withScale(new Vector3f(scale.x, scale.y, scale.z)).withBrightness(brightness(hologram.getBrightness()));
+                .withScale(new Vector3f(scale.x, scale.y, scale.z)).withBrightness(brightness(hologram.getBrightness()))
+                .withGlowColor(hologram.isGlowing() ? Color.fromRGB(hologram.getGlowColor() & 0xFFFFFF) : null)
+                .withViewDistance(hologram.getViewRange() == 1 ? null : (int) Math.round(hologram.getViewRange() * VIEW_DISTANCE));
         if (!(hologram instanceof final TextHologram text)) return style;
         final var background = text.getBackgroundColor();
         return style.withBackground(background == HologramLibLines.DEFAULT_BACKGROUND ? null : Color.fromARGB(background))
-                .withShadowed(text.isShadow()).withSeeThrough(text.isSeeThroughBlocks()).withAlignment(text.getAlignment());
+                .withShadowed(text.isShadow()).withSeeThrough(text.isSeeThroughBlocks()).withAlignment(text.getAlignment())
+                .withTextOpacity(Byte.toUnsignedInt(text.getTextOpacity()))
+                .withLineWidth(text.getMaxLineWidth() == LINE_WIDTH ? null : text.getMaxLineWidth());
     }
 
     @Override
@@ -141,12 +151,25 @@ record HologramLibHologram(
             hologram.setBillboard(style.billboard());
             hologram.setScale(style.scale().x(), style.scale().y(), style.scale().z());
             hologram.setBrightness(brightness(style.brightness()));
+            hologram.setGlowing(style.glowColor() != null);
+            if (style.glowColor() != null) setGlowColor(style.glowColor());
+            hologram.setViewRange(style.viewDistance() != null ? style.viewDistance() / VIEW_DISTANCE : 1);
             if (hologram instanceof final TextHologram text) text.setShadow(style.shadowed())
                     .setBackgroundColor(style.background() != null ? style.background().asARGB() : HologramLibLines.DEFAULT_BACKGROUND)
-                    .setSeeThroughBlocks(style.seeThrough()).setAlignment(style.alignment());
+                    .setSeeThroughBlocks(style.seeThrough()).setAlignment(style.alignment())
+                    .setTextOpacity((byte) style.textOpacity()).setMaxLineWidth(style.lineWidth() != null ? style.lineWidth() : LINE_WIDTH);
             hologram.update();
             return !before.equals(getStyle());
         });
+    }
+
+    /**
+     * HologramLib 2.1.1 swaps red and blue, so the color is checked and swapped before if necessary.
+     */
+    private void setGlowColor(final Color color) {
+        hologram.setGlowColor(new java.awt.Color(color.asRGB()));
+        if ((hologram.getGlowColor() & 0xFFFFFF) != color.asRGB())
+            hologram.setGlowColor(new java.awt.Color(color.asBGR()));
     }
 
     private static @Nullable Brightness brightness(final int packed) {

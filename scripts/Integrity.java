@@ -132,9 +132,9 @@ public final class Integrity {
     private static final Plugin DECENT_HOLOGRAMS = new Plugin("DecentHolograms", "DecentHolograms-2.10.2.jar",
             "https://cdn.modrinth.com/data/w02MKsTg/versions/fbE7wARc/DecentHolograms-2.10.2.jar", "SHA-512",
             "f2247802a175cf0c71f0e069ab4c3b2ff2aba683051e474ff54f2ad3ea08da5156de7e11f768087fadbf7bdeac491b5935b2ebb2f4d8fc9f48b3df41558936ce");
-    private static final Plugin FANCY_HOLOGRAMS_3 = new Plugin("FancyHolograms", "FancyHolograms-3.0.0-SNAPSHOT.97.jar",
-            "https://cdn.modrinth.com/data/5QNgOj66/versions/BWz0l76b/FancyHolograms-3.0.0-SNAPSHOT.97.jar", "SHA-512",
-            "22c5443d224a0746eaed9af9f7c1fe393e77c8f46b45bbf6d6276deabc1e261f2a16e6523bce6d76a8cece8469c80871505018842765003c80894dce00f4f9f5");
+    private static final Plugin FANCY_HOLOGRAMS_3 = new Plugin("FancyHolograms", "FancyHolograms-3.0.0-SNAPSHOT.101.jar",
+            "https://cdn.modrinth.com/data/5QNgOj66/versions/4Cv7UPLf/FancyHolograms-3.0.0-SNAPSHOT.101.jar", "SHA-512",
+            "bd9fb49e379e1ea7f2086ae0350ecaceda037b7da236e972793a45f18e08b69e8d4da137e3ec96c2a8009b76599d89ab8bc726bb2a10cf696ac50e13867f91a4");
     private static final Plugin FANCY_HOLOGRAMS_2 = new Plugin("FancyHolograms", "FancyHolograms-2.13.0.jar",
             "https://cdn.modrinth.com/data/5QNgOj66/versions/ieoBW9v7/FancyHolograms-2.13.0.jar", "SHA-512",
             "66c61526bb005760dded9fd7d9881a7cc3be454457c8c1c94d0e60977a701c2118d26da4975a75d46ca2f8baa79c13f8cc65230366011b0c4cf77eaefa571c65");

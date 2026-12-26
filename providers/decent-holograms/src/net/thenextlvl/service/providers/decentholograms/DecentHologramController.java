@@ -1,6 +1,5 @@
 package net.thenextlvl.service.providers.decentholograms;
 
-import eu.decentsoftware.holograms.api.DHAPI;
 import eu.decentsoftware.holograms.api.DecentHologramsAPI;
 import eu.decentsoftware.holograms.api.utils.Common;
 import net.thenextlvl.effect.Effect;
@@ -50,7 +49,7 @@ public final class DecentHologramController implements HologramController {
             final var hologram = new eu.decentsoftware.holograms.api.holograms.Hologram(name, position.clone(), true);
             hologram.setSaveToFile(false);
             hologram.getConfig().delete();
-            DHAPI.setHologramLines(hologram, 0, written);
+            DecentLines.apply(hologram, 0, written);
             hologram.showAll();
             return new DecentHologram(hologram);
         });

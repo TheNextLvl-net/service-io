@@ -40,7 +40,7 @@ public final class GHoloController implements HologramController {
                 throw new IllegalArgumentException("There already is a hologram with the name " + name);
             final var holo = GHoloAPI.createHolo(name, SimpleLocation.fromBukkitLocation(position));
             if (holo == null) throw new IllegalStateException("GHolo could not save the hologram " + name);
-            GHoloAPI.setAllHoloRowContent(holo, GHoloLines.write(List.of(), content));
+            GHoloLines.apply(holo, GHoloLines.write(List.of(), content));
             return new GHoloHologram(holo);
         });
     }

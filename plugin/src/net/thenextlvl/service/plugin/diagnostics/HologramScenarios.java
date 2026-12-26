@@ -13,6 +13,7 @@ import net.thenextlvl.effect.paper.PaperEffects;
 import net.thenextlvl.service.Feature;
 import net.thenextlvl.service.hologram.Hologram;
 import net.thenextlvl.service.hologram.HologramController;
+import net.thenextlvl.service.hologram.HologramStyle;
 import net.thenextlvl.service.hologram.feature.Pages;
 import net.thenextlvl.service.hologram.feature.Persistence;
 import net.thenextlvl.service.hologram.feature.Styling;
@@ -26,9 +27,13 @@ import org.bukkit.World;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.StringJoiner;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -110,7 +115,9 @@ final class HologramScenarios {
                             .tap(ignored -> expectAt(target, hologram))
                             .andThen(unchanged(hologram.teleport(target), "teleport to the same location"));
                 })
+                .step("line settings", scope -> settings(scope, controller, scope.get(HOLOGRAM)))
                 .step("style", scope -> feature(scope, Styling.class, HologramScenarios::style))
+                .step("more styles", scope -> feature(scope, Styling.class, styling -> styles(scope, styling)))
                 .step("pages", scope -> feature(scope, Pages.class, HologramScenarios::pages))
                 .step("view permission", scope -> feature(scope, ViewPermission.class, permission ->
                         Checks.changes(permission.setViewPermission("service.test.view"), "setViewPermission")
@@ -222,6 +229,57 @@ final class HologramScenarios {
                 .tap(ignored -> Expect.equal(style, styling.getStyle(), "getStyle()"))
                 .andThen(unchanged(styling.editStyle(current -> current), "editStyle without a change"))
                 .andThen(Checks.changes(styling.editStyle(ignored -> before), "editStyle"))
+                .tap(ignored -> Expect.equal(before, styling.getStyle(), "getStyle() after restoring it"));
+    }
+
+    /**
+     * Sets each setting of a line the plugin has, and checks that the line keeps it.
+     */
+    private static Effect<?> settings(final Scope scope, final HologramController controller, final Hologram hologram) {
+        final var before = hologram.getLines();
+        final var settings = Map.of("offset", FIRST.withOffset(0, 0.5f, 0.25f), "view permission", FIRST.withViewPermission("service.test.line"),
+                "style", FIRST.withStyle(HologramStyle.DEFAULT.withShadowed(true).withScale(2)));
+        return Effect.defer(() -> {
+            Effect<?> changes = Effect.succeed(true);
+            for (final var setting : settings.entrySet()) {
+                final var lines = List.of(setting.getValue(), SECOND);
+                if (!controller.canDisplay(lines)) scope.note("no " + setting.getKey());
+                else changes = changes.andThen(Effect.defer(() -> hologram.setLines(lines)))
+                        .tap(ignored -> Expect.equal(lines, hologram.getLines(), "getLines() with settings"))
+                        .andThen(Effect.defer(() -> unchanged(hologram.setLines(lines), "setLines with the same settings")));
+            }
+            return changes;
+        }).andThen(Effect.defer(() -> hologram.setLines(before)))
+                .tap(ignored -> Expect.equal(before, hologram.getLines(), "getLines() after removing settings"));
+    }
+
+    /**
+     * Checks that a property either did not change, because the plugin does not have it, or has the new value.
+     */
+    private static void kept(final StringJoiner kept, final String name, final HologramStyle before, final HologramStyle expected,
+                             final HologramStyle actual, final Function<HologramStyle, @Nullable Object> property) {
+        if (Objects.equals(property.apply(before), property.apply(actual))) return;
+        Expect.equal(property.apply(expected), property.apply(actual), name);
+        kept.add(name);
+    }
+
+    /**
+     * Notes which of the properties not every plugin has are kept, and checks that they can be removed.
+     */
+    private static Effect<?> styles(final Scope scope, final Styling styling) {
+        final var before = styling.getStyle();
+        final var style = before.withTextOpacity(200).withGlowColor(Color.fromRGB(0xFF5555)).withViewDistance(32).withLineWidth(120).withShadow(1, 0.5f);
+        return styling.editStyle(ignored -> style).tap(ignored -> {
+            final var after = styling.getStyle();
+            final var kept = new StringJoiner(", ", "keeps ", "").setEmptyValue("keeps none of the others");
+            kept(kept, "text opacity", before, style, after, HologramStyle::textOpacity);
+            kept(kept, "glow color", before, style, after, HologramStyle::glowColor);
+            kept(kept, "view distance", before, style, after, HologramStyle::viewDistance);
+            kept(kept, "line width", before, style, after, HologramStyle::lineWidth);
+            kept(kept, "shadow radius", before, style, after, HologramStyle::shadowRadius);
+            kept(kept, "shadow strength", before, style, after, HologramStyle::shadowStrength);
+            scope.note(kept.toString());
+        }).andThen(Effect.defer(() -> styling.editStyle(ignored -> before)))
                 .tap(ignored -> Expect.equal(before, styling.getStyle(), "getStyle() after restoring it"));
     }
 
