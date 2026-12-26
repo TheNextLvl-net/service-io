@@ -26,7 +26,7 @@ final class Transfers {
     }
 
     static Effect<TransactionResult> transfer(final Account source, final Account target, final BigDecimal amount, final Currency currency) {
-        return Effect.<TransactionResult>defer(() -> {
+        return Effect.defer(() -> {
             if (!target.canHold(currency))
                 return Effect.succeed(TransactionResult.refused(Status.CURRENCY_NOT_SUPPORTED, currency, amount));
             return source.withdraw(amount, currency).flatMap(withdrawn -> withdrawn.successful()

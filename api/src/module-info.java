@@ -26,6 +26,7 @@ module net.thenextlvl.services {
     requires net.kyori.adventure.key;
     requires net.kyori.adventure.text.minimessage;
     requires org.joml;
+    requires paper.api;
 
     requires static org.jetbrains.annotations;
     requires static org.jspecify;

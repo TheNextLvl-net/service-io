@@ -75,7 +75,7 @@ class UninterruptibleTest extends EffectTestBase {
 
     @Test
     void handlesACancelledFuture() {
-        final var handled = Effect.<String>fromFuture(() -> {
+        final var handled = Effect.fromFuture(() -> {
             final var future = new CompletableFuture<String>();
             future.cancel(false);
             return future;

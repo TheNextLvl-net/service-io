@@ -131,7 +131,7 @@ final class ZEssentialsAccount extends AbstractAccount implements PlayerAccount 
                 .andThen(Effect.sync(() -> changeLoaded(transaction)))
                 .flatMap(loaded -> loaded.isPresent() ? Effect.succeed(loaded)
                         : Effect.async(() -> changeStored(transaction)))
-                .flatMap(result -> result.isPresent() ? Effect.succeed(result.get()) : transact(transaction));
+                .flatMap(result -> result.map(Effect::succeed).orElseGet(() -> transact(transaction)));
     }
 
     private Optional<TransactionResult> changeLoaded(final Transaction transaction) {

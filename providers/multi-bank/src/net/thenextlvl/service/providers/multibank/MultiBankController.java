@@ -64,7 +64,7 @@ public final class MultiBankController implements BankController, BankManagement
 
     @Override
     public Effect<Bank> createBank(final String name, final UUID owner) {
-        return Effect.<Bank>defer(() -> {
+        return Effect.defer(() -> {
             if (name.isBlank()) return Effect.fail(new IllegalArgumentException("The name of a bank cannot be blank"));
             return Effect.fromFuture(() -> plugin.getApi().createGroupAccount(owner, name))
                     .flatMap(this::findAccount)
