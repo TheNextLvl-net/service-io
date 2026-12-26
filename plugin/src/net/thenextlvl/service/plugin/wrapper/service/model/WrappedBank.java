@@ -58,7 +58,17 @@ public final class WrappedBank extends WrappedBalance implements Bank {
 
     @Override
     protected boolean find() {
-        return economy.bankBalance(name).transactionSuccess();
+        return exists(economy, name);
+    }
+
+    /**
+     * Vault cannot tell whether a bank exists. Some economies answer with a balance of zero for every name, but refuse
+     * to compare the balance of a bank that does not exist.
+     */
+    public static boolean exists(final Economy economy, final String name) {
+        final var response = economy.bankBalance(name);
+        return response.transactionSuccess() && (response.balance != 0
+                || economy.bankHas(name, 0).type != EconomyResponse.ResponseType.FAILURE);
     }
 
     @Override

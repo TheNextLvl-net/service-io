@@ -40,21 +40,21 @@ public final class WrappedAccount extends WrappedBalance implements PlayerAccoun
 
     @Override
     protected boolean find() {
-        return economy.hasAccount(Accounts.named(holder));
+        return economy.hasAccount(holder);
     }
 
     @Override
     protected double balance() {
-        return economy.getBalance(Accounts.named(holder));
+        return economy.getBalance(holder);
     }
 
     @Override
     protected EconomyResponse requestDeposit(final double amount) {
-        return economy.depositPlayer(Accounts.named(holder), amount);
+        return economy.depositPlayer(holder, amount);
     }
 
     @Override
     protected EconomyResponse requestWithdrawal(final double amount) {
-        return economy.withdrawPlayer(Accounts.named(holder), amount);
+        return economy.withdrawPlayer(holder, amount);
     }
 }

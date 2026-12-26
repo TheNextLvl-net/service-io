@@ -4,6 +4,7 @@ import dev.unnm3d.rediseconomy.api.RedisEconomyAPI;
 import dev.unnm3d.rediseconomy.transaction.AccountID;
 import dev.unnm3d.rediseconomy.transaction.Transaction;
 import net.thenextlvl.effect.Effect;
+import net.thenextlvl.effect.KeyedLock;
 import net.thenextlvl.service.DoNotWrap;
 import net.thenextlvl.service.Feature;
 import net.thenextlvl.service.economy.EconomyController;
@@ -12,7 +13,6 @@ import net.thenextlvl.service.economy.currency.Currency;
 import net.thenextlvl.service.economy.feature.AccountCreation;
 import net.thenextlvl.service.economy.feature.Leaderboard;
 import net.thenextlvl.service.economy.feature.TransactionHistory;
-import org.bukkit.OfflinePlayer;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -27,14 +27,13 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 @DoNotWrap
 @NullMarked
 public final class RedisEconomyController implements EconomyController, AccountCreation, Leaderboard, TransactionHistory {
     private static final int RECORDED_NAME_LENGTH = 8;
 
-    private final Object[] locks = Stream.generate(Object::new).limit(64).toArray();
+    private final KeyedLock<UUID> locks = new KeyedLock<>();
     private final Plugin plugin;
 
     public RedisEconomyController(final Plugin plugin) {
@@ -89,18 +88,13 @@ public final class RedisEconomyController implements EconomyController, AccountC
      * Like on a player's first join, the account is created in every currency.
      */
     @Override
-    public Effect<Boolean> createAccount(final OfflinePlayer player) {
-        return Effect.async(() -> {
-            final var name = player.getName();
-            if (name == null)
-                throw new IllegalArgumentException("The name of the player " + player.getUniqueId() + " is unknown");
-            synchronized (lock(player.getUniqueId())) {
-                var created = false;
-                for (final var currency : List.copyOf(api().getCurrencies()))
-                    created |= currency.createPlayerAccount(player.getUniqueId(), name);
-                return created;
-            }
-        });
+    public Effect<Boolean> createAccount(final UUID owner, final String name) {
+        return locks.run(owner, Effect.async(() -> {
+            var created = false;
+            for (final var currency : List.copyOf(api().getCurrencies()))
+                created |= currency.createPlayerAccount(owner, name);
+            return created;
+        }));
     }
 
     @Override
@@ -149,8 +143,8 @@ public final class RedisEconomyController implements EconomyController, AccountC
         return api;
     }
 
-    Object lock(final UUID owner) {
-        return locks[Math.floorMod(owner.hashCode(), locks.length)];
+    KeyedLock<UUID> locks() {
+        return locks;
     }
 
     /**

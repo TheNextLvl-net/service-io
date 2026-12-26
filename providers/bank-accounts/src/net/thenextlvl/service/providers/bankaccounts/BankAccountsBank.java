@@ -94,7 +94,7 @@ final class BankAccountsBank extends AbstractAccount implements Bank {
     private Effect<TransactionResult> change(
             final BigDecimal amount, final Currency currency, final Function<Account, TransactionResult> action
     ) {
-        return controller.locked(() -> controller.findAccount(getId()).map(action)
+        return controller.locked(getId(), () -> controller.findAccount(getId()).map(action)
                 .orElseGet(() -> TransactionResult.refused(Status.ACCOUNT_NOT_FOUND, currency, amount)));
     }
 

@@ -6,6 +6,8 @@ import org.bukkit.OfflinePlayer;
 import org.jetbrains.annotations.CheckReturnValue;
 import org.jetbrains.annotations.Contract;
 
+import java.util.UUID;
+
 /**
  * Supported by economies in which accounts can be created. The others create accounts on their own, for example when a
  * player joins.
@@ -14,15 +16,33 @@ import org.jetbrains.annotations.Contract;
  */
 public interface AccountCreation extends Feature {
     /**
-     * Creates the account of a player.
+     * Creates an account.
      *
-     * @param player the player
+     * @param owner the id of the owner, usually a player
+     * @param name  the name of the owner, which several economies store, show and look accounts up by
      * @return a lazy effect that produces {@code true} if the account was created, {@code false} if it already existed,
-     * and fails with an {@link IllegalStateException} if the economy refused to create it, for example because it
-     * needs a name and the server does not know the one of the player
+     * and fails with an {@link IllegalStateException} if the economy refused to create it
      * @since 3.0.0
      */
     @CheckReturnValue
     @Contract(pure = true)
-    Effect<Boolean> createAccount(OfflinePlayer player);
+    Effect<Boolean> createAccount(UUID owner, String name);
+
+    /**
+     * Creates the account of a player under their name. This fails with an {@link IllegalStateException} if the server
+     * does not know the name, because the player never joined.
+     *
+     * @param player the player
+     * @return a lazy effect like the one of {@link #createAccount(UUID, String)}
+     * @since 3.0.0
+     */
+    @CheckReturnValue
+    @Contract(pure = true)
+    default Effect<Boolean> createAccount(final OfflinePlayer player) {
+        return Effect.defer(() -> {
+            final var name = player.getName();
+            return name != null ? createAccount(player.getUniqueId(), name) : Effect.fail(new IllegalStateException(
+                    "No account was created for " + player.getUniqueId() + ", because the server does not know their name"));
+        });
+    }
 }

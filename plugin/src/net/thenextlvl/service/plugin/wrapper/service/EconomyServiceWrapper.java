@@ -47,18 +47,18 @@ public final class EconomyServiceWrapper implements EconomyController, AccountCr
     @Override
     public Effect<@Unmodifiable Set<PlayerAccount>> getAccounts() {
         return Effect.async(() -> Arrays.stream(provider.getServer().getOfflinePlayers())
-                .filter(player -> economy.hasAccount(Accounts.named(player)))
+                .filter(economy::hasAccount)
                 .map(this::getAccount)
                 .collect(Collectors.toUnmodifiableSet()));
     }
 
     @Override
-    public Effect<Boolean> createAccount(final OfflinePlayer player) {
+    public Effect<Boolean> createAccount(final UUID owner, final String name) {
         return Effect.of(() -> {
-            final var named = Accounts.named(player);
-            if (economy.hasAccount(named)) return false;
-            if (economy.createPlayerAccount(named)) return true;
-            throw Accounts.notCreated(player);
+            final var player = Accounts.named(provider.getServer().getOfflinePlayer(owner), name);
+            if (economy.hasAccount(player)) return false;
+            if (economy.createPlayerAccount(player)) return true;
+            throw Accounts.notCreated(owner);
         });
     }
 

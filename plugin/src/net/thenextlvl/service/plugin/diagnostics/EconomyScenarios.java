@@ -13,7 +13,6 @@ import net.thenextlvl.service.economy.feature.AccountCreation;
 import net.thenextlvl.service.economy.feature.AccountDeletion;
 import net.thenextlvl.service.economy.feature.Leaderboard;
 import net.thenextlvl.service.economy.feature.TransactionHistory;
-import org.bukkit.OfflinePlayer;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -79,7 +78,7 @@ final class EconomyScenarios {
                                 : "Creates a disposable account, uses it and deletes it again")
                         .impact(deletion.isEmpty() ? Impact.MUTATING : Impact.SELF_CLEANING)
                         .requires(unused)
-                        .step("create account", CREATED, scope -> creation.createAccount(offline(controller, scope.get(unused)))
+                        .step("create account", CREATED, scope -> creation.createAccount(scope.get(unused), name(scope.get(unused)))
                                 .map(Optional::of)
                                 .recover(IllegalStateException.class, refusal -> {
                                     scope.note("refused: " + refusal.getMessage());
@@ -93,7 +92,7 @@ final class EconomyScenarios {
                         .step("account exists", scope -> scope.get(ACCOUNT).exists()
                                 .tap(exists -> Expect.that(exists, "exists() is false after creating the account")))
                         .onlyIf(scope -> scope.find(ACCOUNT).isPresent(), REFUSED)
-                        .step("create account again", scope -> creation.createAccount(offline(controller, scope.get(unused)))
+                        .step("create account again", scope -> creation.createAccount(scope.get(unused), name(scope.get(unused)))
                                 .tap(created -> Expect.that(!created, "createAccount returned true for an existing account")))
                         .onlyIf(scope -> scope.find(ACCOUNT).isPresent(), REFUSED)
                         .check("owner and currency", scope -> {
@@ -148,8 +147,11 @@ final class EconomyScenarios {
                 .build();
     }
 
-    private static OfflinePlayer offline(final EconomyController controller, final UUID id) {
-        return controller.getPlugin().getServer().getOfflinePlayer(id);
+    /**
+     * Makes a name of 16 characters, the most that economies accept, which is different for each account.
+     */
+    private static String name(final UUID id) {
+        return "sio_" + id.toString().replace("-", "").substring(0, 12);
     }
 
     private record Original(PlayerAccount account, BigDecimal balance) {

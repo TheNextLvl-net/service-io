@@ -1,6 +1,7 @@
 package net.thenextlvl.service.providers.bankaccounts;
 
 import net.thenextlvl.effect.Effect;
+import net.thenextlvl.effect.KeyedLock;
 import net.thenextlvl.service.DoNotWrap;
 import net.thenextlvl.service.economy.bank.Bank;
 import net.thenextlvl.service.economy.bank.BankController;
@@ -17,7 +18,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Callable;
-import java.util.concurrent.locks.ReentrantLock;
 import java.util.stream.Collectors;
 
 /**
@@ -30,7 +30,7 @@ public final class BankAccountsController implements BankController, BankManagem
     private static final int MAX_NAME_LENGTH = 24;
 
     private final BankAccounts plugin;
-    private final ReentrantLock lock = new ReentrantLock();
+    private final KeyedLock<String> locks = new KeyedLock<>();
 
     public BankAccountsController(final Plugin plugin) {
         this.plugin = (BankAccounts) plugin;
@@ -84,7 +84,7 @@ public final class BankAccountsController implements BankController, BankManagem
 
     @Override
     public Effect<Boolean> deleteBank(final String id) {
-        return locked(() -> {
+        return locked(id, () -> {
             final var account = findAccount(id);
             if (account.isEmpty()) return false;
             if (account.get().frozen) throw new IllegalStateException("The account " + id + " is frozen");
@@ -101,18 +101,11 @@ public final class BankAccountsController implements BankController, BankManagem
     }
 
     /**
-     * BankAccounts reads a balance, changes it and writes it back in separate steps, so only one change is made at a
-     * time.
+     * BankAccounts reads an account, changes it and writes it back in separate steps, so only one change of an account
+     * is made at a time.
      */
-    <T> Effect<T> locked(final Callable<T> action) {
-        return Effect.async(() -> {
-            lock.lock();
-            try {
-                return action.call();
-            } finally {
-                lock.unlock();
-            }
-        });
+    <T> Effect<T> locked(final String id, final Callable<T> action) {
+        return locks.run(id, Effect.async(action));
     }
 
     Optional<Account> findAccount(final String id) {

@@ -14,6 +14,7 @@ import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.Nullable;
 
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.Optional;
 import java.util.Set;
@@ -21,6 +22,9 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 public final class BankServiceWrapper implements BankController, BankManagement, Wrapper {
+    private static final Duration DELETION_INTERVAL = Duration.ofMillis(20);
+    private static final Duration DELETION_TIMEOUT = Duration.ofSeconds(3);
+
     private final Economy economy;
     private final Plugin provider;
 
@@ -36,7 +40,7 @@ public final class BankServiceWrapper implements BankController, BankManagement,
 
     @Override
     public Effect<Optional<Bank>> getBank(final String id) {
-        return Effect.of(() -> economy.bankBalance(id).transactionSuccess()
+        return Effect.of(() -> WrappedBank.exists(economy, id)
                 ? Optional.of(bank(id, provider.getServer().getOfflinePlayers()))
                 : Optional.empty());
     }
@@ -68,14 +72,21 @@ public final class BankServiceWrapper implements BankController, BankManagement,
         });
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Some economies answer before the bank is gone, so this waits for it.
+     */
     @Override
     public Effect<Boolean> deleteBank(final String id) {
-        return Effect.of(() -> {
-            if (!economy.bankBalance(id).transactionSuccess()) return false;
+        return Effect.defer(() -> {
+            if (!WrappedBank.exists(economy, id)) return Effect.succeed(false);
             final var response = economy.deleteBank(id);
             if (!response.transactionSuccess()) throw new IllegalStateException(
                     "Failed to delete bank '" + id + "': " + response.errorMessage);
-            return true;
+            return Effect.of(() -> !WrappedBank.exists(economy, id))
+                    .repeatUntil(deleted -> deleted, DELETION_INTERVAL)
+                    .timeout(DELETION_TIMEOUT);
         });
     }
 

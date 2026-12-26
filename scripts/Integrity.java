@@ -20,7 +20,9 @@ import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.io.UncheckedIOException;
 import java.io.Writer;
+import java.net.InetSocketAddress;
 import java.net.ServerSocket;
+import java.net.Socket;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -51,10 +53,12 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import java.util.zip.ZipFile;
 
 /**
  * Integrity check: builds ServiceIO, starts real Paper servers with the plugins ServiceIO supports natively and runs
@@ -81,8 +85,8 @@ import java.util.stream.Stream;
  *         <li>{@code open-eco}: OpenEco, a natively supported economy that uses the VaultUnlocked API of 2.21</li>
  *         <li>{@code the-new-economy}: TheNewEconomy, not run by default because its latest release does not start on
  *         Paper 26.4; use {@code --paper 26.3}</li>
- *         <li>{@code total-economy}: TotalEconomy, not run by default because it needs a MySQL database at
- *         {@code localhost:3306/totaleconomy}</li>
+ *         <li>{@code redis-economy}, {@code total-economy}: RedisEconomy and TotalEconomy, each with an empty Redis or
+ *         MariaDB server of its own that is stopped afterwards; only on Linux with x86-64</li>
  *         <li>{@code bare}: ServiceIO alone</li>
  *     </ul>
  *     </li>
@@ -166,6 +170,15 @@ public final class Integrity {
     private static final Plugin TOTAL_ECONOMY = new Plugin("TotalEconomy", "TotalEconomyPaper-1.4.0.jar",
             "https://cdn.modrinth.com/data/RHwfNWap/versions/q1ToVksg/TotalEconomyPaper-1.4.0.jar", "SHA-512",
             "f02488eb317f4086c6824cdeb8f4d93d0b984e85b11166f111e69636bd829f8d951e23bf85089f9965b53ef95ed7e4c41c9882a342973603f246228cbe12604e");
+    private static final Plugin REDIS_ECONOMY = new Plugin("RedisEconomy", "RedisEconomy-4.5.13.jar",
+            "https://jitpack.io/com/github/Emibergo02/RedisEconomy/a1be908588/RedisEconomy-a1be908588.jar", "SHA-256",
+            "53cc206e7265656bf197a8ee7c4785ffa3ba508303c58018317ec65daaa30d2c");
+    private static final Plugin REDIS = new Plugin("Redis", "embedded-redis-1.4.4.jar",
+            "https://repo1.maven.org/maven2/com/github/codemonstur/embedded-redis/1.4.4/embedded-redis-1.4.4.jar", "SHA-256",
+            "b56845f0a81aa0b6a0c32a309e69081ee7bdeadba9efff6374b0fe9af230db63");
+    private static final Plugin MARIADB = new Plugin("MariaDB", "mariaDB4j-db-linux64-11.4.5.jar",
+            "https://repo1.maven.org/maven2/ch/vorburger/mariaDB4j/mariaDB4j-db-linux64/11.4.5/mariaDB4j-db-linux64-11.4.5.jar", "SHA-256",
+            "5c6dcab86a79b6cd6b8957ce48a66a97312150ee86fab8ae658495ab09841854");
     private static final Plugin THE_NEW_ECONOMY = new Plugin("TheNewEconomy", "TNE-Paper-0.1.5.4.jar",
             "https://cdn.modrinth.com/data/Efl59CYI/versions/FbRkuDWf/TNE-Paper-0.1.5.4.jar", "SHA-512",
             "6ba0ae82c0955102d64e66273317cdd2c05eb35eea1215415c5bef5d183b2fc94318622ef53f5fc30fe0a04ff8f74a0d0ec88a9483ae742889bc44b861bfec70");
@@ -182,7 +195,9 @@ public final class Integrity {
     private static final Map<String, List<Plugin>> PROFILES = profiles();
     private static final List<String> DEFAULT_PROFILES = List.of("default", "legacy", "holograms",
             "essentials", "excellent-economy", "player-points", "ez-economy", "z-essentials", "open-eco", "banks",
-            "vaultunlocked-2.15");
+            "redis-economy", "total-economy", "vaultunlocked-2.15");
+    private static final Map<String, Backend> BACKENDS = Map.of("redis-economy", Backend.REDIS, "total-economy", Backend.MARIADB);
+    private static final Duration DATABASE_TIMEOUT = Duration.ofSeconds(30);
 
     private static final Pattern LOCKED_PAPER = Pattern.compile(
             "\"io\\.papermc\\.paper:paper-api\":\\s*\\{\\s*\"version\":\\s*\"(\\d+(?:\\.\\d+)*)\\.build\\.(\\d+)");
@@ -271,6 +286,7 @@ public final class Integrity {
         profiles.put("ez-economy", List.of(EZ_ECONOMY));
         profiles.put("z-essentials", List.of(PLACEHOLDER_API, Z_MENU, Z_ESSENTIALS));
         profiles.put("total-economy", List.of(TOTAL_ECONOMY));
+        profiles.put("redis-economy", List.of(REDIS_ECONOMY));
         profiles.put("the-new-economy", List.of(THE_NEW_ECONOMY));
         profiles.put("banks", List.of(MULTI_BANK, BANK_ACCOUNTS));
         profiles.put("vaultunlocked-2.15", List.of(ICONOMY_REVAMPED));
@@ -302,7 +318,13 @@ public final class Integrity {
                 default -> testArguments.add(args[i]);
             }
         }
-        if (selectedProfiles.isEmpty()) selectedProfiles.addAll(DEFAULT_PROFILES);
+        if (selectedProfiles.isEmpty()) DEFAULT_PROFILES.stream()
+                .filter(profile -> {
+                    final var supported = !BACKENDS.containsKey(profile) || supportsBackends();
+                    if (!supported)
+                        Log.warn("skipping the profile " + profile + ", its database only runs on Linux with x86-64");
+                    return supported;
+                }).forEach(selectedProfiles::add);
         if (mutating && !testArguments.contains("--mutating")) testArguments.add("--mutating");
     }
 
@@ -341,7 +363,9 @@ public final class Integrity {
             prepareServer(plugin, plugins);
             final var expected = new LinkedHashSet<String>();
             PROFILES.get(profile).forEach(entry -> expected.add(entry.name()));
-            results.add(new Run(profile, expected).execute(jar));
+            try (final var ignored = BACKENDS.containsKey(profile) ? startBackend(BACKENDS.get(profile)) : null) {
+                results.add(new Run(profile, expected).execute(jar));
+            }
         }
         return summarize(results);
     }
@@ -474,6 +498,139 @@ public final class Integrity {
                 "enable-rcon=false",
                 "motd=ServiceIO integrity check",
                 ""));
+    }
+
+    /**
+     * Starts an empty database on a free port and writes the configuration of the plugin that needs it.
+     */
+    private Database startBackend(final Backend backend) throws IOException, InterruptedException {
+        if (!supportsBackends())
+            throw new Failure("the database for this profile only runs on Linux with x86-64");
+        final var data = work.resolve("database");
+        delete(data);
+        Files.createDirectories(data);
+        final var databasePort = freePort();
+        step("Starting", backend + " on port " + databasePort);
+        final var database = switch (backend) {
+            case REDIS -> startRedis(data, databasePort);
+            case MARIADB -> startMariaDb(data, databasePort);
+        };
+        try {
+            database.awaitPort(databasePort);
+            return database;
+        } catch (final Failure | InterruptedException e) {
+            database.close();
+            throw e;
+        }
+    }
+
+    private Database startRedis(final Path data, final int databasePort) throws IOException, InterruptedException {
+        final var binaries = unpack(REDIS, name -> name.equals("redis-server-6.2.6-v5-linux-amd64"));
+        writeConfig("RedisEconomy", """
+                redis:
+                  host: 127.0.0.1
+                  port: %d
+                  user: ''
+                  password: ''
+                  database: 0
+                  timeout: 1000
+                  clientName: RedisEconomy
+                  ssl: false
+                  poolSize: 10
+                  tryAgainCount: 3
+                """.formatted(databasePort));
+        return Database.start(work.resolve("database.log"), Map.of(), executable(binaries.resolve("redis-server-6.2.6-v5-linux-amd64")),
+                "--bind", "127.0.0.1", "--port", String.valueOf(databasePort), "--dir", data.toString(), "--save", "");
+    }
+
+    private Database startMariaDb(final Path data, final int databasePort) throws IOException, InterruptedException {
+        final var root = "ch/vorburger/mariadb4j/mariadb-11.4.5/linux/";
+        final var home = unpack(MARIADB, name -> name.equals(root + "bin/mariadbd")
+                || name.startsWith(root + "libs/") || name.startsWith(root + "share/")).resolve(root);
+        final var share = home.resolve("share");
+        final var temporary = Files.createDirectories(data.resolve("tmp"));
+        final var environment = Map.of("LD_LIBRARY_PATH", home.resolve("libs").toString());
+        final var command = List.of(executable(home.resolve("bin").resolve("mariadbd")), "--no-defaults",
+                "--basedir=" + home, "--lc-messages-dir=" + share, "--datadir=" + Files.createDirectories(data.resolve("data")),
+                "--tmpdir=" + temporary);
+
+        final var setup = new StringBuilder("CREATE DATABASE mysql;\nUSE mysql;\n");
+        for (final var script : List.of("mariadb_system_tables.sql", "mariadb_performance_tables.sql", "mariadb_system_tables_data.sql"))
+            setup.append(Files.readString(share.resolve(script))).append('\n');
+        final var setupFile = Files.writeString(data.resolve("setup.sql"), setup);
+        final var bootstrap = Stream.concat(command.stream(), Stream.of("--bootstrap")).toList();
+        final var log = work.resolve("database-setup.log");
+        final var builder = new ProcessBuilder(bootstrap).redirectInput(setupFile.toFile())
+                .redirectErrorStream(true).redirectOutput(log.toFile());
+        builder.environment().putAll(environment);
+        final var process = builder.start();
+        if (!process.waitFor(DATABASE_TIMEOUT.toSeconds(), TimeUnit.SECONDS)) {
+            process.destroyForcibly();
+            throw new Failure("MariaDB did not create its tables in time, see " + project.relativize(log));
+        }
+        if (process.exitValue() != 0)
+            throw new Failure("MariaDB could not create its tables, see " + project.relativize(log));
+
+        final var init = Files.writeString(data.resolve("init.sql"), """
+                CREATE DATABASE totaleconomy;
+                CREATE USER 'serviceio'@'%' IDENTIFIED BY 'serviceio';
+                GRANT ALL ON totaleconomy.* TO 'serviceio'@'%';
+                """);
+        writeConfig("TotalEconomy", """
+                database:
+                  url: jdbc:mysql://127.0.0.1:%d/totaleconomy
+                  user: serviceio
+                  password: serviceio
+                defaultCurrency:
+                  code: USD
+                  name: Dollar
+                  pluralName: Dollars
+                  symbol: $
+                  fractionalDigits: 2
+                  startingBalance: 100.00
+                """.formatted(databasePort));
+        final var arguments = Stream.concat(command.stream(), Stream.of("--bind-address=127.0.0.1", "--port=" + databasePort,
+                "--socket=" + temporary.resolve("mariadb.sock"), "--init-file=" + init)).toArray(String[]::new);
+        return Database.start(work.resolve("database.log"), environment, arguments);
+    }
+
+    private void writeConfig(final String plugin, final String content) throws IOException {
+        final var folder = Files.createDirectories(server.resolve("plugins").resolve(plugin));
+        Files.writeString(folder.resolve("config.yml"), content);
+    }
+
+    /**
+     * Unpacks the matching files of a checked jar and keeps them between runs.
+     */
+    private Path unpack(final Plugin archive, final Predicate<String> filter) throws IOException, InterruptedException {
+        final var jar = download(archive);
+        final var target = work.resolve("binaries").resolve(archive.hash());
+        if (Files.isDirectory(target)) return target;
+        final var partial = work.resolve("binaries").resolve(archive.hash() + ".part");
+        delete(partial);
+        Files.createDirectories(partial);
+        try (final var zip = new ZipFile(jar.toFile())) {
+            for (final var entry : zip.stream().filter(entry -> !entry.isDirectory() && filter.test(entry.getName())).toList()) {
+                final var file = partial.resolve(entry.getName()).normalize();
+                if (!file.startsWith(partial))
+                    throw new Failure(archive.file() + " contains a file outside of its folder");
+                Files.createDirectories(file.getParent());
+                try (final var input = zip.getInputStream(entry)) {
+                    Files.copy(input, file);
+                }
+            }
+        }
+        return Files.move(partial, target);
+    }
+
+    private static String executable(final Path file) {
+        if (!Files.isExecutable(file) && !file.toFile().setExecutable(true))
+            throw new Failure(file + " cannot be made executable");
+        return file.toString();
+    }
+
+    private static boolean supportsBackends() {
+        return System.getProperty("os.name").equals("Linux") && System.getProperty("os.arch").equals("amd64");
     }
 
     private int summarize(final List<ProfileResult> results) {
@@ -777,6 +934,60 @@ public final class Integrity {
             Log.warn("the server did not stop within 90 seconds, killing it");
             process.destroyForcibly();
             process.waitFor(10, TimeUnit.SECONDS);
+        }
+    }
+
+    /**
+     * The database a profile needs.
+     */
+    private enum Backend {
+        REDIS("Redis"),
+        MARIADB("MariaDB");
+
+        private final String name;
+
+        Backend(final String name) {
+            this.name = name;
+        }
+
+        @Override
+        public String toString() {
+            return name;
+        }
+    }
+
+    /**
+     * A database server that only runs for one profile.
+     */
+    private record Database(Process process, Thread cleanup, Path log) implements AutoCloseable {
+        private static Database start(final Path log, final Map<String, String> environment, final String... command) throws IOException {
+            final var builder = new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(log.toFile());
+            builder.environment().putAll(environment);
+            final var process = builder.start();
+            final var cleanup = Thread.ofPlatform().unstarted(process::destroyForcibly);
+            Runtime.getRuntime().addShutdownHook(cleanup);
+            return new Database(process, cleanup, log);
+        }
+
+        private void awaitPort(final int port) throws InterruptedException {
+            final var deadline = System.nanoTime() + DATABASE_TIMEOUT.toNanos();
+            while (System.nanoTime() - deadline < 0) {
+                if (!process.isAlive()) throw new Failure("the database stopped during startup, see " + log);
+                try (final var socket = new Socket()) {
+                    socket.connect(new InetSocketAddress("127.0.0.1", port), 1000);
+                    return;
+                } catch (final IOException e) {
+                    Thread.sleep(100);
+                }
+            }
+            throw new Failure("the database did not start within " + DATABASE_TIMEOUT.toSeconds() + " seconds, see " + log);
+        }
+
+        @Override
+        public void close() throws InterruptedException {
+            process.destroy();
+            if (!process.waitFor(15, TimeUnit.SECONDS)) process.destroyForcibly();
+            Runtime.getRuntime().removeShutdownHook(cleanup);
         }
     }
 

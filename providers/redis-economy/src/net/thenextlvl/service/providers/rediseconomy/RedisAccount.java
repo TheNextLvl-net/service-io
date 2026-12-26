@@ -123,41 +123,35 @@ final class RedisAccount extends AbstractAccount implements PlayerAccount {
     private Effect<BigDecimal> refund(
             final BigDecimal amount, final double tax, final net.thenextlvl.service.economy.currency.Currency currency
     ) {
-        return Effect.of(() -> {
-            final var redis = require(currency);
-            final var name = controller.findName(owner);
-            synchronized (controller.lock(owner)) {
-                final var response = redis.depositPlayer(owner, name, amount.doubleValue() + tax, REASON + " refund");
-                if (!response.transactionSuccess())
-                    throw new IllegalStateException("A transfer was refused by its target and "
-                            + amount.toPlainString() + " " + currency.getName() + " could not be refunded: " + response.errorMessage);
-                return BigDecimal.valueOf(response.balance);
-            }
-        });
+        return controller.locks().run(owner, Effect.of(() -> {
+            final var response = require(currency).depositPlayer(
+                    owner, controller.findName(owner), amount.doubleValue() + tax, REASON + " refund");
+            if (!response.transactionSuccess())
+                throw new IllegalStateException("A transfer was refused by its target and "
+                        + amount.toPlainString() + " " + currency.getName() + " could not be refunded: " + response.errorMessage);
+            return BigDecimal.valueOf(response.balance);
+        }));
     }
 
     private Effect<TransactionResult> transact(
             final BigDecimal amount, final net.thenextlvl.service.economy.currency.Currency currency, final Operation operation
     ) {
-        return Effect.of(() -> {
+        return controller.locks().run(owner, Effect.of(() -> {
             final var value = amount.doubleValue();
             if (!Double.isFinite(value) || BigDecimal.valueOf(value).compareTo(amount) != 0)
                 return TransactionResult.refused(Status.INVALID_AMOUNT, currency, amount);
             final var redis = require(currency);
-            final var name = controller.findName(owner);
-            synchronized (controller.lock(owner)) {
-                if (!redis.hasAccount(owner))
-                    return TransactionResult.refused(Status.ACCOUNT_NOT_FOUND, currency, amount);
-                final var outcome = operation.apply(redis, value, name);
-                if (outcome.refusal() != null) return TransactionResult.refused(outcome.refusal(), currency, amount);
-                final var response = outcome.response();
-                if (response == null || !response.transactionSuccess()) {
-                    final var refusal = TransactionResult.refused(Status.FAILURE, currency, amount);
-                    return response == null || response.errorMessage == null ? refusal : refusal.withMessage(response.errorMessage);
-                }
-                return TransactionResult.success(currency, amount, BigDecimal.valueOf(response.balance));
+            if (!redis.hasAccount(owner))
+                return TransactionResult.refused(Status.ACCOUNT_NOT_FOUND, currency, amount);
+            final var outcome = operation.apply(redis, value, controller.findName(owner));
+            if (outcome.refusal() != null) return TransactionResult.refused(outcome.refusal(), currency, amount);
+            final var response = outcome.response();
+            if (response == null || !response.transactionSuccess()) {
+                final var refusal = TransactionResult.refused(Status.FAILURE, currency, amount);
+                return response == null || response.errorMessage == null ? refusal : refusal.withMessage(response.errorMessage);
             }
-        });
+            return TransactionResult.success(currency, amount, BigDecimal.valueOf(response.balance));
+        }));
     }
 
     private static Currency require(final net.thenextlvl.service.economy.currency.Currency currency) {

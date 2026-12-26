@@ -5,6 +5,7 @@ import org.jspecify.annotations.NullMarked;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
+import java.util.UUID;
 
 /**
  * Account names for wrapped economies and the failures they report when they do not create an account.
@@ -15,28 +16,16 @@ public final class Accounts {
     }
 
     /**
-     * Returns the name to create an account under: the player's name, or for a player whose name the server does not
-     * know, the first 16 hexadecimal digits of their UUID, which fits Minecraft's limit for player names.
-     *
-     * @param player the owner of the account
-     * @return the account name
-     */
-    public static String name(final OfflinePlayer player) {
-        final var name = player.getName();
-        return name != null ? name : player.getUniqueId().toString().replace("-", "").substring(0, 16);
-    }
-
-    /**
      * Returns the player itself if the server knows their name, otherwise a view of the player whose
-     * {@link OfflinePlayer#getName()} returns {@link #name(OfflinePlayer)}. Vault economies get the player, not a name,
-     * and some of them need the name.
+     * {@link OfflinePlayer#getName()} returns the given name. Vault economies get the player, not a name, when they
+     * create an account.
      *
      * @param player the owner of the account
+     * @param name   the name to create the account under
      * @return a player with a name
      */
-    public static OfflinePlayer named(final OfflinePlayer player) {
+    public static OfflinePlayer named(final OfflinePlayer player, final String name) {
         if (player.getName() != null) return player;
-        final var name = name(player);
         return (OfflinePlayer) Proxy.newProxyInstance(OfflinePlayer.class.getClassLoader(), new Class<?>[]{OfflinePlayer.class},
                 (proxy, method, args) -> {
                     if (method.getName().equals("getName") && method.getParameterCount() == 0) return name;
@@ -53,10 +42,10 @@ public final class Accounts {
     /**
      * Creates the failure for an account the economy refused to create.
      *
-     * @param player the owner of the account
+     * @param owner the owner of the account
      * @return the failure to report
      */
-    public static IllegalStateException notCreated(final OfflinePlayer player) {
-        return new IllegalStateException("The economy refused to create an account for " + player.getUniqueId());
+    public static IllegalStateException notCreated(final UUID owner) {
+        return new IllegalStateException("The economy refused to create an account for " + owner);
     }
 }

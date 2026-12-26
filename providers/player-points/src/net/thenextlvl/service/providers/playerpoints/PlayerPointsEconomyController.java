@@ -1,6 +1,7 @@
 package net.thenextlvl.service.providers.playerpoints;
 
 import net.thenextlvl.effect.Effect;
+import net.thenextlvl.effect.KeyedLock;
 import net.thenextlvl.service.DoNotWrap;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.PlayerAccount;
@@ -19,7 +20,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
 /**
  * The economy of PlayerPoints. Accounts can also belong to something else than a player.
@@ -27,9 +27,7 @@ import java.util.stream.IntStream;
 @DoNotWrap
 @NullMarked
 public final class PlayerPointsEconomyController implements EconomyController, Leaderboard {
-    private static final int LOCKS = 64;
-
-    private final List<Object> locks = IntStream.range(0, LOCKS).mapToObj(index -> new Object()).toList();
+    private final KeyedLock<UUID> locks = new KeyedLock<>();
     private final PlayerPoints playerPoints;
     private final Currency currency;
 
@@ -55,7 +53,7 @@ public final class PlayerPointsEconomyController implements EconomyController, L
 
     @Override
     public PlayerAccount getAccount(final UUID owner) {
-        return new PlayerPointsAccount(this, playerPoints, owner, locks.get(Math.floorMod(owner.hashCode(), LOCKS)));
+        return new PlayerPointsAccount(this, playerPoints, owner, locks);
     }
 
     @Override

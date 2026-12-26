@@ -16,7 +16,6 @@ import net.tnemc.core.account.holdings.HoldingsEntry;
 import net.tnemc.core.manager.TransactionManager;
 import net.tnemc.core.transaction.Receipt;
 import net.tnemc.core.transaction.TransactionParticipant;
-import org.bukkit.OfflinePlayer;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -26,7 +25,6 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -69,17 +67,14 @@ public final class TNEEconomyController implements EconomyController, TNECurrenc
      * {@inheritDoc}
      * <p>
      * TheNewEconomy hands out the start balance on the first join, but only if the player has no account by then.
-     * Accounts created here get it right away. A player whose name the server does not know gets the start of their id
-     * as the name of the account.
+     * Accounts created here get it right away.
      */
     @Override
-    public Effect<Boolean> createAccount(final OfflinePlayer player) {
+    public Effect<Boolean> createAccount(final UUID owner, final String name) {
         return Effect.async(() -> {
-            final var id = player.getUniqueId();
-            if (Accounts.find(id).isPresent()) return false;
-            final var name = Objects.requireNonNullElseGet(player.getName(), () -> id.toString().replace("-", "").substring(0, 16));
-            final var response = TNECore.eco().account().createAccount(id.toString(), name);
-            final var account = Accounts.find(id).orElseThrow(() ->
+            if (Accounts.find(owner).isPresent()) return false;
+            final var response = TNECore.eco().account().createAccount(owner.toString(), name);
+            final var account = Accounts.find(owner).orElseThrow(() ->
                     new IllegalStateException("TheNewEconomy did not create an account for " + name));
             if (!response.getResponse().success()) return false;
             TNECore.eco().currency().currencies().stream().filter(TNEAccount::isVirtual).forEach(currency ->

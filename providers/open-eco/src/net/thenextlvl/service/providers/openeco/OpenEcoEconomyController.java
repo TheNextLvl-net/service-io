@@ -12,7 +12,6 @@ import net.thenextlvl.service.economy.feature.AccountCreation;
 import net.thenextlvl.service.economy.feature.AccountDeletion;
 import net.thenextlvl.service.economy.feature.Leaderboard;
 import net.thenextlvl.service.economy.feature.TransactionHistory;
-import org.bukkit.OfflinePlayer;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
@@ -20,7 +19,6 @@ import org.jspecify.annotations.NullMarked;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -76,19 +74,10 @@ public final class OpenEcoEconomyController
     }
 
     @Override
-    public Effect<Boolean> createAccount(final OfflinePlayer player) {
-        return Effect.async(() -> api().hasAccount(player.getUniqueId())).flatMap(exists -> exists
+    public Effect<Boolean> createAccount(final UUID owner, final String name) {
+        return Effect.async(() -> api().hasAccount(owner)).flatMap(exists -> exists
                 ? Effect.succeed(false)
-                : Effect.sync(() -> create(player.getUniqueId(), name(player))));
-    }
-
-    /**
-     * Returns the player's name. OpenEco needs one of at most 16 characters, so a player whose name the server does not
-     * know gets the start of their id.
-     */
-    private static String name(final OfflinePlayer player) {
-        return Objects.requireNonNullElseGet(player.getName(),
-                () -> player.getUniqueId().toString().replace("-", "").substring(0, 16));
+                : Effect.sync(() -> create(owner, name)));
     }
 
     private boolean create(final UUID owner, final String name) {

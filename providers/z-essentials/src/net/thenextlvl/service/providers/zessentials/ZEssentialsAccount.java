@@ -1,7 +1,6 @@
 package net.thenextlvl.service.providers.zessentials;
 
 import fr.maxlego08.essentials.api.economy.Economy;
-import fr.maxlego08.essentials.api.economy.EconomyManager;
 import fr.maxlego08.essentials.api.user.User;
 import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.economy.AbstractAccount;
@@ -16,7 +15,9 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.UnaryOperator;
 
 /**
  * The plugin reports success for everything, limits balances silently and changes offline players at some later time.
@@ -26,6 +27,7 @@ import java.util.function.BooleanSupplier;
  */
 @NullMarked
 final class ZEssentialsAccount extends AbstractAccount implements PlayerAccount {
+    private static final Duration INTERVAL = Duration.ofMillis(20);
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
     private static final String REASON = "ServiceIO";
 
@@ -72,65 +74,37 @@ final class ZEssentialsAccount extends AbstractAccount implements PlayerAccount 
 
     @Override
     protected Effect<BigDecimal> loadBalance(final Currency currency) {
-        return Effect.async(() -> {
+        return Effect.defer(() -> {
             final var economy = require(currency);
-            return load(economy).getBalance(economy);
+            return load(economy).map(user -> user.getBalance(economy));
         });
     }
 
     @Override
     protected Effect<TransactionResult> applyDeposit(final BigDecimal amount, final Currency currency) {
-        return transact(new Transaction(amount, currency, Status.LIMIT_REACHED) {
-            @Override
-            BigDecimal target(final BigDecimal balance) {
-                return balance.add(amount);
-            }
-
-            @Override
-            void apply(final EconomyManager manager, final Economy economy) {
-                manager.deposit(owner, economy, amount, REASON);
-            }
-        });
+        return transact(new Transaction(amount, currency, Status.LIMIT_REACHED, balance -> balance.add(amount),
+                economy -> controller.manager().deposit(owner, economy, amount, REASON)));
     }
 
     @Override
     protected Effect<TransactionResult> applyWithdraw(final BigDecimal amount, final Currency currency) {
-        return transact(new Transaction(amount, currency, Status.INSUFFICIENT_FUNDS) {
-            @Override
-            BigDecimal target(final BigDecimal balance) {
-                return balance.subtract(amount);
-            }
-
-            @Override
-            void apply(final EconomyManager manager, final Economy economy) {
-                manager.withdraw(owner, economy, amount, REASON);
-            }
-        });
+        return transact(new Transaction(amount, currency, Status.INSUFFICIENT_FUNDS, balance -> balance.subtract(amount),
+                economy -> controller.manager().withdraw(owner, economy, amount, REASON)));
     }
 
     @Override
     protected Effect<TransactionResult> applyBalance(final BigDecimal balance, final Currency currency) {
-        return transact(new Transaction(balance, currency, Status.LIMIT_REACHED) {
-            @Override
-            BigDecimal target(final BigDecimal before) {
-                return balance;
-            }
-
-            @Override
-            void apply(final EconomyManager manager, final Economy economy) {
-                manager.set(owner, economy, balance, REASON);
-            }
-        });
+        return transact(new Transaction(balance, currency, Status.LIMIT_REACHED, before -> balance,
+                economy -> controller.manager().set(owner, economy, balance, REASON)));
     }
 
     /**
      * Starts over if the player joined or left in between.
      */
     private Effect<TransactionResult> transact(final Transaction transaction) {
-        return Effect.async(() -> load(require(transaction.currency)))
+        return Effect.defer(() -> load(require(transaction.currency())))
                 .andThen(Effect.sync(() -> changeLoaded(transaction)))
-                .flatMap(loaded -> loaded.isPresent() ? Effect.succeed(loaded)
-                        : Effect.async(() -> changeStored(transaction)))
+                .flatMap(loaded -> loaded.isPresent() ? Effect.succeed(loaded) : changeStored(transaction))
                 .flatMap(result -> result.map(Effect::succeed).orElseGet(() -> transact(transaction)));
     }
 
@@ -138,13 +112,13 @@ final class ZEssentialsAccount extends AbstractAccount implements PlayerAccount 
         final var user = controller.storage().getUser(owner);
         if (user == null) return Optional.empty();
 
-        final var economy = require(transaction.currency);
+        final var economy = require(transaction.currency());
         final var before = user.getBalance(economy);
-        final var target = transaction.target(before);
+        final var target = transaction.target().apply(before);
         final var refusal = transaction.refuse(economy, before, target);
         if (refusal != null) return Optional.of(refusal);
 
-        transaction.apply(controller.manager(), economy);
+        transaction.request().accept(economy);
 
         final var after = user.getBalance(economy);
         if (after.compareTo(target) == 0) return Optional.of(transaction.success(after));
@@ -153,28 +127,34 @@ final class ZEssentialsAccount extends AbstractAccount implements PlayerAccount 
                 + after.toPlainString() + " instead of " + target.toPlainString() + " " + economy.getName());
     }
 
-    private Optional<TransactionResult> changeStored(final Transaction transaction) throws InterruptedException {
-        final var lock = controller.lock(owner);
-        lock.lockInterruptibly();
-        try {
-            if (controller.storage().getUser(owner) != null) return Optional.empty();
+    /**
+     * The plugin writes the balance at some later time and does not tell when, and until then it reads the old one.
+     * So the next transaction of the player only starts when the new balance is in the database.
+     */
+    private Effect<Optional<TransactionResult>> changeStored(final Transaction transaction) {
+        return controller.locks().run(owner, Effect.async(() -> requestChange(transaction))
+                .flatMap(Function.identity())
+                .uninterruptible());
+    }
 
-            final var economy = require(transaction.currency);
-            final var before = stored(economy);
-            final var target = transaction.target(before);
-            final var refusal = transaction.refuse(economy, before, target);
-            if (refusal != null) return Optional.of(refusal);
-            if (before.compareTo(target) == 0) return Optional.of(transaction.success(before));
+    private Effect<Optional<TransactionResult>> requestChange(final Transaction transaction) {
+        if (controller.storage().getUser(owner) != null) return Effect.succeed(Optional.empty());
 
-            transaction.apply(controller.manager(), economy);
+        final var economy = require(transaction.currency());
+        final var before = stored(economy);
+        final var target = transaction.target().apply(before);
+        final var refusal = transaction.refuse(economy, before, target);
+        if (refusal != null) return Effect.succeed(Optional.of(refusal));
+        if (before.compareTo(target) == 0) return Effect.succeed(Optional.of(transaction.success(before)));
 
-            if (waitUntil(() -> stored(economy).compareTo(target) == 0))
-                return Optional.of(transaction.success(target));
-            throw new IllegalStateException("The balance of " + owner + " did not become " + target.toPlainString()
-                    + " " + economy.getName() + " in time, the transaction may still be completed");
-        } finally {
-            lock.unlock();
-        }
+        transaction.request().accept(economy);
+
+        return Effect.async(() -> stored(economy))
+                .repeatUntil(balance -> balance.compareTo(target) == 0, INTERVAL)
+                .timeout(TIMEOUT)
+                .mapError(problem -> new IllegalStateException("The balance of " + owner + " did not become "
+                        + target.toPlainString() + " " + economy.getName() + ", the transaction may still be completed", problem))
+                .map(balance -> Optional.of(transaction.success(balance)));
     }
 
     private BigDecimal stored(final Economy economy) {
@@ -182,52 +162,42 @@ final class ZEssentialsAccount extends AbstractAccount implements PlayerAccount 
     }
 
     /**
-     * Returns the user in memory, or a copy from the storage.
-     * <p>
-     * The database storage adds joining players to the memory before their balances are loaded, so this waits for a
-     * balance that is stored but not in memory. The JSON storage loads at once and must not load a user in memory
-     * again, that would revert changes which are not saved yet.
+     * Produces the user in memory, or a copy from the storage. The plugin adds joining players to the memory before
+     * their balances are loaded, so this waits for them.
      */
-    private User load(final Economy economy) throws InterruptedException {
-        final var storage = controller.storage();
-        final var user = storage.getUser(owner);
-        if (user == null) return storage.updateUserMoney(owner);
-        if (!controller.isDatabase() || user.getBalances().containsKey(economy.getName())) return user;
-
-        final var stored = storage.updateUserMoney(owner);
-        if (!stored.getBalances().containsKey(economy.getName())) return user;
-        if (waitUntil(() -> user.getBalances().containsKey(economy.getName()))) return user;
-        throw new IllegalStateException("The balances of " + owner + " were not loaded in time");
+    private Effect<User> load(final Economy economy) {
+        return Effect.async(() -> find(economy))
+                .repeatUntil(Optional::isPresent, INTERVAL)
+                .timeout(TIMEOUT)
+                .map(Optional::orElseThrow);
     }
 
-    private static boolean waitUntil(final BooleanSupplier condition) throws InterruptedException {
-        final var deadline = System.nanoTime() + TIMEOUT.toNanos();
-        while (!condition.getAsBoolean()) {
-            if (System.nanoTime() - deadline >= 0) return false;
-            Thread.sleep(20);
-        }
-        return true;
+    /**
+     * The JSON storage loads balances at once and must not load a user in memory again, that would revert changes which
+     * are not saved yet.
+     */
+    private Optional<User> find(final Economy economy) {
+        final var storage = controller.storage();
+        final var user = storage.getUser(owner);
+        if (user == null) return Optional.of(storage.updateUserMoney(owner));
+        if (!controller.isDatabase() || user.getBalances().containsKey(economy.getName())) return Optional.of(user);
+        final var isStored = storage.updateUserMoney(owner).getBalances().containsKey(economy.getName());
+        return isStored ? Optional.empty() : Optional.of(user);
     }
 
     private static Economy require(final Currency currency) {
         return ((ZEssentialsCurrency) currency).require();
     }
 
-    private abstract static class Transaction {
-        private final BigDecimal amount;
-        private final Currency currency;
-        private final Status belowMinimum;
-
-        private Transaction(final BigDecimal amount, final Currency currency, final Status belowMinimum) {
-            this.amount = amount;
-            this.currency = currency;
-            this.belowMinimum = belowMinimum;
-        }
-
-        abstract BigDecimal target(BigDecimal balance);
-
-        abstract void apply(EconomyManager manager, Economy economy);
-
+    /**
+     * @param belowMinimum why a balance below the minimum is refused
+     * @param target       calculates the new balance from the current one
+     * @param request      asks the plugin to make the change
+     */
+    private record Transaction(
+            BigDecimal amount, Currency currency, Status belowMinimum,
+            UnaryOperator<BigDecimal> target, Consumer<Economy> request
+    ) {
         /**
          * The minimum of the default configuration is far below zero, and the plugin leaves it to its callers whether
          * a player has enough money.

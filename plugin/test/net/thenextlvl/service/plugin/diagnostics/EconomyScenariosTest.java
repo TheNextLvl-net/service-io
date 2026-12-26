@@ -19,7 +19,6 @@ import net.thenextlvl.service.economy.TransactionResult;
 import net.thenextlvl.service.economy.currency.Currency;
 import net.thenextlvl.service.economy.feature.AccountCreation;
 import net.thenextlvl.service.economy.feature.AccountDeletion;
-import org.bukkit.OfflinePlayer;
 import org.bukkit.Server;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
@@ -172,8 +171,8 @@ class EconomyScenariosTest {
         }
 
         @Override
-        public Effect<Boolean> createAccount(final OfflinePlayer player) {
-            return Effect.of(() -> balances.putIfAbsent(player.getUniqueId(), BigDecimal.ZERO) == null);
+        public Effect<Boolean> createAccount(final UUID owner, final String name) {
+            return Effect.of(() -> balances.putIfAbsent(owner, BigDecimal.ZERO) == null);
         }
 
         @Override

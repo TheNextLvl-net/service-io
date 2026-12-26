@@ -19,6 +19,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -628,6 +629,24 @@ public abstract class Effect<T extends @Nullable Object> {
             final var again = retry(times - 1, delay);
             return delay.isZero() || delay.isNegative() ? again : sleep(delay).andThen(again);
         }, Effect::succeed, false);
+    }
+
+    /**
+     * Runs this effect again until it produces a value that matches, waiting between the runs. A failure ends it.
+     * Combine it with {@link #timeout(Duration)}, there is no limit otherwise.
+     *
+     * @param condition whether the value is the one waited for
+     * @param interval  how long to wait before each further run
+     * @return a new effect that produces the matching value
+     */
+    @CheckReturnValue
+    @Contract(value = "_, _ -> new", pure = true)
+    public final Effect<T> repeatUntil(final Predicate<? super T> condition, final Duration interval) {
+        Objects.requireNonNull(condition, "condition");
+        Objects.requireNonNull(interval, "interval");
+        return flatMap(value -> condition.test(value)
+                ? succeed(value)
+                : sleep(interval).andThen(repeatUntil(condition, interval)));
     }
 
     /**

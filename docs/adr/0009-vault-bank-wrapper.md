@@ -12,7 +12,8 @@ Vault's bank API is limited: no existence check, no member management, no world 
 
 - The name is the id of the bank.
 - `createBank` and `deleteBank` fail when the provider's response is not successful.
-- `getBank(id)` treats a successful `bankBalance(name)` as proof the bank exists.
+- A bank exists if `bankBalance(name)` succeeds with a balance other than zero, or if `bankHas(name, 0)` is not refused. RedisEconomy answers `bankBalance` with zero for every name.
+- `deleteBank` waits up to 3 seconds until the bank is gone, because RedisEconomy answers earlier.
 - The owner is looked up when the bank is loaded, by asking the economy about every player the server knows.
 - `isAllowed` accepts owners and members. The feature `BankMembers` is not supported, because Vault cannot add or remove members.
 - In the other direction, the Vault bridge finds a bank by id first and then by name, since Vault only knows names. If several banks have the name, it uses the one with the lowest id. It looks up the `BankController` on each call, so a bank plugin that registers later is found.

@@ -25,9 +25,12 @@ final class EconomyConverter extends Converter<EconomyController> {
     }
 
     private Effect<@Nullable Void> convert(final PlayerAccount account, final Map<Currency, Currency> currencies) {
-        final var created = target.getFeature(AccountCreation.class)
-                .map(creation -> creation.createAccount(plugin.getServer().getOfflinePlayer(account.getOwner())))
-                .orElseGet(() -> Effect.succeed(false));
-        return created.andThen(Balances.copy(account, target.getAccount(account.getOwner()), currencies, report));
+        final var owner = account.getOwner();
+        final var converted = target.getAccount(owner);
+        return converted.exists()
+                .flatMap(exists -> exists ? Effect.succeed(false) : target.getFeature(AccountCreation.class)
+                        .map(creation -> creation.createAccount(plugin.getServer().getOfflinePlayer(owner)))
+                        .orElseGet(() -> Effect.succeed(false)))
+                .andThen(Balances.copy(account, converted, currencies, report));
     }
 }

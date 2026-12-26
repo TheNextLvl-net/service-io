@@ -2,10 +2,7 @@
   "$schema": "https://github.com/java-package-manager/jpm/releases/latest/download/project.schema.json",
   "name": "open-eco",
   "dev": {
-    "com.github.Alexteens24:OpenEco": "v1.8.0-snapshot",
+    "github:Alexteens24/OpenEco/api": "v1.8.0-snapshot",
     "workspace:providers": "*"
-  },
-  "repositories": [
-    "https://jitpack.io"
-  ]
+  }
 }

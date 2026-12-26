@@ -108,6 +108,20 @@ Handle<Report> handle = scan.runAsync();
 handle.exit().map(exit -> exit.isSuccess() ? exit.getOrThrow() : Report.unfinished())
 ```
 
+**Wait for something that does not call back.**
+
+```java
+Effect.async(() -> api.isSaved(id))
+        .repeatUntil(saved -> saved, Duration.ofMillis(50))
+        .timeout(Duration.ofSeconds(10))
+```
+
+**Run changes of the same thing one after another.** `KeyedLock` replaces locks around code that reads, changes and writes back. It does not block a thread and may be held across steps:
+
+```java
+locks.run(uuid, Effect.async(() -> load(uuid)).thenAsync(points -> save(uuid, points + 1)))
+```
+
 **Run things in parallel.**
 
 ```java

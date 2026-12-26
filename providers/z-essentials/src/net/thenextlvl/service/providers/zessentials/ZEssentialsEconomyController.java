@@ -1,6 +1,5 @@
 package net.thenextlvl.service.providers.zessentials;
 
-import com.google.common.util.concurrent.Striped;
 import fr.maxlego08.essentials.api.EssentialsPlugin;
 import fr.maxlego08.essentials.api.dto.EconomyTransactionDTO;
 import fr.maxlego08.essentials.api.economy.Economy;
@@ -8,6 +7,7 @@ import fr.maxlego08.essentials.api.economy.EconomyManager;
 import fr.maxlego08.essentials.api.storage.IStorage;
 import fr.maxlego08.essentials.api.storage.StorageType;
 import net.thenextlvl.effect.Effect;
+import net.thenextlvl.effect.KeyedLock;
 import net.thenextlvl.service.DoNotWrap;
 import net.thenextlvl.service.Feature;
 import net.thenextlvl.service.economy.EconomyController;
@@ -27,7 +27,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.locks.Lock;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -36,7 +35,7 @@ import java.util.stream.Stream;
 public final class ZEssentialsEconomyController implements EconomyController, Leaderboard, TransactionHistory {
     private static final String NO_REASON = "No reason";
 
-    private final Striped<Lock> locks = Striped.lazyWeakLock(1024);
+    private final KeyedLock<UUID> locks = new KeyedLock<>();
     private final EssentialsPlugin plugin;
 
     public ZEssentialsEconomyController(final Plugin plugin) {
@@ -170,8 +169,8 @@ public final class ZEssentialsEconomyController implements EconomyController, Le
         return plugin.getStorageManager().getType() != StorageType.JSON;
     }
 
-    Lock lock(final UUID owner) {
-        return locks.get(owner);
+    KeyedLock<UUID> locks() {
+        return locks;
     }
 
     private Currency currency(final Economy economy) {

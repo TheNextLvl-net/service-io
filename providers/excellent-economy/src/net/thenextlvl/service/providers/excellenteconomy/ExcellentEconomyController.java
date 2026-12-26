@@ -1,7 +1,7 @@
 package net.thenextlvl.service.providers.excellenteconomy;
 
-import com.google.common.util.concurrent.Striped;
 import net.thenextlvl.effect.Effect;
+import net.thenextlvl.effect.KeyedLock;
 import net.thenextlvl.service.DoNotWrap;
 import net.thenextlvl.service.Feature;
 import net.thenextlvl.service.economy.EconomyController;
@@ -20,13 +20,12 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.locks.Lock;
 import java.util.stream.Collectors;
 
 @NullMarked
 @DoNotWrap
 public final class ExcellentEconomyController implements EconomyController, Leaderboard {
-    private final Striped<Lock> locks = Striped.lazyWeakLock(1024);
+    private final KeyedLock<UUID> locks = new KeyedLock<>();
     private final Plugin plugin;
 
     public ExcellentEconomyController(final Plugin plugin) {
@@ -111,8 +110,8 @@ public final class ExcellentEconomyController implements EconomyController, Lead
         return findApi().orElseThrow(() -> new IllegalStateException(getName() + " is not enabled"));
     }
 
-    Lock lock(final UUID owner) {
-        return locks.get(owner);
+    KeyedLock<UUID> locks() {
+        return locks;
     }
 
     private Currency currency(final ExcellentCurrency currency) {

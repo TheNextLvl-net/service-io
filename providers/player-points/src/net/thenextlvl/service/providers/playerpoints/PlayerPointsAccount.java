@@ -1,6 +1,7 @@
 package net.thenextlvl.service.providers.playerpoints;
 
 import net.thenextlvl.effect.Effect;
+import net.thenextlvl.effect.KeyedLock;
 import net.thenextlvl.service.economy.AbstractAccount;
 import net.thenextlvl.service.economy.PlayerAccount;
 import net.thenextlvl.service.economy.TransactionResult;
@@ -29,13 +30,13 @@ import java.util.UUID;
 final class PlayerPointsAccount extends AbstractAccount implements PlayerAccount {
     private final PlayerPoints playerPoints;
     private final UUID owner;
-    private final Object lock;
+    private final KeyedLock<UUID> locks;
 
-    PlayerPointsAccount(final PlayerPointsEconomyController controller, final PlayerPoints playerPoints, final UUID owner, final Object lock) {
+    PlayerPointsAccount(final PlayerPointsEconomyController controller, final PlayerPoints playerPoints, final UUID owner, final KeyedLock<UUID> locks) {
         super(controller);
         this.playerPoints = playerPoints;
         this.owner = owner;
-        this.lock = lock;
+        this.locks = locks;
     }
 
     @Override
@@ -57,57 +58,53 @@ final class PlayerPointsAccount extends AbstractAccount implements PlayerAccount
     protected Effect<TransactionResult> applyDeposit(final BigDecimal amount, final Currency currency) {
         if (amount.compareTo(PointsCurrency.MAX_BALANCE) > 0)
             return Effect.succeed(TransactionResult.refused(Status.INVALID_AMOUNT, currency, amount));
-        return Effect.async(() -> offset(amount.intValueExact(), "Give", amount, currency));
+        return locks.run(owner, Effect.async(() -> offset(amount.intValueExact(), "Give", amount, currency)));
     }
 
     @Override
     protected Effect<TransactionResult> applyWithdraw(final BigDecimal amount, final Currency currency) {
         if (amount.compareTo(PointsCurrency.MAX_BALANCE) > 0)
             return Effect.succeed(TransactionResult.refused(Status.INVALID_AMOUNT, currency, amount));
-        return Effect.async(() -> offset(-amount.intValueExact(), "Take", amount, currency));
+        return locks.run(owner, Effect.async(() -> offset(-amount.intValueExact(), "Take", amount, currency)));
     }
 
     @Override
     protected Effect<TransactionResult> applyBalance(final BigDecimal balance, final Currency currency) {
         if (balance.signum() < 0 || balance.compareTo(PointsCurrency.MAX_BALANCE) > 0)
             return Effect.succeed(TransactionResult.refused(Status.LIMIT_REACHED, currency, balance));
-        return Effect.async(() -> set(balance.intValueExact(), balance, currency));
+        return locks.run(owner, Effect.async(() -> set(balance.intValueExact(), balance, currency)));
     }
 
     private TransactionResult offset(final int change, final String description, final BigDecimal amount, final Currency currency) {
-        synchronized (lock) {
-            final var data = playerPoints.getManager(DataManager.class);
-            final var before = data.getEffectivePoints(owner);
-            final var refusal = check(before, change);
-            if (refusal != Status.SUCCESS) return refuse(refusal, before, amount, currency);
+        final var data = playerPoints.getManager(DataManager.class);
+        final var before = data.getEffectivePoints(owner);
+        final var refusal = check(before, change);
+        if (refusal != Status.SUCCESS) return refuse(refusal, before, amount, currency);
 
-            final var event = new PlayerPointsChangeEvent(owner, change, TransactionType.OFFSET);
-            final var allowed = event.callEvent();
-            final var actual = event.getChange();
-            if (!allowed || (change > 0 ? actual < change : actual > change))
-                return refuse(Status.DENIED, before, amount, currency);
+        final var event = new PlayerPointsChangeEvent(owner, change, TransactionType.OFFSET);
+        final var allowed = event.callEvent();
+        final var actual = event.getChange();
+        if (!allowed || (change > 0 ? actual < change : actual > change))
+            return refuse(Status.DENIED, before, amount, currency);
 
-            final var changed = check(before, actual);
-            if (changed != Status.SUCCESS) return refuse(changed, before, amount, currency);
-            if (!data.offsetPoints(TransactionType.OFFSET, owner, description, null, actual))
-                return refuse(change > 0 ? Status.FAILURE : Status.INSUFFICIENT_FUNDS, before, amount, currency);
-            return TransactionResult.success(currency, amount, BigDecimal.valueOf(before + actual));
-        }
+        final var changed = check(before, actual);
+        if (changed != Status.SUCCESS) return refuse(changed, before, amount, currency);
+        if (!data.offsetPoints(TransactionType.OFFSET, owner, description, null, actual))
+            return refuse(change > 0 ? Status.FAILURE : Status.INSUFFICIENT_FUNDS, before, amount, currency);
+        return TransactionResult.success(currency, amount, BigDecimal.valueOf(before + actual));
     }
 
     private TransactionResult set(final int balance, final BigDecimal amount, final Currency currency) {
-        synchronized (lock) {
-            final var data = playerPoints.getManager(DataManager.class);
-            final var before = data.getEffectivePoints(owner);
+        final var data = playerPoints.getManager(DataManager.class);
+        final var before = data.getEffectivePoints(owner);
 
-            final var event = new PlayerPointsChangeEvent(owner, balance - before, TransactionType.SET);
-            if (!event.callEvent() || event.getChange() != balance - before)
-                return refuse(Status.DENIED, before, amount, currency);
+        final var event = new PlayerPointsChangeEvent(owner, balance - before, TransactionType.SET);
+        if (!event.callEvent() || event.getChange() != balance - before)
+            return refuse(Status.DENIED, before, amount, currency);
 
-            if (!data.setPoints(TransactionType.SET, owner, "Set", null, balance))
-                return refuse(Status.FAILURE, before, amount, currency);
-            return TransactionResult.success(currency, amount, amount);
-        }
+        if (!data.setPoints(TransactionType.SET, owner, "Set", null, balance))
+            return refuse(Status.FAILURE, before, amount, currency);
+        return TransactionResult.success(currency, amount, amount);
     }
 
     private static Status check(final int balance, final int change) {

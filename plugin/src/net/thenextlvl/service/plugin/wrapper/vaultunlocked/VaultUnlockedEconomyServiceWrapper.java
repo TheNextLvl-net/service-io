@@ -132,9 +132,8 @@ public final class VaultUnlockedEconomyServiceWrapper implements Economy, Wrappe
 
     @Override
     public boolean createAccount(final UUID accountID, final String name) {
-        final var owner = plugin.getServer().getOfflinePlayer(accountID);
         return economyController.getFeature(AccountCreation.class)
-                .map(creation -> tryResolve(creation.createAccount(owner), false))
+                .map(creation -> tryResolve(creation.createAccount(accountID, name), false))
                 .orElse(false);
     }
 

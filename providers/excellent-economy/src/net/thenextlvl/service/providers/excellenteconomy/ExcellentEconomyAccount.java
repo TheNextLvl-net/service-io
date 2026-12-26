@@ -135,19 +135,12 @@ final class ExcellentEconomyAccount extends AbstractAccount implements PlayerAcc
     }
 
     private Effect<TransactionResult> transact(final BigDecimal amount, final Currency currency, final Operation operation) {
-        return Effect.async(() -> {
+        return controller.locks().run(owner, Effect.async(() -> {
             final var value = amount.doubleValue();
             if (!Double.isFinite(value) || BigDecimal.valueOf(value).compareTo(amount) != 0)
                 return TransactionResult.refused(Status.INVALID_AMOUNT, currency, amount);
-
-            final var lock = controller.lock(owner);
-            lock.lock();
-            try {
-                return transact(amount, value, currency, operation);
-            } finally {
-                lock.unlock();
-            }
-        });
+            return transact(amount, value, currency, operation);
+        }));
     }
 
     private TransactionResult transact(

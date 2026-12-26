@@ -11,7 +11,6 @@ import net.thenextlvl.service.plugin.wrapper.Wrapper;
 import net.thenextlvl.service.plugin.wrapper.service.model.Accounts;
 import net.thenextlvl.service.plugin.wrapper.service.model.VaultUnlockedAccount;
 import net.thenextlvl.service.plugin.wrapper.service.model.VaultUnlockedCurrency;
-import org.bukkit.OfflinePlayer;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.Unmodifiable;
 
@@ -63,11 +62,11 @@ public final class VaultUnlockedEconomyServiceWrapper implements EconomyControll
     }
 
     @Override
-    public Effect<Boolean> createAccount(final OfflinePlayer player) {
+    public Effect<Boolean> createAccount(final UUID owner, final String name) {
         return Effect.of(() -> {
-            if (economy.hasAccount(player.getUniqueId())) return false;
-            if (economy.createAccount(player.getUniqueId(), Accounts.name(player), true)) return true;
-            throw Accounts.notCreated(player);
+            if (economy.hasAccount(owner)) return false;
+            if (economy.createAccount(owner, name, true)) return true;
+            throw Accounts.notCreated(owner);
         });
     }
 
