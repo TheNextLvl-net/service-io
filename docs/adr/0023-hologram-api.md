@@ -16,7 +16,7 @@ We compared the hologram plugins that have an API:
 | FancyHolograms 2, 3 | text, or one item, or one block  | per hologram       | yes     | fixed           | yes   |       |
 | GHolo               | text, item, block, entity, mixed | always             |         | yes             | yes   |       |
 | HologramLib         | text, or one item, or one block  | only from commands | yes     | write-only      | yes   |       |
-| Holograms           | text, item, block, entity, mixed | per hologram       | yes     | yes             | yes   | yes   |
+| Holograms           | text, item, block, entity, mixed | per hologram       | yes     | yes             | yes   |       |
 
 ## Decision
 
@@ -40,6 +40,7 @@ Removed because the plugins do not share it: renaming, opacity of text, line wid
 ## Consequences and known problems
 
 - Every implementation has to be rewritten, including the one in TheNextLvl's Holograms.
+- TheNextLvl's Holograms has pages in a line and not in the hologram, so it has no `Pages`. `getLines` returns the first page of such a line, and a conversion copies only that. The line keeps its pages until it is changed itself. A style is read from the first line and set for all of them.
 - DecentHolograms keeps the type, enchantment glint, skull and custom model data of an item, GHolo only its type. FancyHolograms, DecentHolograms and GHolo keep only the type of a block. `getLines` returns what was kept.
 - DecentHolograms has text with colors and decorations only. Fonts, hover and click events are lost, and an `&` followed by a color code in text becomes a color.
 - GHolo stores the block light but not the sky light, which is always 15. It writes to its database on the thread that owns the hologram.
