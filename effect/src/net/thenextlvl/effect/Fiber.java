@@ -52,7 +52,8 @@ final class Fiber<T extends @Nullable Object> {
 
     private @Nullable Effect<T> start;
     private @Nullable Context context;
-    private volatile int uninterruptible;
+    private int uninterruptibleDepth;
+    private volatile boolean uninterruptible;
     private final boolean shielded;
     private boolean interruptDelivered;
     private volatile boolean interruptRequested;
@@ -109,7 +110,7 @@ final class Fiber<T extends @Nullable Object> {
      * Returns whether the fiber has to continue although the runtime is closed.
      */
     boolean isProtected() {
-        return shielded || uninterruptible > 0;
+        return shielded || uninterruptible;
     }
 
     /**
@@ -280,7 +281,7 @@ final class Fiber<T extends @Nullable Object> {
         if (hop && !arrived) {
             final var target = context != null ? context : runtime.async();
             if (!runtime.isClosed() && !target.isCurrent()) {
-                final var next = new Suspension(target, false, input, uninterruptible > 0);
+                final var next = new Suspension(target, false, input, uninterruptible);
                 final var ready = suspend(next, dispatch(target));
                 if (ready == null) return;
                 run(ready);
@@ -367,7 +368,7 @@ final class Fiber<T extends @Nullable Object> {
         }
         while (true) {
             if (current != null) {
-                if (interruptRequested && !interruptDelivered && uninterruptible == 0
+                if (interruptRequested && !interruptDelivered && !uninterruptible
                         && !(current instanceof Op.Uninterruptible<?>)) {
                     interruptDelivered = true;
                     current = null;
@@ -414,7 +415,7 @@ final class Fiber<T extends @Nullable Object> {
                         interruptDelivered = true;
                         failure = Cause.interruption("The effect runtime is closed");
                     } else if (!target.isCurrent()) {
-                        final var suspension = new Suspension(target, true, null, uninterruptible > 0);
+                        final var suspension = new Suspension(target, true, null, uninterruptible);
                         final var ready = suspend(suspension, dispatch(target));
                         if (ready == null) return;
                         if (!ready.isSuccess()) failure = ((Exit.Failure<?>) ready).cause();
@@ -423,7 +424,7 @@ final class Fiber<T extends @Nullable Object> {
                     }
                 } else if (current instanceof Op.Async<?> async) {
                     current = null;
-                    final var suspension = new Suspension(null, true, null, uninterruptible > 0);
+                    final var suspension = new Suspension(null, true, null, uninterruptible);
                     final var ready = suspend(suspension, async.registrar);
                     if (ready == null) return;
                     if (ready instanceof Exit.Success<?> success) {
@@ -434,7 +435,8 @@ final class Fiber<T extends @Nullable Object> {
                         failure = ((Exit.Failure<?>) ready).cause();
                     }
                 } else if (current instanceof Op.Uninterruptible<?> region) {
-                    uninterruptible++;
+                    uninterruptibleDepth++;
+                    uninterruptible = true;
                     stack.push(RESTORE);
                     current = region.source;
                 } else {
@@ -448,10 +450,10 @@ final class Fiber<T extends @Nullable Object> {
                     return;
                 }
                 if (frame == RESTORE) {
-                    uninterruptible--;
+                    uninterruptible = --uninterruptibleDepth > 0;
                     continue;
                 }
-                if (failure == null && interruptRequested && !interruptDelivered && uninterruptible == 0) {
+                if (failure == null && interruptRequested && !interruptDelivered && !uninterruptible) {
                     interruptDelivered = true;
                     value = null;
                     failure = Cause.interruption(interruptReason);
@@ -465,7 +467,7 @@ final class Fiber<T extends @Nullable Object> {
                         value = null;
                         failure = Cause.of(t);
                     }
-                } else if (frame instanceof Op.Fold<?> fold && (fold.catchesInterruption || failure.isRecoverable() || uninterruptible > 0)) {
+                } else if (frame instanceof Op.Fold<?> fold && (fold.catchesInterruption || failure.isRecoverable() || uninterruptible)) {
                     final var cause = failure;
                     failure = null;
                     try {

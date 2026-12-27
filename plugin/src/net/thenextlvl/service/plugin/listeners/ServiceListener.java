@@ -5,7 +5,6 @@ import net.thenextlvl.service.DoNotWrap;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.bank.BankController;
 import net.thenextlvl.service.permission.PermissionController;
-import net.thenextlvl.service.plugin.diagnostics.PluginDiagnostics;
 import net.thenextlvl.service.plugin.wrapper.Holders;
 import net.thenextlvl.service.plugin.wrapper.Wrapper;
 import net.thenextlvl.service.plugin.wrapper.service.BankServiceWrapper;
@@ -37,11 +36,9 @@ import java.util.Map;
 public final class ServiceListener implements Listener {
     private final Map<Object, List<Object>> wrappers = Collections.synchronizedMap(new IdentityHashMap<>());
     private final Plugin plugin;
-    private final PluginDiagnostics diagnostics;
 
-    public ServiceListener(final Plugin plugin, final PluginDiagnostics diagnostics) {
+    public ServiceListener(final Plugin plugin) {
         this.plugin = plugin;
-        this.diagnostics = diagnostics;
         getServicesManager().getKnownServices().forEach(aClass ->
                 getServicesManager().getRegistrations(aClass).forEach(this::safeLoadWrapper));
     }
@@ -49,7 +46,6 @@ public final class ServiceListener implements Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     public void onServiceUnregister(final ServiceUnregisterEvent event) {
         final var provider = event.getProvider().getProvider();
-        diagnostics.providerUnregistered(provider);
         final var registered = wrappers.remove(provider);
         if (registered != null) registered.forEach(getServicesManager()::unregister);
         final var type = provider instanceof Controller ? "controller"
@@ -62,7 +58,6 @@ public final class ServiceListener implements Listener {
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onServiceRegister(final ServiceRegisterEvent event) {
-        diagnostics.providerRegistered(event.getProvider().getProvider());
         safeLoadWrapper(event.getProvider());
     }
 

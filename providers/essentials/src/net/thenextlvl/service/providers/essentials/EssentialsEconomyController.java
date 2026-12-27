@@ -1,5 +1,6 @@
 package net.thenextlvl.service.providers.essentials;
 
+import com.earth2me.essentials.api.Economy;
 import net.ess3.api.IEssentials;
 import net.essentialsx.api.v2.services.BalanceTop;
 import net.thenextlvl.effect.Effect;
@@ -15,7 +16,6 @@ import org.jspecify.annotations.NullMarked;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -42,7 +42,7 @@ public final class EssentialsEconomyController implements EconomyController, Lea
     public EssentialsEconomyController(final Plugin plugin) {
         this.essentials = (IEssentials) plugin;
         this.currency = new EssentialsCurrency(essentials);
-        currency.format(BigDecimal.ZERO, Locale.US);
+        Economy.format(BigDecimal.ZERO);
     }
 
     /**

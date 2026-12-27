@@ -116,7 +116,7 @@ class ServiceListenerTest {
     }
 
     private void listen() {
-        new ServiceListener(Fakes.plugin("ServiceIO", server), null);
+        new ServiceListener(Fakes.plugin("ServiceIO", server));
     }
 
     private <T> void register(final Class<T> type, final T provider, final Plugin plugin, final ServicePriority priority) {
