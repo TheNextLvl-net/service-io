@@ -4,11 +4,11 @@ import eu.decentsoftware.holograms.api.actions.Action;
 import eu.decentsoftware.holograms.api.actions.ActionType;
 import eu.decentsoftware.holograms.api.holograms.HologramPage;
 import eu.decentsoftware.holograms.api.utils.location.LocationUtils;
+import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.sound.Sound.Source;
 import net.thenextlvl.service.action.ClickAction;
 import net.thenextlvl.service.action.ClickType;
 import org.bukkit.Registry;
-import org.bukkit.Sound;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -95,11 +95,14 @@ final class DecentActions {
     private static @Nullable ClickAction sound(final String data) {
         final var parts = data.split(":", 3);
         try {
-            final var key = Registry.SOUNDS.getKey(Sound.valueOf(parts[0].toUpperCase(Locale.ROOT)));
+            final var name = parts[0].replace('.', '_');
+            final var key = Registry.SOUNDS.keyStream()
+                    .filter(sound -> sound.getKey().replace('.', '_').equalsIgnoreCase(name))
+                    .findFirst().orElse(null);
             if (key == null) return null;
             final var volume = parts.length == 3 ? Float.parseFloat(parts[1]) : 1;
             final var pitch = parts.length == 3 ? Float.parseFloat(parts[2]) : 1;
-            return new ClickAction.PlaySound(net.kyori.adventure.sound.Sound.sound(key, Source.MASTER, volume, pitch));
+            return new ClickAction.PlaySound(Sound.sound(key, Source.MASTER, volume, pitch));
         } catch (final IllegalArgumentException e) {
             return null;
         }

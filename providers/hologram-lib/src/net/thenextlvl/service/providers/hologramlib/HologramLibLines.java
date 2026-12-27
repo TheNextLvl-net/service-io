@@ -2,6 +2,7 @@ package net.thenextlvl.service.providers.hologramlib;
 
 import com.github.retrooper.packetevents.protocol.world.states.WrappedBlockState;
 import com.maximde.hologramlib.hologram.BlockHologram;
+import com.maximde.hologramlib.hologram.Hologram;
 import com.maximde.hologramlib.hologram.ItemHologram;
 import com.maximde.hologramlib.hologram.RenderMode;
 import com.maximde.hologramlib.hologram.TextHologram;
@@ -36,7 +37,7 @@ final class HologramLibLines {
                 || lines.size() == 1 && (lines.getFirst() instanceof ItemLine || lines.getFirst() instanceof BlockLine));
     }
 
-    static com.maximde.hologramlib.hologram.Hologram<?> create(final String name, final RenderMode mode, final List<HologramLine> lines) {
+    static Hologram<?> create(final String name, final RenderMode mode, final List<HologramLine> lines) {
         return switch (lines.isEmpty() ? null : lines.getFirst()) {
             case final ItemLine ignored -> write(new ItemHologram(name, mode), lines);
             case final BlockLine ignored -> write(new BlockHologram(name, mode), lines);
@@ -45,7 +46,7 @@ final class HologramLibLines {
         };
     }
 
-    static List<HologramLine> read(final com.maximde.hologramlib.hologram.Hologram<?> hologram) {
+    static List<HologramLine> read(final Hologram<?> hologram) {
         return switch (hologram) {
             case final TextHologram text -> read(text.getTextAsComponent());
             case final ItemHologram item ->
@@ -60,7 +61,7 @@ final class HologramLibLines {
         return Component.empty().equals(text) ? List.of() : List.copyOf(new TextLine(text).split());
     }
 
-    static <H extends com.maximde.hologramlib.hologram.Hologram<?>> H write(final H hologram, final List<HologramLine> lines) {
+    static <H extends Hologram<?>> H write(final H hologram, final List<HologramLine> lines) {
         if (canDisplay(lines)) switch (hologram) {
             case final TextHologram text when lines.stream().allMatch(TextLine.class::isInstance) -> {
                 text.setText(Component.join(JoinConfiguration.newlines(), lines.stream().map(line -> ((TextLine) line).text()).toList()));

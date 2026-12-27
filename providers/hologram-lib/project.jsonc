@@ -9,7 +9,6 @@
   },
   "repositories": [
     "https://jitpack.io",
-    "https://repo.codemc.io/repository/maven-releases/",
     "https://repo.viaversion.com"
   ]
 }

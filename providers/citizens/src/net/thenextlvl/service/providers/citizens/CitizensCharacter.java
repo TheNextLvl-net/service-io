@@ -2,6 +2,7 @@ package net.thenextlvl.service.providers.citizens;
 
 import net.citizensnpcs.api.event.DespawnReason;
 import net.citizensnpcs.api.npc.NPC;
+import net.citizensnpcs.api.trait.Trait;
 import net.citizensnpcs.api.trait.trait.MobType;
 import net.citizensnpcs.api.trait.trait.PlayerFilter;
 import net.citizensnpcs.api.trait.trait.Spawned;
@@ -393,7 +394,7 @@ record CitizensCharacter(NPC npc) implements Character, Persistence, Viewers, Vi
         if (npc.despawn(DespawnReason.PENDING_RESPAWN)) npc.spawn(location);
     }
 
-    private <T extends net.citizensnpcs.api.trait.Trait> Optional<T> trait(final Class<T> type) {
+    private <T extends Trait> Optional<T> trait(final Class<T> type) {
         return Optional.ofNullable(npc.getTraitNullable(type));
     }
 

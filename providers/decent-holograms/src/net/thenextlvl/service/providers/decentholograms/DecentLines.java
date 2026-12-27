@@ -2,6 +2,7 @@ package net.thenextlvl.service.providers.decentholograms;
 
 import eu.decentsoftware.holograms.api.DHAPI;
 import eu.decentsoftware.holograms.api.DecentHologramsAPI;
+import eu.decentsoftware.holograms.api.holograms.Hologram;
 import eu.decentsoftware.holograms.api.utils.Common;
 import eu.decentsoftware.holograms.api.utils.items.HologramItem;
 import net.kyori.adventure.text.Component;
@@ -51,7 +52,7 @@ final class DecentLines {
         });
     }
 
-    static List<HologramLine> read(final eu.decentsoftware.holograms.api.holograms.Hologram hologram, final int page) {
+    static List<HologramLine> read(final Hologram hologram, final int page) {
         final var lines = hologram.getPage(page);
         return lines == null ? List.of() : lines.getLines().stream().map(line -> read(line).withSettings(settings(line))).toList();
     }
@@ -75,7 +76,7 @@ final class DecentLines {
                 null, permission != null && !permission.isBlank() ? permission : null);
     }
 
-    static void apply(final eu.decentsoftware.holograms.api.holograms.Hologram hologram, final int page, final List<Row> rows) {
+    static void apply(final Hologram hologram, final int page, final List<Row> rows) {
         DHAPI.setHologramLines(hologram, page, rows.stream().map(Row::content).toList());
         final var lines = hologram.getPage(page).getLines();
         var changed = false;

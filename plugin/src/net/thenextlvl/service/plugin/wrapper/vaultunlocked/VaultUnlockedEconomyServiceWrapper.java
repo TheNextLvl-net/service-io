@@ -34,6 +34,7 @@ import java.util.stream.Collectors;
 import static net.milkbowl.vault2.economy.EconomyResponse.ResponseType.FAILURE;
 import static net.milkbowl.vault2.economy.EconomyResponse.ResponseType.SUCCESS;
 
+@SuppressWarnings("deprecation")
 public final class VaultUnlockedEconomyServiceWrapper implements Economy, Wrapper {
     private final EconomyController economyController;
     private final Plugin plugin;

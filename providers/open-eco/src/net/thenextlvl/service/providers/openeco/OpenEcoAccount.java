@@ -11,6 +11,7 @@ import net.thenextlvl.service.economy.currency.Currency;
 import org.jspecify.annotations.NullMarked;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -78,7 +79,7 @@ final class OpenEcoAccount extends AbstractAccount implements PlayerAccount {
         if (!OpenEcoCurrency.isStorable(amount))
             return TransactionResult.refused(Status.INVALID_AMOUNT, currency, amount);
 
-        final var scaled = amount.setScale(Math.max(0, amount.stripTrailingZeros().scale()));
+        final var scaled = amount.setScale(Math.max(0, amount.stripTrailingZeros().scale()), RoundingMode.UNNECESSARY);
         final var result = operation.apply(api, owner, currency.getName(), scaled);
         if (result.isSuccess()) return TransactionResult.success(currency, amount, result.newBalance());
         return TransactionResult.refused(status(result.status()), currency, amount);

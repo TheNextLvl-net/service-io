@@ -5,6 +5,5 @@
     "org.popcraft:bolt-bukkit": "1.2.55",
     "org.popcraft:bolt-common": "1.2.55",
     "workspace:providers": "*"
-  },
-  "repositories": ["https://repo.codemc.io/repository/maven-public/"]
+  }
 }

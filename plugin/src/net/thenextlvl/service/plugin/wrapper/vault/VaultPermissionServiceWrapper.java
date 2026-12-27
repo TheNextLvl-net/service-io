@@ -18,6 +18,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 
+@SuppressWarnings("deprecation")
 public final class VaultPermissionServiceWrapper extends Permission implements Wrapper {
     private final PermissionController controller;
     private final Holders holders;

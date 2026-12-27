@@ -32,6 +32,7 @@ import static net.milkbowl.vault.economy.EconomyResponse.ResponseType.FAILURE;
 import static net.milkbowl.vault.economy.EconomyResponse.ResponseType.NOT_IMPLEMENTED;
 import static net.milkbowl.vault.economy.EconomyResponse.ResponseType.SUCCESS;
 
+@SuppressWarnings("deprecation")
 public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
     private final EconomyController economyController;
     private final Plugin plugin;

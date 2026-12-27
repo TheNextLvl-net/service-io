@@ -1,5 +1,6 @@
 package net.thenextlvl.service.economy;
 
+import net.kyori.adventure.text.Component;
 import net.thenextlvl.effect.Effect;
 import net.thenextlvl.effect.EffectException;
 import net.thenextlvl.service.economy.TransactionResult.Status;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import java.lang.reflect.Proxy;
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -199,8 +201,8 @@ class AccountTest {
         }
 
         @Override
-        public net.kyori.adventure.text.Component format(final BigDecimal amount, final java.util.Locale locale) {
-            return net.kyori.adventure.text.Component.empty();
+        public Component format(final BigDecimal amount, final Locale locale) {
+            return Component.empty();
         }
     }
 }

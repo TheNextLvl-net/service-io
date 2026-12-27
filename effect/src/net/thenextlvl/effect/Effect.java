@@ -603,10 +603,10 @@ public abstract class Effect<T extends @Nullable Object> {
      * Runs this effect again after a failure, up to {@code times} more times. Interruptions are not retried.
      *
      * @param times how often to retry at most
-     * @return a new effect
+     * @return the retrying effect
      */
     @CheckReturnValue
-    @Contract(value = "_ -> new", pure = true)
+    @Contract(pure = true)
     public final Effect<T> retry(final int times) {
         return retry(times, Duration.ZERO);
     }
@@ -617,10 +617,10 @@ public abstract class Effect<T extends @Nullable Object> {
      *
      * @param times how often to retry at most
      * @param delay how long to wait before each retry
-     * @return a new effect
+     * @return the retrying effect
      */
     @CheckReturnValue
-    @Contract(value = "_, _ -> new", pure = true)
+    @Contract(pure = true)
     public final Effect<T> retry(final int times, final Duration delay) {
         if (times < 0) throw new IllegalArgumentException("times must not be negative: " + times);
         Objects.requireNonNull(delay, "delay");

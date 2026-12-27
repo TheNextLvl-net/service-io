@@ -4,6 +4,5 @@
   "dev": {
     "world.bentobox:bentobox": "3.27.0",
     "workspace:providers": "*"
-  },
-  "repositories": ["https://repo.codemc.io/repository/bentoboxworld/"]
+  }
 }

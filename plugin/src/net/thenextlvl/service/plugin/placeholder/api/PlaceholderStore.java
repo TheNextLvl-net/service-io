@@ -37,10 +37,6 @@ public abstract class PlaceholderStore<T> implements Listener {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
     }
 
-    private void registerResolver(final Pattern pattern, final PlaceholderResolver<T> resolver) {
-        resolvers.put(pattern, resolver);
-    }
-
     protected final void registerResolver(final String regex, final PlaceholderResolver<T> resolver) {
         resolvers.put(Pattern.compile(regex.replace("%s", WILDCARD)), resolver);
     }

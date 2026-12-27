@@ -20,6 +20,7 @@ import java.util.function.Function;
  * The prefixes, suffixes and metadata of a permission provider on Vault's chat API. Its setters return nothing, so they
  * do not wait for the change to be saved.
  */
+@SuppressWarnings("deprecation")
 public final class VaultChatServiceWrapper extends Chat implements Wrapper {
     private final PermissionController controller;
     private final Holders holders;

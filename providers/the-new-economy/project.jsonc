@@ -11,8 +11,5 @@
     },
     "workspace:effect-paper": "*",
     "workspace:providers": "*"
-  },
-  "repositories": [
-    "https://repo.codemc.io/repository/maven-public/"
-  ]
+  }
 }
