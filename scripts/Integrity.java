@@ -83,6 +83,9 @@ import java.util.zip.ZipFile;
  *         Vault economy</li>
  *         <li>{@code banks}: MultiBank and BankAccounts</li>
  *         <li>{@code vaultunlocked-2.15}: iConomyRevamped, an economy that only uses the VaultUnlocked API of 2.15</li>
+ *         <li>{@code protection}: WorldGuard, GriefPrevention, Towny, RedProtect and LWCX on one server</li>
+ *         <li>{@code block-logs}: CoreProtect, Prism and Hawkeye, on Paper 26.3 and without the bot, because CoreProtect
+ *         does not start on 26.4 yet</li>
  *         <li>{@code open-eco}: OpenEco, a natively supported economy that uses the VaultUnlocked API of 2.21</li>
  *         <li>{@code the-new-economy}: TheNewEconomy, not run by default because its latest release does not start on
  *         Paper 26.4; use {@code --paper 26.3}</li>
@@ -115,7 +118,7 @@ import java.util.zip.ZipFile;
 public final class Integrity {
     private static final String USER_AGENT = "service-io-integrity (https://github.com/TheNextLvl-net/service-io)";
     private static final String FILL = "https://fill.papermc.io/v3/projects/paper/versions/";
-    private static final List<String> SERVICES = List.of("economy", "bank", "permission", "character", "hologram");
+    private static final List<String> SERVICES = List.of("economy", "bank", "permission", "character", "hologram", "protection", "block-log");
 
     private static final Plugin LUCKPERMS = new Plugin("LuckPerms", "LuckPerms-Bukkit-5.5.95.jar",
             "https://cdn.modrinth.com/data/Vebnzrzj/versions/kDV5uNjT/LuckPerms-Bukkit-5.5.95.jar", "SHA-512",
@@ -204,12 +207,44 @@ public final class Integrity {
     private static final Plugin BANK_ACCOUNTS = new Plugin("BankAccounts", "BankAccounts-1.11.5.jar",
             "https://cdn.modrinth.com/data/Dc8RS2En/versions/zgF7EnTQ/BankAccounts-1.11.5.jar", "SHA-512",
             "ae2a7dbbacf235acead7d425e5a1343e8f84c190579eeb598cb4f45174b7053d1325772d1729d15593f6605b1d822bb8bcb20c157ae15600f4369c8712b5eed9");
+    private static final Plugin WORLD_EDIT = new Plugin("WorldEdit", "worldedit-bukkit-7.4.7-beta-01.jar",
+            "https://cdn.modrinth.com/data/1u6JkXh5/versions/zKJ4fmA9/worldedit-bukkit-7.4.7-beta-01.jar", "SHA-512",
+            "396ec07991e948eac2f49408640a7bc58a77e54ba2edd5321995623398b155f7ff7db8f012a576e720a3de384d2f97f7d83a940f4d40ae7251012735de6647e1");
+    private static final Plugin WORLD_GUARD = new Plugin("WorldGuard", "worldguard-bukkit-7.0.22.jar",
+            "https://cdn.modrinth.com/data/DKY9btbd/versions/dsmlZDF4/worldguard-bukkit-7.0.22.jar", "SHA-512",
+            "958173e572baccbad007232b9894ef91a2e18c4c3a7703ec690e1d8e7be973c76be5c4f9022455536cc3e7fff92e4a70b9cbcaefb00eebe46b4559e989d429ca");
+    private static final Plugin GRIEF_PREVENTION = new Plugin("GriefPrevention", "GriefPrevention-16.18.8.jar",
+            "https://cdn.modrinth.com/data/O4o4mKaq/versions/MtwPHMAS/GriefPrevention.jar", "SHA-512",
+            "248edc681e94fe333aa4262b4e8858e9e8f79e7e4872a76348ff6df213cc56e6069eea9916c5c4e6476b1513575f0d45db76c91526f5dc032e02b8806341b9e9");
+    private static final Plugin TOWNY = new Plugin("Towny", "towny-0.103.3.1.jar",
+            "https://github.com/TownyAdvanced/Towny/releases/download/0.103.3.1/towny-0.103.3.1.jar", "SHA-512",
+            "575bd14d6f2a727186bcdbb3bc0fb7822d26164133ce20903e96b6bfd041fe4c748ee193ca13a2da9b730dc08880dff4a0a165661199c521c55b48d5ccf5ede9");
+    private static final Plugin RED_PROTECT = new Plugin("RedProtect", "RedProtect-8.2.0-b48.jar",
+            "https://github.com/FabioZumbi12/RedProtect/releases/download/SNAPSHOT-b48/RedProtect-SNAPSHOT-b48.jar", "SHA-512",
+            "8bcdc9999cf952c5aa851b50d64811eeace6c91fcbdb6320a52b27724116bb1a6541b4c8239c8686019a4d22500ed04383b8e86f96032a4aa14b55b248a6f30e");
+    private static final Plugin LWC = new Plugin("LWC", "lwc-2.5.0.jar",
+            "https://repo.codemc.org/repository/maven-public/com/griefcraft/lwc/2.5.0/lwc-2.5.0.jar", "SHA-512",
+            "d1e90292392e9a4033bb8f788bee3c11bc0b766ff6b2fd7bd9982a88219e66fed68f46a15eeb95f436de23bdde02fc02b271b07b0840b22b0f297701efbba2e1");
+    private static final Plugin CORE_PROTECT = new Plugin("CoreProtect", "CoreProtect-CE-25.0.jar",
+            "https://cdn.modrinth.com/data/Lu3KuzdV/versions/PTDli43x/CoreProtect-CE-25.0.jar", "SHA-512",
+            "b133bc0b06f267928a8ba0ce2e7ac8fea657db234b06185fa6ab620b5366f2688eaff7ba2a88d64c418d86c0fe1f7ce0211bc0cd38dd522288aa03010b17b911");
+    private static final Plugin NBT_API = new Plugin("NBTAPI", "item-nbt-api-plugin-2.16.2.jar",
+            "https://cdn.modrinth.com/data/nfGCP9fk/versions/YbFHnngu/item-nbt-api-plugin-2.16.2.jar", "SHA-512",
+            "4b81eea1dfc438d079b5343454e02d6039f77059fe55ac5c4cec42d440832c66bdbae484743692e22a79d76f57c39f9bc44cda900b84789aef5419711e247cc7");
+    private static final Plugin PRISM = new Plugin("prism", "prism-paper-4.5.jar",
+            "https://github.com/prism/prism/releases/download/v4.5/prism-paper-v4.5.jar", "SHA-512",
+            "eefa51f1a6b0d09e8f42eee0c5670369090f154581866a0839f5c936524849373f27565cad0e35104014ead87736acd54de9f346d8137c9aff8ca0922e25a090");
+    private static final Plugin HAWKEYE = new Plugin("Hawkeye", "Hawkeye-26.4.jar",
+            "https://github.com/ericlmao/hawkeye/releases/download/26.4/Hawkeye-26.4.jar", "SHA-512",
+            "316b20b4d48cbec6a6ab61e508c09a18efa6c09d5d18646c2d8bdd0d433b78f7a4aa4f6a75fbac8a5b046dd0e54d028813ceea7764e35bb5e014c85030ca1421");
 
     private static final Map<String, List<Plugin>> PROFILES = profiles();
     private static final List<String> DEFAULT_PROFILES = List.of("default", "legacy", "holograms", "packet-holograms",
+            "protection", "block-logs",
             "essentials", "excellent-economy", "player-points", "ez-economy", "z-essentials", "open-eco", "banks",
             "redis-economy", "total-economy", "vaultunlocked-2.15");
     private static final Map<String, Backend> BACKENDS = Map.of("redis-economy", Backend.REDIS, "total-economy", Backend.MARIADB);
+    private static final Map<String, String> PAPER = Map.of("block-logs", "26.3@278");
     private static final Duration DATABASE_TIMEOUT = Duration.ofSeconds(30);
 
     private static final Pattern LOCKED_PAPER = Pattern.compile(
@@ -226,7 +261,7 @@ public final class Integrity {
     private static final Pattern PLUGIN_FAILED = Pattern.compile(
             "(?:Error occurred while enabling (\\S+))|(?:Could not load '[^']*?([^/\\\\']+)\\.jar')");
     private static final Pattern SCENARIO = Pattern.compile(
-            "^(passed|failed|timed out|skipped|cleanup failed) ([a-z]+): (.+?) / (.+?) \\(([^)]*)\\)(.*)$");
+            "^(passed|failed|timed out|skipped|cleanup failed) ([a-z-]+): (.+?) / (.+?) \\(([^)]*)\\)(.*)$");
     private static final Pattern STEP = Pattern.compile("^ +- (.+)$");
     private static final Pattern FINISHED = Pattern.compile(
             "Diagnostics finished in (.+?): (\\d+) passed, (\\d+) with problems, (\\d+) skipped");
@@ -305,6 +340,8 @@ public final class Integrity {
         profiles.put("banks", List.of(MULTI_BANK, BANK_ACCOUNTS));
         profiles.put("vaultunlocked-2.15", List.of(ICONOMY_REVAMPED));
         profiles.put("open-eco", List.of(OPEN_ECO));
+        profiles.put("protection", List.of(WORLD_EDIT, WORLD_GUARD, GRIEF_PREVENTION, TOWNY, RED_PROTECT, LWC));
+        profiles.put("block-logs", List.of(CORE_PROTECT, NBT_API, PRISM, HAWKEYE));
         profiles.put("bare", List.of());
         return profiles;
     }
@@ -366,9 +403,9 @@ public final class Integrity {
 
     private int runLocked() throws Exception {
         final var plugin = buildPlugin();
-        final var jar = downloadPaper();
         final var results = new ArrayList<ProfileResult>();
         for (final var profile : selectedProfiles) {
+            final var jar = downloadPaper(paper.isBlank() ? PAPER.getOrDefault(profile, "") : paper);
             final var plugins = new ArrayList<Path>();
             for (final var entry : PROFILES.get(profile)) plugins.add(download(entry));
             for (final var extra : extraPlugins) plugins.add(resolveExtra(extra));
@@ -401,7 +438,7 @@ public final class Integrity {
         }
     }
 
-    private Path downloadPaper() throws IOException, InterruptedException {
+    private Path downloadPaper(final String paper) throws IOException, InterruptedException {
         final String version;
         final String build;
         if (paper.isBlank()) {
@@ -852,7 +889,7 @@ public final class Integrity {
                     await(started, startupTimeout, "the server did not start within " + startupTimeout.toSeconds() + " seconds");
                     final var test = ("service test " + String.join(" ", testArguments)).strip();
                     step("Started", "in " + Duration.between(startedAt, Instant.now()).toSeconds() + "s");
-                    if (bot) {
+                    if (bot && !PAPER.containsKey(profile)) {
                         step("Joining", "as " + BOT_NAME);
                         try {
                             player = Bot.join(port);

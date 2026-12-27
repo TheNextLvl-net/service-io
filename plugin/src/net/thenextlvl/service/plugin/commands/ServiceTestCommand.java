@@ -13,6 +13,7 @@ import net.thenextlvl.diagnostics.Selection;
 import net.thenextlvl.effect.Cause;
 import net.thenextlvl.effect.Exit;
 import net.thenextlvl.service.Controller;
+import net.thenextlvl.service.blocklog.BlockLogController;
 import net.thenextlvl.service.character.CharacterController;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.bank.BankController;
@@ -22,6 +23,7 @@ import net.thenextlvl.service.plugin.ServicePlugin;
 import net.thenextlvl.service.plugin.commands.arguments.ControllerArgumentType;
 import net.thenextlvl.service.plugin.commands.brigadier.BrigadierCommand;
 import net.thenextlvl.service.plugin.diagnostics.PluginDiagnostics;
+import net.thenextlvl.service.protection.ProtectionController;
 import org.bukkit.entity.Player;
 
 import java.util.Map;
@@ -36,10 +38,12 @@ final class ServiceTestCommand extends BrigadierCommand {
     private static final String MUTATING = "--mutating";
     private static final Map<String, Class<? extends Controller>> SERVICES = Map.of(
             "bank", BankController.class,
+            "block-log", BlockLogController.class,
             "character", CharacterController.class,
             "economy", EconomyController.class,
             "hologram", HologramController.class,
-            "permission", PermissionController.class
+            "permission", PermissionController.class,
+            "protection", ProtectionController.class
     );
 
     private ServiceTestCommand(final ServicePlugin plugin) {

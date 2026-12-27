@@ -196,10 +196,17 @@ final class Checks {
      * Provides a location at the bottom of the first world, below its spawn point, where no player sees what is created there.
      */
     static Requirement<Location> hidden(final Supplier<? extends List<World>> worlds) {
+        return hidden(worlds, 0);
+    }
+
+    /**
+     * Provides a location some blocks above the bottom of the first world, below its spawn point.
+     */
+    static Requirement<Location> hidden(final Supplier<? extends List<World>> worlds, final int height) {
         return Requirement.of("hidden location", Effect.sync(() -> worlds.get().stream().findFirst()
                 .map(world -> {
                     final var location = world.getSpawnLocation();
-                    location.setY(world.getMinHeight());
+                    location.setY(world.getMinHeight() + height);
                     return Availability.available(location);
                 })
                 .orElseGet(() -> Availability.unavailable("no world is loaded"))));

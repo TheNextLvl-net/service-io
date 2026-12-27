@@ -2,6 +2,7 @@ package net.thenextlvl.service.plugin.listeners;
 
 import net.milkbowl.vault.economy.Economy;
 import net.thenextlvl.service.Controller;
+import net.thenextlvl.service.blocklog.BlockLogController;
 import net.thenextlvl.service.character.CharacterController;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.bank.BankController;
@@ -14,9 +15,11 @@ import net.thenextlvl.service.plugin.placeholder.economy.ServiceEconomyPlacehold
 import net.thenextlvl.service.plugin.placeholder.economy.UnlockedEconomyPlaceholderStore;
 import net.thenextlvl.service.plugin.placeholder.permission.ServicePermissionPlaceholderStore;
 import net.thenextlvl.service.plugin.wrapper.Wrapper;
+import net.thenextlvl.service.protection.ProtectionController;
 import net.thenextlvl.service.providers.bankaccounts.BankAccountsController;
 import net.thenextlvl.service.providers.citizens.CitizensCharacterController;
 import net.thenextlvl.service.providers.citizens.CitizensListener;
+import net.thenextlvl.service.providers.coreprotect.CoreProtectBlockLog;
 import net.thenextlvl.service.providers.decentholograms.DecentHologramController;
 import net.thenextlvl.service.providers.essentials.EssentialsEconomyController;
 import net.thenextlvl.service.providers.excellenteconomy.ExcellentEconomyController;
@@ -26,19 +29,26 @@ import net.thenextlvl.service.providers.fancyholograms.v3.FancyHologramControlle
 import net.thenextlvl.service.providers.fancynpcs.FancyCharacterController;
 import net.thenextlvl.service.providers.fancynpcs.FancyNpcsListener;
 import net.thenextlvl.service.providers.gholo.GHoloController;
+import net.thenextlvl.service.providers.griefprevention.GriefPreventionController;
 import net.thenextlvl.service.providers.groupmanager.GroupManagerPermissionController;
+import net.thenextlvl.service.providers.hawkeye.HawkeyeBlockLog;
 import net.thenextlvl.service.providers.hologramlib.HologramLibController;
 import net.thenextlvl.service.providers.hologramlib.HologramLibListener;
 import net.thenextlvl.service.providers.luckperms.LuckPermsPermissionController;
+import net.thenextlvl.service.providers.lwcx.LwcProtectionController;
 import net.thenextlvl.service.providers.multibank.MultiBankController;
 import net.thenextlvl.service.providers.npcplugin.NpcPluginController;
 import net.thenextlvl.service.providers.npcplugin.NpcPluginListener;
 import net.thenextlvl.service.providers.openeco.OpenEcoEconomyController;
 import net.thenextlvl.service.providers.playerpoints.PlayerPointsEconomyController;
+import net.thenextlvl.service.providers.prism.PrismBlockLog;
 import net.thenextlvl.service.providers.rediseconomy.RedisEconomyController;
+import net.thenextlvl.service.providers.redprotect.RedProtectController;
 import net.thenextlvl.service.providers.theneweconomy.TNEBankController;
 import net.thenextlvl.service.providers.theneweconomy.TNEEconomyController;
 import net.thenextlvl.service.providers.totaleconomy.TotalEconomyController;
+import net.thenextlvl.service.providers.towny.TownyProtectionController;
+import net.thenextlvl.service.providers.worldguard.WorldGuardProtectionController;
 import net.thenextlvl.service.providers.zessentials.ZEssentialsEconomyController;
 import net.thenextlvl.service.providers.znpcsplus.ZNpcsPlusController;
 import net.thenextlvl.service.providers.znpcsplus.ZNpcsPlusListener;
@@ -130,6 +140,30 @@ public final class PluginListener implements Listener {
                 }),
                 Map.entry("HologramLib", plugin -> {
                     hookService(plugin, HologramController.class, () -> new HologramLibController(plugin), controller -> new HologramLibListener(), ServicePriority.Low);
+                }),
+                Map.entry("WorldGuard", plugin -> {
+                    hookService(plugin, ProtectionController.class, () -> new WorldGuardProtectionController(plugin), ServicePriority.Highest);
+                }),
+                Map.entry("GriefPrevention", plugin -> {
+                    hookService(plugin, ProtectionController.class, () -> new GriefPreventionController(plugin), ServicePriority.High);
+                }),
+                Map.entry("Towny", plugin -> {
+                    hookService(plugin, ProtectionController.class, () -> new TownyProtectionController(plugin), ServicePriority.High);
+                }),
+                Map.entry("RedProtect", plugin -> {
+                    hookService(plugin, ProtectionController.class, () -> new RedProtectController(plugin), ServicePriority.Normal);
+                }),
+                Map.entry("LWC", plugin -> {
+                    hookService(plugin, ProtectionController.class, () -> new LwcProtectionController(plugin), ServicePriority.Low);
+                }),
+                Map.entry("CoreProtect", plugin -> {
+                    hookService(plugin, BlockLogController.class, () -> new CoreProtectBlockLog(plugin), ServicePriority.Highest);
+                }),
+                Map.entry("prism", plugin -> {
+                    hookService(plugin, BlockLogController.class, () -> new PrismBlockLog(plugin), ServicePriority.High);
+                }),
+                Map.entry("Hawkeye", plugin -> {
+                    hookService(plugin, BlockLogController.class, () -> new HawkeyeBlockLog(plugin), ServicePriority.Normal);
                 }),
                 Map.entry("GroupManager", plugin -> {
                     hookService(plugin, PermissionController.class, () -> new GroupManagerPermissionController(), ServicePriority.Normal);

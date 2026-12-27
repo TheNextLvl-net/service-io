@@ -3,6 +3,8 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 module net.thenextlvl.services {
     exports net.thenextlvl.service.action;
+    exports net.thenextlvl.service.blocklog.feature;
+    exports net.thenextlvl.service.blocklog;
     exports net.thenextlvl.service.character.event;
     exports net.thenextlvl.service.character.feature;
     exports net.thenextlvl.service.character;
@@ -18,6 +20,8 @@ module net.thenextlvl.services {
     exports net.thenextlvl.service.hologram;
     exports net.thenextlvl.service.permission.feature;
     exports net.thenextlvl.service.permission;
+    exports net.thenextlvl.service.protection.feature;
+    exports net.thenextlvl.service.protection;
     exports net.thenextlvl.service;
 
     requires transitive net.thenextlvl.diagnostics;

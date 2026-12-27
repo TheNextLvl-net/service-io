@@ -19,6 +19,10 @@ dependencies:
       load: "AFTER"
       required: false
       join-classpath: true
+    CoreProtect:
+      load: "AFTER"
+      required: false
+      join-classpath: true
     DecentHolograms:
       load: "AFTER"
       required: false
@@ -47,7 +51,15 @@ dependencies:
       load: "AFTER"
       required: false
       join-classpath: true
+    GriefPrevention:
+      load: "AFTER"
+      required: false
+      join-classpath: true
     GroupManager:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    Hawkeye:
       load: "AFTER"
       required: false
       join-classpath: true
@@ -55,19 +67,19 @@ dependencies:
       load: "AFTER"
       required: false
       join-classpath: true
-    ZNPCsPlus:
-      load: "AFTER"
-      required: false
-      join-classpath: true
-    NpcPlugin-Paper:
-      load: "AFTER"
-      required: false
-      join-classpath: true
     LuckPerms:
       load: "AFTER"
       required: false
       join-classpath: true
+    LWC:
+      load: "AFTER"
+      required: false
+      join-classpath: true
     MultiBank:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    NpcPlugin-Paper:
       load: "AFTER"
       required: false
       join-classpath: true
@@ -83,7 +95,15 @@ dependencies:
       load: "AFTER"
       required: false
       join-classpath: true
+    prism:
+      load: "AFTER"
+      required: false
+      join-classpath: true
     RedisEconomy:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    RedProtect:
       load: "AFTER"
       required: false
       join-classpath: true
@@ -95,7 +115,23 @@ dependencies:
       load: "AFTER"
       required: false
       join-classpath: true
+    Towny:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    WorldEdit:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    WorldGuard:
+      load: "AFTER"
+      required: false
+      join-classpath: true
     zEssentials:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    ZNPCsPlus:
       load: "AFTER"
       required: false
       join-classpath: true

@@ -2,11 +2,13 @@ package net.thenextlvl.service.plugin.diagnostics;
 
 import net.thenextlvl.diagnostics.Diagnostics;
 import net.thenextlvl.diagnostics.Scenario;
+import net.thenextlvl.service.blocklog.BlockLogController;
 import net.thenextlvl.service.character.CharacterController;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.bank.BankController;
 import net.thenextlvl.service.hologram.HologramController;
 import net.thenextlvl.service.permission.PermissionController;
+import net.thenextlvl.service.protection.ProtectionController;
 import org.bukkit.World;
 import org.jetbrains.annotations.Contract;
 import org.jspecify.annotations.Nullable;
@@ -52,7 +54,9 @@ public final class ServiceScenarios {
     public static Optional<String> service(final Object provider) {
         return switch (provider) {
             case final BankController ignored -> Optional.of("bank");
+            case final BlockLogController ignored -> Optional.of("block-log");
             case final EconomyController ignored -> Optional.of("economy");
+            case final ProtectionController ignored -> Optional.of("protection");
             case final PermissionController ignored -> Optional.of("permission");
             case final CharacterController ignored -> Optional.of("character");
             case final HologramController ignored -> Optional.of("hologram");
@@ -77,6 +81,9 @@ public final class ServiceScenarios {
             case final BankController controller -> BankScenarios.create(subject, controller, players);
             case final EconomyController controller -> EconomyScenarios.create(subject, controller, players);
             case final PermissionController controller -> PermissionScenarios.create(subject, controller, players);
+            case final BlockLogController controller -> BlockLogScenarios.create(subject, controller, worlds);
+            case final ProtectionController controller ->
+                    ProtectionScenarios.create(subject, controller, players, worlds);
             case final CharacterController controller ->
                     CharacterScenarios.create(subject, controller, players, worlds);
             case final HologramController controller -> HologramScenarios.create(subject, controller, players, worlds);

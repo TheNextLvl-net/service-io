@@ -10,6 +10,7 @@ import net.milkbowl.vault.Vault;
 import net.milkbowl.vault.permission.Permission;
 import net.thenextlvl.effect.paper.PaperEffects;
 import net.thenextlvl.i18n.ComponentBundle;
+import net.thenextlvl.service.blocklog.BlockLogController;
 import net.thenextlvl.service.character.CharacterController;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.bank.BankController;
@@ -20,6 +21,7 @@ import net.thenextlvl.service.plugin.diagnostics.PluginDiagnostics;
 import net.thenextlvl.service.plugin.listeners.PluginListener;
 import net.thenextlvl.service.plugin.listeners.ServiceListener;
 import net.thenextlvl.service.plugin.version.PluginVersionChecker;
+import net.thenextlvl.service.protection.ProtectionController;
 import net.thenextlvl.service.providers.superperms.SuperPermsPermission;
 import net.thenextlvl.service.providers.superperms.SuperPermsPermissionController;
 import net.thenextlvl.service.providers.superperms.SuperPermsPermissionUnlocked;
@@ -53,6 +55,8 @@ public final class ServicePlugin extends Vault {
                     .addMetric(createChart(PermissionController.class, PermissionController::getName, "permission_providers"))
                     .addMetric(createChart(HologramController.class, HologramController::getName, "hologram_providers"))
                     .addMetric(createChart(CharacterController.class, CharacterController::getName, "npc_providers"))
+                    .addMetric(createChart(ProtectionController.class, ProtectionController::getName, "protection_providers"))
+                    .addMetric(createChart(BlockLogController.class, BlockLogController::getName, "block_log_providers"))
                     .create())
             .build();
 
@@ -132,6 +136,8 @@ public final class ServicePlugin extends Vault {
         addCustomChart(PermissionController.class, PermissionController::getName, "permission_provider");
         addCustomChart(HologramController.class, HologramController::getName, "hologram_provider");
         addCustomChart(CharacterController.class, CharacterController::getName, "npc_provider");
+        addCustomChart(ProtectionController.class, ProtectionController::getName, "protection_provider");
+        addCustomChart(BlockLogController.class, BlockLogController::getName, "block_log_provider");
     }
 
     private <T> void addCustomChart(final Class<T> service, final Function<T, String> function, final String chartId) {

@@ -11,6 +11,7 @@ import net.milkbowl.vault.chat.Chat;
 import net.milkbowl.vault.economy.Economy;
 import net.milkbowl.vault.permission.Permission;
 import net.thenextlvl.service.Controller;
+import net.thenextlvl.service.blocklog.BlockLogController;
 import net.thenextlvl.service.character.CharacterController;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.bank.BankController;
@@ -19,6 +20,7 @@ import net.thenextlvl.service.permission.PermissionController;
 import net.thenextlvl.service.plugin.ServicePlugin;
 import net.thenextlvl.service.plugin.commands.brigadier.SimpleCommand;
 import net.thenextlvl.service.plugin.wrapper.Wrapper;
+import net.thenextlvl.service.protection.ProtectionController;
 import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.ServicePriority;
@@ -58,10 +60,12 @@ final class ServiceInfoCommand extends SimpleCommand {
         final var command = new ServiceInfoCommand(plugin);
         return command.create()
                 .then(Commands.literal("banks").executes(command::infoBanks))
+                .then(Commands.literal("block-logs").executes(command::infoBlockLogs))
                 .then(Commands.literal("characters").executes(command::infoCharacters))
                 .then(Commands.literal("economy").executes(command::infoEconomy))
                 .then(Commands.literal("holograms").executes(command::infoHolograms))
                 .then(Commands.literal("permissions").executes(command::infoPermissions))
+                .then(Commands.literal("protections").executes(command::infoProtections))
                 .executes(command);
     }
 
@@ -71,10 +75,12 @@ final class ServiceInfoCommand extends SimpleCommand {
                 Placeholder.parsed("version", plugin.getPluginMeta().getVersion()));
 
         infoBanks(context);
+        infoBlockLogs(context);
         infoCharacters(context);
         infoEconomy(context);
         infoHolograms(context);
         infoPermissions(context);
+        infoProtections(context);
 
         return SINGLE_SUCCESS;
     }
@@ -90,17 +96,21 @@ final class ServiceInfoCommand extends SimpleCommand {
 
     private static final Map<Class<? extends Controller>, String> translations = Map.ofEntries(
             Map.entry(BankController.class, "service.name.bank"),
+            Map.entry(BlockLogController.class, "service.name.block-log"),
             Map.entry(CharacterController.class, "service.name.character"),
             Map.entry(EconomyController.class, "service.name.economy"),
             Map.entry(HologramController.class, "service.name.hologram"),
-            Map.entry(PermissionController.class, "service.name.permission")
+            Map.entry(PermissionController.class, "service.name.permission"),
+            Map.entry(ProtectionController.class, "service.name.protection")
     );
     private static final Map<Class<? extends Controller>, String> sectionTranslations = Map.ofEntries(
             Map.entry(BankController.class, "service.section.type.bank"),
+            Map.entry(BlockLogController.class, "service.section.type.block-log"),
             Map.entry(CharacterController.class, "service.section.type.character"),
             Map.entry(EconomyController.class, "service.section.type.economy"),
             Map.entry(HologramController.class, "service.section.type.hologram"),
-            Map.entry(PermissionController.class, "service.section.type.permission")
+            Map.entry(PermissionController.class, "service.section.type.permission"),
+            Map.entry(ProtectionController.class, "service.section.type.protection")
     );
 
     static Component translate(final ServicePlugin plugin, final Audience audience, final Class<? extends Controller> type) {
@@ -117,6 +127,10 @@ final class ServiceInfoCommand extends SimpleCommand {
 
     private int infoBanks(final CommandContext<CommandSourceStack> context) {
         return info(context, BankController.class);
+    }
+
+    private int infoBlockLogs(final CommandContext<CommandSourceStack> context) {
+        return info(context, BlockLogController.class);
     }
 
     private int infoCharacters(final CommandContext<CommandSourceStack> context) {
@@ -139,6 +153,10 @@ final class ServiceInfoCommand extends SimpleCommand {
                 source(Chat.class, "Vault Chat", Chat::getName),
                 source(net.milkbowl.vault2.permission.Permission.class, "VaultUnlocked", net.milkbowl.vault2.permission.Permission::getName),
                 source(net.milkbowl.vault2.chat.Chat.class, "VaultUnlocked Chat", net.milkbowl.vault2.chat.Chat::getName));
+    }
+
+    private int infoProtections(final CommandContext<CommandSourceStack> context) {
+        return info(context, ProtectionController.class);
     }
 
     private <C extends Controller> ServiceSection buildSection(
