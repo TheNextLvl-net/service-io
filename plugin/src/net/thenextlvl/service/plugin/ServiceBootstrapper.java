@@ -4,8 +4,11 @@ import dev.faststats.ErrorTracker;
 import io.papermc.paper.plugin.bootstrap.BootstrapContext;
 import io.papermc.paper.plugin.bootstrap.PluginBootstrap;
 import io.papermc.paper.plugin.bootstrap.PluginProviderContext;
+import io.papermc.paper.plugin.configuration.PluginMeta;
+import org.bukkit.plugin.java.JavaPlugin;
 import org.jspecify.annotations.Nullable;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -18,6 +21,9 @@ public final class ServiceBootstrapper implements PluginBootstrap {
     public static final @Nullable String COMPATIBILITY_MODE = System.getenv("COMPATIBILITY_MODE");
     private static final Pattern SEMVER_PATTERN = Pattern.compile("^\\d+\\.\\d+\\.\\d+$");
 
+    private @Nullable Identity own;
+    private @Nullable Identity vault;
+
     /**
      * {@inheritDoc}
      * <p>
@@ -27,6 +33,26 @@ public final class ServiceBootstrapper implements PluginBootstrap {
     @Override
     public void bootstrap(final BootstrapContext context) {
         resolveCompatibilityVersion(context).ifPresent(version -> enableCompatibilityMode(context, version));
+    }
+
+    /**
+     * {@inheritDoc}
+     * <p>
+     * The plugin is created under its own name and version, because that is when the data folder, the version checker and
+     * the metrics read them.
+     */
+    @Override
+    public JavaPlugin createPlugin(final PluginProviderContext context) {
+        if (own == null || vault == null) return PluginBootstrap.super.createPlugin(context);
+        final var meta = context.getConfiguration();
+        try {
+            own.apply(meta);
+            return PluginBootstrap.super.createPlugin(context);
+        } catch (final ReflectiveOperationException e) {
+            throw new IllegalStateException("Failed to restore the name of the plugin", e);
+        } finally {
+            rename(context, vault);
+        }
     }
 
     private Optional<String> resolveCompatibilityVersion(final PluginProviderContext context) {
@@ -51,31 +77,48 @@ public final class ServiceBootstrapper implements PluginBootstrap {
     }
 
     private void enableCompatibilityMode(final PluginProviderContext context, final String version) {
-        final var logger = context.getLogger();
+        final var meta = context.getConfiguration();
+        final var providedPlugins = new ArrayList<>(meta.getProvidedPlugins());
+        providedPlugins.remove("Vault");
+        providedPlugins.add(meta.getName());
+
+        final var original = new Identity(meta.getName(), meta.getProvidedPlugins(), meta.getVersion());
+        final var renamed = new Identity("Vault", List.copyOf(providedPlugins), version);
+        if (!rename(context, renamed)) return;
+        own = original;
+        vault = renamed;
+        context.getLogger().warn("Enabled compatibility mode with version {}, only use this if you really need to!", version);
+    }
+
+    private static boolean rename(final PluginProviderContext context, final Identity identity) {
         try {
-            final var meta = context.getConfiguration();
-
-            final var metaClass = meta.getClass();
-            final var name = metaClass.getDeclaredField("name");
-            final var provides = metaClass.getDeclaredField("provides");
-            final var pluginVersion = metaClass.getDeclaredField("version");
-
-            name.trySetAccessible();
-            provides.trySetAccessible();
-            pluginVersion.trySetAccessible();
-
-            final var providedPlugins = new ArrayList<>(meta.getProvidedPlugins());
-            providedPlugins.remove("Vault");
-            providedPlugins.add(meta.getName());
-
-            name.set(meta, "Vault");
-            provides.set(meta, List.copyOf(providedPlugins));
-            pluginVersion.set(meta, version);
-            logger.warn("Enabled compatibility mode with version {}, only use this if you really need to!", version);
-        } catch (final NoSuchFieldException | IllegalAccessException e) {
-            logger.warn("Failed to initialize compatibility mode", e);
-            logger.warn("Please look for similar issues or report this on GitHub: {}", ISSUES);
+            identity.apply(context.getConfiguration());
+            return true;
+        } catch (final ReflectiveOperationException e) {
+            context.getLogger().warn("Failed to initialize compatibility mode", e);
+            context.getLogger().warn("Please look for similar issues or report this on GitHub: {}", ISSUES);
             ERROR_TRACKER.trackError(e);
+            return false;
+        }
+    }
+
+    /**
+     * What the server knows a plugin by.
+     */
+    private record Identity(String name, List<String> provides, String version) {
+        private void apply(final PluginMeta meta) throws ReflectiveOperationException {
+            final var nameField = field(meta, "name");
+            final var providesField = field(meta, "provides");
+            final var versionField = field(meta, "version");
+            nameField.set(meta, name);
+            providesField.set(meta, provides);
+            versionField.set(meta, version);
+        }
+
+        private static Field field(final PluginMeta meta, final String name) throws NoSuchFieldException {
+            final var field = meta.getClass().getDeclaredField(name);
+            field.trySetAccessible();
+            return field;
         }
     }
 }
