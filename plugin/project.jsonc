@@ -45,6 +45,7 @@
     "workspace:skyllia": "*",
     "workspace:bento-box": "*",
     "workspace:residence": "*",
+    "workspace:simple-claim-system": "*",
     "workspace:red-protect": "*",
     "workspace:spawn-protection": "*",
     "workspace:towny": "*",

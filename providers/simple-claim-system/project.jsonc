@@ -1,0 +1,8 @@
+{
+  "$schema": "https://github.com/java-package-manager/jpm/releases/latest/download/project.schema.json",
+  "name": "simple-claim-system",
+  "dev": {
+    "github:Xyness/SimpleClaimSystem": "3219ebeefb25b6b477fb2e586bfe38caef0042bf",
+    "workspace:providers": "*"
+  }
+}

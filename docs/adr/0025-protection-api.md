@@ -23,6 +23,7 @@ We compared the protection plugins that have an API and are free. TheNextLvl's P
 | Skyllia           | yes   | yes                     | yes             | enter           | yes                           | like visitors                  |
 | BentoBox          | yes   | yes                     | yes             | enter           | yes                           | like visitors                  |
 | Residence         | yes   | yes                     | yes             | enter           | yes                           | yes                            |
+| SimpleClaimSystem | yes   | yes                     | yes             | enter           | yes                           | like visitors                  |
 | LWCX              | break | yes, locked ones        | locked entities |                 |                               | only what is public            |
 | The server        | yes   | blocks                  | decorations     |                 | without owners                | like players without operator  |
 
