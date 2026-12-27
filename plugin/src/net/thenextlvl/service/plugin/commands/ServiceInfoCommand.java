@@ -17,6 +17,7 @@ import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.bank.BankController;
 import net.thenextlvl.service.hologram.HologramController;
 import net.thenextlvl.service.permission.PermissionController;
+import net.thenextlvl.service.placeholder.PlaceholderController;
 import net.thenextlvl.service.plugin.ServicePlugin;
 import net.thenextlvl.service.plugin.commands.brigadier.SimpleCommand;
 import net.thenextlvl.service.plugin.wrapper.Wrapper;
@@ -65,6 +66,7 @@ final class ServiceInfoCommand extends SimpleCommand {
                 .then(Commands.literal("economy").executes(command::infoEconomy))
                 .then(Commands.literal("holograms").executes(command::infoHolograms))
                 .then(Commands.literal("permissions").executes(command::infoPermissions))
+                .then(Commands.literal("placeholders").executes(command::infoPlaceholders))
                 .then(Commands.literal("protections").executes(command::infoProtections))
                 .executes(command);
     }
@@ -80,6 +82,7 @@ final class ServiceInfoCommand extends SimpleCommand {
         infoEconomy(context);
         infoHolograms(context);
         infoPermissions(context);
+        infoPlaceholders(context);
         infoProtections(context);
 
         return SINGLE_SUCCESS;
@@ -101,6 +104,7 @@ final class ServiceInfoCommand extends SimpleCommand {
             Map.entry(EconomyController.class, "service.name.economy"),
             Map.entry(HologramController.class, "service.name.hologram"),
             Map.entry(PermissionController.class, "service.name.permission"),
+            Map.entry(PlaceholderController.class, "service.name.placeholder"),
             Map.entry(ProtectionController.class, "service.name.protection")
     );
     private static final Map<Class<? extends Controller>, String> sectionTranslations = Map.ofEntries(
@@ -110,6 +114,7 @@ final class ServiceInfoCommand extends SimpleCommand {
             Map.entry(EconomyController.class, "service.section.type.economy"),
             Map.entry(HologramController.class, "service.section.type.hologram"),
             Map.entry(PermissionController.class, "service.section.type.permission"),
+            Map.entry(PlaceholderController.class, "service.section.type.placeholder"),
             Map.entry(ProtectionController.class, "service.section.type.protection")
     );
 
@@ -153,6 +158,10 @@ final class ServiceInfoCommand extends SimpleCommand {
                 source(Chat.class, "Vault Chat", Chat::getName),
                 source(net.milkbowl.vault2.permission.Permission.class, "VaultUnlocked", net.milkbowl.vault2.permission.Permission::getName),
                 source(net.milkbowl.vault2.chat.Chat.class, "VaultUnlocked Chat", net.milkbowl.vault2.chat.Chat::getName));
+    }
+
+    private int infoPlaceholders(final CommandContext<CommandSourceStack> context) {
+        return info(context, PlaceholderController.class);
     }
 
     private int infoProtections(final CommandContext<CommandSourceStack> context) {

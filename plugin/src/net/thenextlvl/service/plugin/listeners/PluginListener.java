@@ -8,12 +8,10 @@ import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.bank.BankController;
 import net.thenextlvl.service.hologram.HologramController;
 import net.thenextlvl.service.permission.PermissionController;
+import net.thenextlvl.service.placeholder.PlaceholderController;
 import net.thenextlvl.service.plugin.ServiceBootstrapper;
 import net.thenextlvl.service.plugin.placeholder.api.PlaceholderExpansionBuilder;
-import net.thenextlvl.service.plugin.placeholder.economy.ServiceBankPlaceholderStore;
-import net.thenextlvl.service.plugin.placeholder.economy.ServiceEconomyPlaceholderStore;
 import net.thenextlvl.service.plugin.placeholder.economy.UnlockedEconomyPlaceholderStore;
-import net.thenextlvl.service.plugin.placeholder.permission.ServicePermissionPlaceholderStore;
 import net.thenextlvl.service.plugin.wrapper.Wrapper;
 import net.thenextlvl.service.protection.ProtectionController;
 import net.thenextlvl.service.providers.advanceddisplays.AdvancedDisplaysController;
@@ -47,10 +45,12 @@ import net.thenextlvl.service.providers.iridiumskyblock.IridiumSkyblockControlle
 import net.thenextlvl.service.providers.landclaimplugin.LandClaimPluginController;
 import net.thenextlvl.service.providers.luckperms.LuckPermsPermissionController;
 import net.thenextlvl.service.providers.lwcx.LwcProtectionController;
+import net.thenextlvl.service.providers.miniplaceholders.MiniPlaceholdersController;
 import net.thenextlvl.service.providers.multibank.MultiBankController;
 import net.thenextlvl.service.providers.npcplugin.NpcPluginController;
 import net.thenextlvl.service.providers.npcplugin.NpcPluginListener;
 import net.thenextlvl.service.providers.openeco.OpenEcoEconomyController;
+import net.thenextlvl.service.providers.placeholderapi.PlaceholderApiController;
 import net.thenextlvl.service.providers.playerpoints.PlayerPointsEconomyController;
 import net.thenextlvl.service.providers.plotsquared.PlotSquaredController;
 import net.thenextlvl.service.providers.prism.PrismBlockLog;
@@ -94,7 +94,11 @@ public final class PluginListener implements Listener {
         this.logger = provider.getComponentLogger();
         this.registrations = Map.ofEntries(
                 Map.entry("PlaceholderAPI", plugin -> {
+                    hookService(plugin, PlaceholderController.class, () -> new PlaceholderApiController(plugin), ServicePriority.Normal);
                     registerPlaceholders(provider);
+                }),
+                Map.entry("MiniPlaceholders", plugin -> {
+                    hookService(plugin, PlaceholderController.class, () -> new MiniPlaceholdersController(plugin), ServicePriority.Normal);
                 }),
                 Map.entry("ExcellentEconomy", plugin -> {
                     hookService(plugin, EconomyController.class, () -> new ExcellentEconomyController(plugin), vaultPriority(plugin));
@@ -274,12 +278,6 @@ public final class PluginListener implements Listener {
     }
 
     private void registerPlaceholders(final Plugin plugin) {
-        new PlaceholderExpansionBuilder(plugin)
-                .registerStore(new ServiceBankPlaceholderStore(plugin))
-                .registerStore(new ServiceEconomyPlaceholderStore(plugin))
-                .registerStore(new ServicePermissionPlaceholderStore(plugin))
-                .register();
-
         final var authors = new ArrayList<>(plugin.getPluginMeta().getAuthors());
         authors.add("creatorfromhell");
 

@@ -20,6 +20,7 @@ module net.thenextlvl.services {
     exports net.thenextlvl.service.hologram;
     exports net.thenextlvl.service.permission.feature;
     exports net.thenextlvl.service.permission;
+    exports net.thenextlvl.service.placeholder;
     exports net.thenextlvl.service.protection.feature;
     exports net.thenextlvl.service.protection;
     exports net.thenextlvl.service;
@@ -32,6 +33,7 @@ module net.thenextlvl.services {
     requires net.kyori.adventure.api;
     requires net.kyori.adventure.key;
     requires net.kyori.adventure.text.minimessage;
+    requires net.kyori.adventure.text.serializer.legacy;
     requires org.joml;
     requires paper.api;
 

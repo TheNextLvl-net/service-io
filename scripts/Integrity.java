@@ -74,7 +74,7 @@ import java.util.zip.ZipFile;
  *     <li>{@code --profile <name>}: run only this profile; repeatable. The profiles that run by
  *     default need nothing but a download:
  *     <ul>
- *         <li>{@code default}: LuckPerms, PlaceholderAPI, Citizens, FancyNpcs, NPC-Plugin, FancyHolograms 3</li>
+ *         <li>{@code default}: LuckPerms, PlaceholderAPI, MiniPlaceholders, Citizens, FancyNpcs, NPC-Plugin, FancyHolograms 3</li>
  *         <li>{@code legacy}: GroupManager and FancyHolograms 2, which cannot share a server with the above</li>
  *         <li>{@code holograms}: TheNextLvl's Holograms, which implements ServiceIO's hologram service itself</li>
  *         <li>{@code decent-holograms}: DecentHolograms, on Paper 26.3 and without the bot, because it does not start on
@@ -127,11 +127,14 @@ import java.util.zip.ZipFile;
 public final class Integrity {
     private static final String USER_AGENT = "service-io-integrity (https://github.com/TheNextLvl-net/service-io)";
     private static final String FILL = "https://fill.papermc.io/v3/projects/paper/versions/";
-    private static final List<String> SERVICES = List.of("economy", "bank", "permission", "character", "hologram", "protection", "block-log");
+    private static final List<String> SERVICES = List.of("economy", "bank", "permission", "character", "hologram", "protection", "block-log", "placeholder");
 
     private static final Plugin LUCKPERMS = new Plugin("LuckPerms", "LuckPerms-Bukkit-5.5.95.jar",
             "https://cdn.modrinth.com/data/Vebnzrzj/versions/kDV5uNjT/LuckPerms-Bukkit-5.5.95.jar", "SHA-512",
             "4d9fab157dafa710fb3277b2b5ade1d01590e14cef17e0210acc36360aa3d5a0987d5878424c8c4f643ea1922870c63e2026180092a49cf33d6eaa0db111648f");
+    private static final Plugin MINI_PLACEHOLDERS = new Plugin("MiniPlaceholders", "MiniPlaceholders-Paper-3.2.0.jar",
+            "https://cdn.modrinth.com/data/HQyibRsN/versions/N2WfJ0ll/MiniPlaceholders-Paper-3.2.0.jar", "SHA-512",
+            "63a1dc75555ecfb322226d41b4dc4b970ebbcc22137fe8dfdaae12a3ee6ac5a1a7187f4b665508b06c90b0dad2600ba5b3857cf4dabf47bb907f7886df4fb48f");
     private static final Plugin PLACEHOLDER_API = new Plugin("PlaceholderAPI", "PlaceholderAPI-2.12.3.jar",
             "https://cdn.modrinth.com/data/lKEzGugV/versions/pIvQcXW8/PlaceholderAPI-2.12.3.jar", "SHA-512",
             "f048d55b633fd816c08e2e4472bd54a75fc4d13534682e6e7745408253d2f393706efdc389d12ca2cf28d4dc035a9afdda3eed9ecde51c7e332831391d9b6479");
@@ -381,7 +384,7 @@ public final class Integrity {
 
     private static Map<String, List<Plugin>> profiles() {
         final var profiles = new LinkedHashMap<String, List<Plugin>>();
-        profiles.put("default", List.of(LUCKPERMS, PLACEHOLDER_API, CITIZENS, FANCY_NPCS, NPC_PLUGIN, FANCY_HOLOGRAMS_3));
+        profiles.put("default", List.of(LUCKPERMS, PLACEHOLDER_API, MINI_PLACEHOLDERS, CITIZENS, FANCY_NPCS, NPC_PLUGIN, FANCY_HOLOGRAMS_3));
         profiles.put("decent-holograms", List.of(DECENT_HOLOGRAMS));
         profiles.put("custom-npcs", List.of(CUSTOM_NPCS, ILLUSION));
         profiles.put("legacy", List.of(GROUP_MANAGER, FANCY_HOLOGRAMS_2));

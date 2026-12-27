@@ -2,7 +2,7 @@
 
 ServiceIO connects plugins with each other: a shop with the economy, a chat plugin with the prefixes, a tree feller with
 the claims on your server. It replaces Vault and VaultUnlocked, and covers much of what they do not: protection, block
-logs, holograms and NPCs.
+logs, holograms, NPCs and placeholders.
 
 [Download on Modrinth](https://modrinth.com/project/MNPyHOe7#download) ·
 [For server admins](#for-server-admins) ·
@@ -36,7 +36,8 @@ the spawn protection of the server. Its author does not have to support yours in
 
 **Nothing extra to look after.** ServiceIO stores no balances, groups or claims of its own. Everything stays in the plugin
 it came from, so you can remove ServiceIO again without losing data. It runs on Paper and Folia and brings placeholders for
-PlaceholderAPI, including those of VaultUnlocked.
+PlaceholderAPI and MiniPlaceholders, such as `%serviceio_balance%` and `<serviceio_balance>`. In PlaceholderAPI, those of
+VaultUnlocked work as well.
 
 If a plugin does not recognize ServiceIO as Vault and is not on the list, please
 [report it](https://github.com/TheNextLvl-net/service-io/issues/new?template=incompatible_plugin.yml).
@@ -67,6 +68,17 @@ Services.require(EconomyController.class).getAccount(player)
             return result;
         })
         .fork();
+```
+
+**Placeholders for PlaceholderAPI and MiniPlaceholders at once.** Define yours once, and they work in both. Texts can use
+the placeholders of both, and a value that a player chose cannot smuggle in a click event:
+
+```java
+Expansion.builder(plugin, "duels")
+        .player("wins", (player, arguments) -> Component.text(getWins(player)))
+        .build().register();
+
+player.sendMessage(Placeholders.parse("<green>%player_name% won <duels_wins> times", player));
 ```
 
 **No surprises.** Every plugin supports the core of its category. Everything else is a feature that you look up, instead of a
@@ -116,6 +128,7 @@ Depend on `ServiceIO` in your `paper-plugin.yml`, or on `Vault` in a `plugin.yml
 | Block logs                    | CoreProtect, Prism, Hawkeye                                                                                                                                                                                                                   |
 | Holograms                     | DecentHolograms, FancyHolograms, GHolo, HologramLib, AdvancedDisplays, Illusion                                                                                                                                                               |
 | NPCs                          | Citizens, FancyNpcs, NPC-Plugin, ZNPCsPlus, CustomNPCs                                                                                                                                                                                        |
+| Placeholders                  | PlaceholderAPI, MiniPlaceholders                                                                                                                                                                                                              |
 
 - Every other economy, permission or chat plugin that supports Vault or VaultUnlocked works as well.
 - BentoBox includes its game modes, such as BSkyBlock and AcidIsland, and WorldGuard includes ProtectionStones.

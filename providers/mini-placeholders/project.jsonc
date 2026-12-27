@@ -1,0 +1,8 @@
+{
+  "$schema": "https://github.com/java-package-manager/jpm/releases/latest/download/project.schema.json",
+  "name": "mini-placeholders",
+  "dev": {
+    "io.github.miniplaceholders:miniplaceholders-api": "^3.2.0",
+    "workspace:providers": "*"
+  }
+}

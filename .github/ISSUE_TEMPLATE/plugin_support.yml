@@ -35,6 +35,7 @@ body:
         - Chat (prefixes and suffixes)
         - Holograms
         - NPCs
+        - Placeholders
         - Something else
     validations:
       required: true

@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted. Since version 3, it only applies to the placeholders of VaultUnlocked, see [27](0027-placeholder-api.md).
 
 ## Context
 

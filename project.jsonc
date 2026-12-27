@@ -53,6 +53,8 @@
     "providers/residence",
     "providers/simple-claim-system",
     "providers/skyllia",
+    "providers/mini-placeholders",
+    "providers/placeholder-api",
     "providers/spawn-protection",
     "providers/superior-skyblock",
     "providers/superperms",

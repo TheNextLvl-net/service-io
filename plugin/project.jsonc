@@ -51,6 +51,8 @@
     "workspace:iridium-skyblock": "*",
     "workspace:husk": "*",
     "workspace:red-protect": "*",
+    "workspace:mini-placeholders": "*",
+    "workspace:placeholder-api": "*",
     "workspace:spawn-protection": "*",
     "workspace:towny": "*",
     "workspace:world-guard": "*",
@@ -77,6 +79,7 @@
     "workspace:providers": "*"
   },
   "test": {
+    "io.github.miniplaceholders:miniplaceholders-api": "^3.2.0",
     "io.papermc.paper:paper-api": "26.4+",
     "org.junit.jupiter:junit-jupiter": "^6.0.0"
   },

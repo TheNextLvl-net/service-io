@@ -8,6 +8,7 @@ import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.bank.BankController;
 import net.thenextlvl.service.hologram.HologramController;
 import net.thenextlvl.service.permission.PermissionController;
+import net.thenextlvl.service.placeholder.PlaceholderController;
 import net.thenextlvl.service.protection.ProtectionController;
 import org.bukkit.World;
 import org.jetbrains.annotations.Contract;
@@ -56,6 +57,7 @@ public final class ServiceScenarios {
             case final BankController ignored -> Optional.of("bank");
             case final BlockLogController ignored -> Optional.of("block-log");
             case final EconomyController ignored -> Optional.of("economy");
+            case final PlaceholderController ignored -> Optional.of("placeholder");
             case final ProtectionController ignored -> Optional.of("protection");
             case final PermissionController ignored -> Optional.of("permission");
             case final CharacterController ignored -> Optional.of("character");
@@ -82,6 +84,7 @@ public final class ServiceScenarios {
             case final EconomyController controller -> EconomyScenarios.create(subject, controller, players);
             case final PermissionController controller -> PermissionScenarios.create(subject, controller, players);
             case final BlockLogController controller -> BlockLogScenarios.create(subject, controller, worlds);
+            case final PlaceholderController controller -> PlaceholderScenarios.create(subject, controller, players);
             case final ProtectionController controller ->
                     ProtectionScenarios.create(subject, controller, players, worlds);
             case final CharacterController controller ->

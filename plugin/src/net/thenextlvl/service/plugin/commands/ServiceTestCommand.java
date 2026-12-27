@@ -19,6 +19,7 @@ import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.bank.BankController;
 import net.thenextlvl.service.hologram.HologramController;
 import net.thenextlvl.service.permission.PermissionController;
+import net.thenextlvl.service.placeholder.PlaceholderController;
 import net.thenextlvl.service.plugin.ServicePlugin;
 import net.thenextlvl.service.plugin.commands.arguments.ControllerArgumentType;
 import net.thenextlvl.service.plugin.commands.brigadier.BrigadierCommand;
@@ -43,6 +44,7 @@ final class ServiceTestCommand extends BrigadierCommand {
             "economy", EconomyController.class,
             "hologram", HologramController.class,
             "permission", PermissionController.class,
+            "placeholder", PlaceholderController.class,
             "protection", ProtectionController.class
     );
 

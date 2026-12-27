@@ -29,3 +29,4 @@ Each record describes one decision: the context it was made in, what was decided
 | [0024](0024-character-api.md)                  | The character API of version 3                          | Accepted   |
 | [0025](0025-protection-api.md)                 | The protection API of version 3                         | Accepted   |
 | [0026](0026-block-log-api.md)                  | The block log API of version 3                          | Accepted   |
+| [0027](0027-placeholder-api.md)                | The placeholder API of version 3                        | Accepted   |

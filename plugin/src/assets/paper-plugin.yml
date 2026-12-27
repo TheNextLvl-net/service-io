@@ -83,6 +83,10 @@ dependencies:
       load: "AFTER"
       required: false
       join-classpath: true
+    MiniPlaceholders:
+      load: "AFTER"
+      required: false
+      join-classpath: true
     MultiBank:
       load: "AFTER"
       required: false

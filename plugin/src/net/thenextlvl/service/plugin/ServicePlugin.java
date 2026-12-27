@@ -16,10 +16,13 @@ import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.bank.BankController;
 import net.thenextlvl.service.hologram.HologramController;
 import net.thenextlvl.service.permission.PermissionController;
+import net.thenextlvl.service.placeholder.PlaceholderController;
 import net.thenextlvl.service.plugin.commands.ServiceCommand;
 import net.thenextlvl.service.plugin.diagnostics.PluginDiagnostics;
+import net.thenextlvl.service.plugin.listeners.ExpansionListener;
 import net.thenextlvl.service.plugin.listeners.PluginListener;
 import net.thenextlvl.service.plugin.listeners.ServiceListener;
+import net.thenextlvl.service.plugin.placeholder.ServicePlaceholders;
 import net.thenextlvl.service.plugin.version.PluginVersionChecker;
 import net.thenextlvl.service.protection.ProtectionController;
 import net.thenextlvl.service.providers.spawnprotection.SpawnProtectionController;
@@ -56,6 +59,7 @@ public final class ServicePlugin extends Vault {
                     .addMetric(createChart(PermissionController.class, PermissionController::getName, "permission_providers"))
                     .addMetric(createChart(HologramController.class, HologramController::getName, "hologram_providers"))
                     .addMetric(createChart(CharacterController.class, CharacterController::getName, "npc_providers"))
+                    .addMetric(createChart(PlaceholderController.class, PlaceholderController::getName, "placeholder_providers"))
                     .addMetric(createChart(ProtectionController.class, ProtectionController::getName, "protection_providers"))
                     .addMetric(createChart(BlockLogController.class, BlockLogController::getName, "block_log_providers"))
                     .create())
@@ -77,6 +81,7 @@ public final class ServicePlugin extends Vault {
         this.diagnostics = diagnostics;
         context.ready();
         registerListeners(diagnostics);
+        ServicePlaceholders.create(this).register();
         diagnostics.start();
         addCustomCharts();
     }
@@ -107,6 +112,7 @@ public final class ServicePlugin extends Vault {
 
     private void registerListeners(final PluginDiagnostics diagnostics) {
         getServer().getPluginManager().registerEvents(new ServiceListener(this, diagnostics), this);
+        getServer().getPluginManager().registerEvents(new ExpansionListener(this), this);
         getServer().getPluginManager().registerEvents(new PluginListener(this), this);
     }
 
@@ -138,6 +144,7 @@ public final class ServicePlugin extends Vault {
         addCustomChart(PermissionController.class, PermissionController::getName, "permission_provider");
         addCustomChart(HologramController.class, HologramController::getName, "hologram_provider");
         addCustomChart(CharacterController.class, CharacterController::getName, "npc_provider");
+        addCustomChart(PlaceholderController.class, PlaceholderController::getName, "placeholder_provider");
         addCustomChart(ProtectionController.class, ProtectionController::getName, "protection_provider");
         addCustomChart(BlockLogController.class, BlockLogController::getName, "block_log_provider");
     }
