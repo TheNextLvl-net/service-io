@@ -19,6 +19,7 @@ We compared the protection plugins that have an API and are free. TheNextLvl's P
 | PlotSquared     | yes   | yes                     | yes             | yes             | yes                           | like strangers                 |
 | RedProtect      | yes   | yes                     | yes             | yes             | yes                           | by the flags of the region     |
 | LWCX            | break | yes, locked ones        | locked entities |                 |                               | only what is public            |
+| The server      | yes   | blocks                  | decorations     |                 | without owners                | like players without operator  |
 
 ## Decision
 
@@ -31,6 +32,7 @@ We compared the protection plugins that have an API and are free. TheNextLvl's P
 - **`Areas` and `Movement` are features.** LWCX has no areas, and only some plugins control who enters.
 - **An `Area` has an ID, owners and members.** Shapes, flags, ranks and prices differ too much; use `unwrap` for the region, claim or town.
 - **Providers use the same rules as the listeners of the plugin,** including its bypass permissions. ServiceIO adds no rules.
+- **The spawn protection of the server is a provider as well,** registered with the lowest priority and without another plugin. The server refuses these actions before plugins see them, so an answer without it would be wrong close to the spawn.
 
 ## Alternatives considered
 
@@ -49,4 +51,5 @@ We compared the protection plugins that have an API and are free. TheNextLvl's P
 - PlotSquared is open source, and only its jar and support are sold. The integrity check builds it from a fixed commit, which needs git and Java 21.
 - The checks of PlotSquared send messages to the player, so the provider repeats its rules. They were compared with its listeners on a server for plots, unclaimed plots, roads and other worlds, and have to be compared again when its rules change.
 - Only claimed plots are areas.
+- The spawn protection does nothing as long as the server has no operators. Paper can allow signs in it, but does not tell plugins, so signs are refused.
 - The integrity check only covers land without protections. The answers inside of regions, claims, towns and locks were checked by hand with one of each, for nobody, a stranger, a creeper and a trusted player. Attacks between players were not, because the check only has one.

@@ -41,6 +41,7 @@
     "workspace:plot-squared": "*",
     "workspace:prism": "*",
     "workspace:red-protect": "*",
+    "workspace:spawn-protection": "*",
     "workspace:towny": "*",
     "workspace:world-guard": "*",
     "workspace:decent-holograms": "*",

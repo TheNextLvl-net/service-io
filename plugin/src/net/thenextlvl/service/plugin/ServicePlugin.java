@@ -22,6 +22,7 @@ import net.thenextlvl.service.plugin.listeners.PluginListener;
 import net.thenextlvl.service.plugin.listeners.ServiceListener;
 import net.thenextlvl.service.plugin.version.PluginVersionChecker;
 import net.thenextlvl.service.protection.ProtectionController;
+import net.thenextlvl.service.providers.spawnprotection.SpawnProtectionController;
 import net.thenextlvl.service.providers.superperms.SuperPermsPermission;
 import net.thenextlvl.service.providers.superperms.SuperPermsPermissionController;
 import net.thenextlvl.service.providers.superperms.SuperPermsPermissionUnlocked;
@@ -100,7 +101,8 @@ public final class ServicePlugin extends Vault {
         getServer().getServicesManager().register(Permission.class, new SuperPermsPermission(this), this, ServicePriority.Lowest);
         getServer().getServicesManager().register(net.milkbowl.vault2.permission.Permission.class, new SuperPermsPermissionUnlocked(this), this, ServicePriority.Lowest);
         getServer().getServicesManager().register(PermissionController.class, new SuperPermsPermissionController(this), this, ServicePriority.Lowest);
-        getComponentLogger().debug("Added SuperPerms as backup permission provider (Lowest)");
+        getServer().getServicesManager().register(ProtectionController.class, new SpawnProtectionController(this), this, ServicePriority.Lowest);
+        getComponentLogger().debug("Added SuperPerms as backup permission provider and the spawn protection of the server (Lowest)");
     }
 
     private void registerListeners(final PluginDiagnostics diagnostics) {
