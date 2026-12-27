@@ -40,6 +40,7 @@
     "workspace:player-names": { "version": "*", "runtimeOnly": true },
     "workspace:plot-squared": "*",
     "workspace:prism": "*",
+    "workspace:superior-skyblock": "*",
     "workspace:red-protect": "*",
     "workspace:spawn-protection": "*",
     "workspace:towny": "*",

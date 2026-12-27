@@ -84,6 +84,7 @@ import java.util.zip.ZipFile;
  *         <li>{@code banks}: MultiBank and BankAccounts</li>
  *         <li>{@code vaultunlocked-2.15}: iConomyRevamped, an economy that only uses the VaultUnlocked API of 2.15</li>
  *         <li>{@code protection}: WorldGuard, GriefPrevention, PlotSquared, Towny, RedProtect and LWCX on one server</li>
+ *         <li>{@code islands}: SuperiorSkyblock2</li>
  *         <li>{@code block-logs}: CoreProtect, Prism and Hawkeye, on Paper 26.3 and without the bot, because CoreProtect
  *         does not start on 26.4 yet</li>
  *         <li>{@code open-eco}: OpenEco, a natively supported economy that uses the VaultUnlocked API of 2.21</li>
@@ -224,6 +225,9 @@ public final class Integrity {
     private static final Plugin RED_PROTECT = new Plugin("RedProtect", "RedProtect-8.2.0-b48.jar",
             "https://github.com/FabioZumbi12/RedProtect/releases/download/SNAPSHOT-b48/RedProtect-SNAPSHOT-b48.jar", "SHA-512",
             "8bcdc9999cf952c5aa851b50d64811eeace6c91fcbdb6320a52b27724116bb1a6541b4c8239c8686019a4d22500ed04383b8e86f96032a4aa14b55b248a6f30e");
+    private static final Plugin SUPERIOR_SKYBLOCK = new Plugin("SuperiorSkyblock2", "SuperiorSkyblock2-2026.4.jar",
+            "https://hub.bg-software.com/job/SuperiorSkyblock2%20-%20Stable%20Builds/12/artifact/target/SuperiorSkyblock2-2026.4.jar", "SHA-512",
+            "29d39dcba810cf9fcad1fef647997a1454c52015bf5aef172b2ae0ed90ab5900d0cf4cf43967567e52905c834825e6ba9ece5851ade0114ba785665cdd1b154e");
     private static final Plugin LWC = new Plugin("LWC", "lwc-2.5.0.jar",
             "https://repo.codemc.org/repository/maven-public/com/griefcraft/lwc/2.5.0/lwc-2.5.0.jar", "SHA-512",
             "d1e90292392e9a4033bb8f788bee3c11bc0b766ff6b2fd7bd9982a88219e66fed68f46a15eeb95f436de23bdde02fc02b271b07b0840b22b0f297701efbba2e1");
@@ -242,7 +246,7 @@ public final class Integrity {
 
     private static final Map<String, List<Plugin>> PROFILES = profiles();
     private static final List<String> DEFAULT_PROFILES = List.of("default", "legacy", "holograms", "packet-holograms",
-            "protection", "block-logs",
+            "protection", "islands", "block-logs",
             "essentials", "excellent-economy", "player-points", "ez-economy", "z-essentials", "open-eco", "banks",
             "redis-economy", "total-economy", "vaultunlocked-2.15");
     private static final Map<String, Backend> BACKENDS = Map.of("redis-economy", Backend.REDIS, "total-economy", Backend.MARIADB);
@@ -343,6 +347,7 @@ public final class Integrity {
         profiles.put("vaultunlocked-2.15", List.of(ICONOMY_REVAMPED));
         profiles.put("open-eco", List.of(OPEN_ECO));
         profiles.put("protection", List.of(WORLD_EDIT, WORLD_GUARD, GRIEF_PREVENTION, PLOT_SQUARED, TOWNY, RED_PROTECT, LWC));
+        profiles.put("islands", List.of(SUPERIOR_SKYBLOCK));
         profiles.put("block-logs", List.of(CORE_PROTECT, NBT_API, PRISM, HAWKEYE));
         profiles.put("bare", List.of());
         return profiles;
