@@ -1,7 +1,6 @@
 package net.thenextlvl.service.character.event;
 
 import net.thenextlvl.service.character.Character;
-import net.thenextlvl.service.character.CharacterCapability;
 import net.thenextlvl.service.character.CharacterController;
 import org.bukkit.entity.Entity;
 import org.bukkit.event.entity.EntityDamageEvent;
@@ -13,7 +12,7 @@ import org.bukkit.event.entity.EntityDamageEvent;
  * about the attacker and whether the damage dealt is critical.
  * It can be used to inspect and modify the damage attributed to an entity's attack and to check the critical status.
  * <p>
- * This event will only be fired for providers that support the {@link CharacterCapability#HEALTH} capability.
+ * Only plugins whose characters can be hurt call this event.
  *
  * @since 2.2.0
  */

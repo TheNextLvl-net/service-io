@@ -1,5 +1,6 @@
 package net.thenextlvl.service.hologram.action;
 
+import net.thenextlvl.service.action.ClickType;
 import net.thenextlvl.service.hologram.Hologram;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;

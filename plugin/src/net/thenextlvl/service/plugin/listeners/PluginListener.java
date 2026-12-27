@@ -31,6 +31,8 @@ import net.thenextlvl.service.providers.hologramlib.HologramLibController;
 import net.thenextlvl.service.providers.hologramlib.HologramLibListener;
 import net.thenextlvl.service.providers.luckperms.LuckPermsPermissionController;
 import net.thenextlvl.service.providers.multibank.MultiBankController;
+import net.thenextlvl.service.providers.npcplugin.NpcPluginController;
+import net.thenextlvl.service.providers.npcplugin.NpcPluginListener;
 import net.thenextlvl.service.providers.openeco.OpenEcoEconomyController;
 import net.thenextlvl.service.providers.playerpoints.PlayerPointsEconomyController;
 import net.thenextlvl.service.providers.rediseconomy.RedisEconomyController;
@@ -38,6 +40,8 @@ import net.thenextlvl.service.providers.theneweconomy.TNEBankController;
 import net.thenextlvl.service.providers.theneweconomy.TNEEconomyController;
 import net.thenextlvl.service.providers.totaleconomy.TotalEconomyController;
 import net.thenextlvl.service.providers.zessentials.ZEssentialsEconomyController;
+import net.thenextlvl.service.providers.znpcsplus.ZNpcsPlusController;
+import net.thenextlvl.service.providers.znpcsplus.ZNpcsPlusListener;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -112,6 +116,14 @@ public final class PluginListener implements Listener {
                 Map.entry("FancyNpcs", plugin -> {
                     hookService(plugin, CharacterController.class, () -> new FancyCharacterController(plugin),
                             controller -> new FancyNpcsListener(controller), ServicePriority.High);
+                }),
+                Map.entry("NpcPlugin-Paper", plugin -> {
+                    hookService(plugin, CharacterController.class, () -> new NpcPluginController(plugin),
+                            controller -> new NpcPluginListener(controller), ServicePriority.Normal);
+                }),
+                Map.entry("ZNPCsPlus", plugin -> {
+                    hookService(plugin, CharacterController.class, () -> new ZNpcsPlusController(plugin),
+                            controller -> new ZNpcsPlusListener(controller), ServicePriority.Low);
                 }),
                 Map.entry("GHolo", plugin -> {
                     hookService(plugin, HologramController.class, () -> new GHoloController(), ServicePriority.Normal);

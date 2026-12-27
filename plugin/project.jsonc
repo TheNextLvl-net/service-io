@@ -42,9 +42,11 @@
     "workspace:group-manager": "*",
     "workspace:hologram-lib": "*",
     "workspace:luckperms": "*",
+    "workspace:npc-plugin": "*",
     "workspace:api": "*",
     "workspace:vault-unlocked-legacy": "*",
-    "workspace:superperms": "*"
+    "workspace:superperms": "*",
+    "workspace:znpcs-plus": "*"
   },
   "dev": {
     "me.clip:placeholderapi": "^2.12.3",

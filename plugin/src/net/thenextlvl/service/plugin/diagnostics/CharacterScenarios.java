@@ -4,236 +4,309 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.thenextlvl.diagnostics.Expect;
 import net.thenextlvl.diagnostics.Key;
+import net.thenextlvl.diagnostics.Requirement;
 import net.thenextlvl.diagnostics.Scenario;
 import net.thenextlvl.diagnostics.Scope;
-import net.thenextlvl.effect.Action;
 import net.thenextlvl.effect.Effect;
 import net.thenextlvl.effect.paper.PaperEffects;
+import net.thenextlvl.service.Feature;
+import net.thenextlvl.service.action.ClickAction;
+import net.thenextlvl.service.action.ClickType;
 import net.thenextlvl.service.character.Character;
-import net.thenextlvl.service.character.CharacterCapability;
 import net.thenextlvl.service.character.CharacterController;
+import net.thenextlvl.service.character.Skin;
+import net.thenextlvl.service.character.feature.ClickActions;
+import net.thenextlvl.service.character.feature.Collision;
+import net.thenextlvl.service.character.feature.Equipment;
+import net.thenextlvl.service.character.feature.Glowing;
+import net.thenextlvl.service.character.feature.Invulnerability;
+import net.thenextlvl.service.character.feature.LookAtPlayers;
+import net.thenextlvl.service.character.feature.Scale;
+import net.thenextlvl.service.character.feature.Skinnable;
+import net.thenextlvl.service.character.feature.TabList;
+import net.thenextlvl.service.character.feature.ViewDistance;
+import net.thenextlvl.service.feature.Persistence;
+import net.thenextlvl.service.feature.ViewPermission;
+import net.thenextlvl.service.feature.Viewers;
+import net.thenextlvl.service.hologram.line.TextLine;
 import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
 
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.Arrays;
+import java.util.Base64;
 import java.util.List;
-import java.util.UUID;
-import java.util.concurrent.Callable;
-import java.util.function.Consumer;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.BiFunction;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 
-/**
- * The scenarios of a {@link CharacterController}. Characters the scenarios create have random names and are removed
- * again. A character that is spawned is visible to players nearby, so the scenario that spawns one next to a player is
- * {@link net.thenextlvl.diagnostics.Impact#MUTATING mutating} and only runs on request.
- */
 final class CharacterScenarios {
-    private static final Key<String> NAME = Key.of("unused character name");
     private static final Key<Character> CHARACTER = Key.of("character");
     private static final Key<Location> LOCATION = Key.of("location");
+    private static final Skin SKIN = new Skin(Base64.getEncoder().encodeToString("""
+            {"textures":{"SKIN":{"url":"http://textures.minecraft.net/texture/\
+            1a4af718455d4aab528e7a61f86fa25e6a369d1768dcb13f7df319a713eb810b"}}}""".getBytes(StandardCharsets.UTF_8)), "dGVzdA==");
 
     private CharacterScenarios() {
     }
 
-    static List<Scenario> create(final String subject, final CharacterController controller, final Players players) {
-        return List.of(characters(subject, controller), lifecycle(subject, controller), spawned(subject, controller, players));
+    static List<Scenario> create(
+            final String subject, final CharacterController controller, final Players players,
+            final Supplier<? extends List<World>> worlds
+    ) {
+        final var hidden = Checks.hidden(worlds);
+        return List.of(characters(subject, controller), lifecycle(subject, controller, hidden),
+                types(subject, controller, hidden), forPlayer(subject, controller, players));
     }
 
     private static Scenario characters(final String subject, final CharacterController controller) {
         return Scenario.builder(subject, "characters")
-                .description("Reads the capabilities and counts the characters")
+                .description("Reads every character")
                 .readOnly()
-                .check("capabilities", scope -> scope.note(Checks.capabilities(controller)))
-                .step("count characters", scope -> Effect.sync(() -> {
-                    scope.note(controller.getCharacters().count() + " character(s)");
+                .step("read characters", scope -> Effect.sync(() -> {
+                    final var characters = controller.getCharacters();
+                    characters.forEach(character -> Expect.equal(Optional.of(character), controller.getCharacter(character.getId()),
+                            "getCharacter('" + character.getId() + "')"));
+                    Expect.absent(controller.getCharacter("service-io unknown"), "character with an unknown ID");
+                    scope.note(characters.size() + " character(s)");
                     return null;
                 }))
                 .build();
     }
 
-    /**
-     * Creates a character that is never spawned, so nobody sees it, and removes it again.
-     */
-    private static Scenario lifecycle(final String subject, final CharacterController controller) {
+    private static Scenario lifecycle(final String subject, final CharacterController controller, final Requirement<Location> hidden) {
         return Scenario.builder(subject, "character lifecycle")
-                .description("Creates a disposable character without spawning it, changes its properties and removes it")
+                .description("Creates a disposable character where nobody sees it, changes everything about it and deletes it")
                 .selfCleaning()
-                .setup("pick an unused name", NAME, scope -> Effect.sync(() -> {
-                    final var name = Checks.disposableName("sio-");
-                    Expect.absent(controller.getCharacter(name), "character with a random name");
-                    return name;
+                .requires(hidden)
+                .setup("find a location", LOCATION, scope -> Effect.succeed(scope.get(hidden).clone()))
+                .step("create character", CHARACTER, scope -> create(controller, scope.get(LOCATION), EntityType.PLAYER))
+                .step("wait until it is spawned", scope -> Effect.sleep(Duration.ofMillis(500)))
+                .step("character is registered", scope -> Effect.sync(() -> {
+                    final var character = scope.get(CHARACTER);
+                    Expect.equal(Optional.of(character), controller.getCharacter(character.getId()), "getCharacter(id)");
+                    Expect.that(controller.getCharacters().contains(character), "getCharacters() does not contain the character");
+                    Expect.equal(EntityType.PLAYER, character.getType(), "getType()");
+                    Expect.that(character.isSpawned(), "a new character is not spawned");
+                    character.unwrap(Entity.class).ifPresentOrElse(
+                            entity -> Expect.equal(Optional.of(character), controller.getCharacter(entity), "getCharacter(entity)"),
+                            () -> scope.note("has no entity"));
+                    return null;
                 }))
-                .step("create character", CHARACTER, scope -> Effect.sync(() -> {
-                    final var character = controller.createCharacter(scope.get(NAME));
-                    Expect.that(!character.isSpawned(), "a created character is spawned");
-                    return character;
-                }))
-                .step("character is registered", scope -> sync(scope, character -> {
-                    Expect.present(controller.getCharacter(scope.get(NAME)), "getCharacter(name)");
-                    Expect.that(character.getName().equals(scope.get(NAME)), "getName() is not the name the character was created with");
-                    scope.note("type: " + character.getType());
-                    scope.note("display name: " + Checks.plain(character.getDisplayName()));
-                }))
-                .step("persistence", scope -> sync(scope, character -> persistence(scope, character)))
-                .step("display name", scope -> sync(scope, character -> displayName(scope, character)))
-                .step("collision and tab list", scope -> sync(scope, character -> {
-                    final var collidable = character.isCollidable();
-                    character.setCollidable(!collidable);
-                    Checks.toggled(scope, "setCollidable", collidable, character.isCollidable());
-                    character.setCollidable(collidable);
-                    final var hidden = character.isTablistEntryHidden();
-                    character.setTablistEntryHidden(!hidden);
-                    Checks.toggled(scope, "setTablistEntryHidden", hidden, character.isTablistEntryHidden());
-                    character.setTablistEntryHidden(hidden);
-                }))
-                .step("invulnerability", scope -> sync(scope, character -> {
-                    final var invulnerable = character.isInvulnerable();
-                    character.setInvulnerable(!invulnerable);
-                    Checks.toggled(scope, "setInvulnerable", invulnerable, character.isInvulnerable());
-                    character.setInvulnerable(invulnerable);
-                }))
-                .onlyIf(scope -> controller.hasCapability(CharacterCapability.HEALTH), "requires the HEALTH capability")
-                .step("visibility", scope -> sync(scope, character -> {
-                    final var visible = character.isVisibleByDefault();
-                    Checks.changed(scope, "setVisibleByDefault", character.setVisibleByDefault(!visible), visible,
-                            character.isVisibleByDefault(), !visible);
-                    character.setVisibleByDefault(visible);
-                    final var range = character.getDisplayRange();
-                    character.setDisplayRange(range + 10);
-                    Checks.toggled(scope, "setDisplayRange", range, character.getDisplayRange());
-                    character.setDisplayRange(range);
-                }))
-                .step("viewers", scope -> sync(scope, character -> viewers(character, UUID.randomUUID())))
-                .cleanup("remove character", CHARACTER, character -> Effect.sync(character::remove))
-                .cleanup("character is gone", CHARACTER, character -> Effect.sync(() ->
-                        Expect.absent(controller.getCharacter(character.getName()), "character after removing it")))
+                .step("display name", scope -> {
+                    final var character = scope.get(CHARACTER);
+                    final var name = Component.text("ServiceIO ", NamedTextColor.GOLD).append(Component.text("Test", NamedTextColor.AQUA));
+                    return displayName(character, name).andThen(displayName(character, Component.empty())).andThen(displayName(character, name));
+                })
+                .step("teleport", scope -> {
+                    final var character = scope.get(CHARACTER);
+                    final var target = scope.get(LOCATION).clone().add(0, 2, 0);
+                    return Checks.changes(character.teleport(target), "teleport").tap(ignored -> expectAt(target, character));
+                })
+                .step("look at", scope -> lookAt(scope.get(CHARACTER)))
+                .step("despawn and spawn", scope -> {
+                    final var character = scope.get(CHARACTER);
+                    return spawned(character, false)
+                            .andThen(Effect.defer(() -> {
+                                final var target = scope.get(LOCATION).clone().add(1, 3, 0);
+                                return Checks.changes(character.teleport(target), "teleport while not spawned")
+                                        .tap(ignored -> expectAt(target, character));
+                            }))
+                            .andThen(spawned(character, true)).andThen(Effect.sleep(Duration.ofMillis(500)));
+                })
+                .step("skin", scope -> property(scope, Skinnable.class, "skin", Skinnable::getSkin,
+                        (feature, skin) -> feature.setSkin(skin.orElse(null)), ignored -> Optional.of(SKIN)))
+                .step("equipment", scope -> property(scope, Equipment.class, "item", feature -> feature.getItem(EquipmentSlot.HAND),
+                        (feature, item) -> feature.setItem(EquipmentSlot.HAND, item), ignored -> ItemStack.of(Material.DIAMOND_SWORD)))
+                .step("glowing", scope -> property(scope, Glowing.class, "glow color", Glowing::getGlowColor,
+                        (feature, color) -> feature.setGlowColor(color.orElse(null)), ignored -> Optional.of(NamedTextColor.RED)))
+                .step("look at players", scope -> property(scope, LookAtPlayers.class, "look range", LookAtPlayers::getLookRange,
+                        LookAtPlayers::setLookRange, range -> range + 7))
+                .step("scale", scope -> property(scope, Scale.class, "scale", Scale::getScale, Scale::setScale, scale -> scale + 0.5))
+                .step("collision", scope -> property(scope, Collision.class, "collision", Collision::isCollidable,
+                        Collision::setCollidable, collidable -> !collidable))
+                .step("tab list", scope -> property(scope, TabList.class, "tab list entry", TabList::isListed, TabList::setListed, listed -> !listed))
+                .step("invulnerability", scope -> property(scope, Invulnerability.class, "invulnerability", Invulnerability::isInvulnerable,
+                        Invulnerability::setInvulnerable, invulnerable -> !invulnerable))
+                .step("view distance", scope -> property(scope, ViewDistance.class, "view distance", ViewDistance::getViewDistance,
+                        (feature, distance) -> feature.setViewDistance(distance.orElse(null)), ignored -> Optional.of(24)))
+                .step("view permission", scope -> property(scope, ViewPermission.class, "view permission", ViewPermission::getViewPermission,
+                        (feature, permission) -> feature.setViewPermission(permission.orElse(null)), ignored -> Optional.of("service.test.view")))
+                .step("visibility", scope -> property(scope, Viewers.class, "default visibility", Viewers::isVisibleByDefault,
+                        Viewers::setVisibleByDefault, visible -> !visible))
+                .step("click actions", scope -> property(scope, ClickActions.class, "click actions", ClickActions::getClickActions,
+                        ClickActions::setClickActions, ignored -> Map.of(
+                                ClickType.LEFT, List.of(new ClickAction.PlayerCommand("help"), new ClickAction.ConsoleCommand("say {player}")),
+                                ClickType.RIGHT, List.of(new ClickAction.Message(Component.text("Hello", NamedTextColor.GOLD))))))
+                .step("persistence", scope -> feature(scope, Persistence.class, persistence -> persistence(scope, persistence)))
+                .cleanup("delete character", CHARACTER, character -> delete(controller, character))
+                .cleanup("character is gone", CHARACTER, character -> gone(controller, character))
                 .build();
     }
 
-    /**
-     * Spawns a character next to an online player, where it is visible, and removes it again.
-     */
-    private static Scenario spawned(final String subject, final CharacterController controller, final Players players) {
+    private static Scenario types(final String subject, final CharacterController controller, final Requirement<Location> hidden) {
+        return Scenario.builder(subject, "character types")
+                .description("Creates a disposable character that is no player where nobody sees it, and tries a type characters cannot have")
+                .selfCleaning()
+                .requires(hidden)
+                .step("create character", CHARACTER, scope ->
+                        create(controller, scope.get(hidden).clone(), controller.canCreate(EntityType.PIG) ? EntityType.PIG : EntityType.PLAYER))
+                .step("type", scope -> Effect.sync(() -> {
+                    final var character = scope.get(CHARACTER);
+                    scope.note("has the type " + character.getType());
+                    Expect.equal(controller.canCreate(EntityType.PIG) ? EntityType.PIG : EntityType.PLAYER, character.getType(), "getType()");
+                    if (character.getType() == EntityType.PIG)
+                        Expect.that(!character.hasFeature(Skinnable.class), "a pig has the skin of a player");
+                    return null;
+                }))
+                .step("refused type", scope -> {
+                    final var refused = Arrays.stream(EntityType.values()).filter(type -> !controller.canCreate(type)).toList();
+                    scope.note(refused.size() + " type(s) are not supported");
+                    if (refused.isEmpty()) return Effect.succeed(true);
+                    return create(controller, scope.get(hidden).clone(), refused.getFirst())
+                            .flatMap(character -> delete(controller, character)).map(ignored -> false)
+                            .recover(UnsupportedOperationException.class, unsupported -> true)
+                            .tap(failed -> Expect.that(failed, "a character with the type " + refused.getFirst() + " was created"));
+                })
+                .cleanup("delete character", CHARACTER, character -> delete(controller, character))
+                .cleanup("character is gone", CHARACTER, character -> gone(controller, character))
+                .build();
+    }
+
+    private static Scenario forPlayer(final String subject, final CharacterController controller, final Players players) {
         final var player = players.requirement();
-        final var actualEntities = "requires the ACTUAL_ENTITIES capability";
-        return Scenario.builder(subject, "spawned character")
-                .description("Spawns a disposable character next to an online player, moves, despawns and respawns it and removes it")
+        return Scenario.builder(subject, "character for a player")
+                .description("Creates a disposable character next to an online player, shows it to them and deletes it")
                 .mutating()
                 .requires(player)
-                .setup("pick an unused name", NAME, scope -> Effect.sync(() -> {
-                    final var name = Checks.disposableName("sio-");
-                    Expect.absent(controller.getCharacter(name), "character with a random name");
-                    return name;
-                }))
-                .setup("find the player's location", LOCATION, scope -> location(scope.get(player)))
-                .step("spawn character", CHARACTER, scope -> atLocation(scope, () -> {
-                    final var character = controller.spawnCharacter(scope.get(NAME), scope.get(LOCATION));
-                    Expect.that(character.isSpawned(), "isSpawned is false after spawnCharacter");
-                    return character;
-                }))
-                .step("lookups", scope -> atCharacter(scope, character -> {
-                    Expect.present(controller.getCharacter(scope.get(NAME)), "getCharacter(name)");
-                    character.getEntity().map(Entity::getUniqueId).ifPresentOrElse(
-                            uuid -> Expect.present(controller.getCharacter(uuid), "getCharacter(uuid)"),
-                            () -> scope.note("getCharacter(uuid) skipped: the character has no entity"));
-                    final var world = Expect.present(character.getWorld(), "getWorld");
-                    scope.note(controller.getCharacters(world).count() + " character(s) in " + world.key().asString());
-                    scope.note(controller.getCharacters(scope.get(player)).count() + " character(s) for the player");
-                }))
-                .step("entity", scope -> atCharacter(scope, character -> {
-                    final var entity = Expect.present(character.getEntity(), "getEntity");
-                    Expect.present(controller.getCharacter(entity), "getCharacter(entity)");
-                    Expect.that(controller.isCharacter(entity), "isCharacter is false for the character's entity");
-                    if (entity instanceof final Player npc)
-                        Expect.present(controller.getCharacter(npc), "getCharacter(player)");
-                    scope.note("entity type: " + entity.getType());
-                }))
-                .onlyIf(scope -> controller.hasCapability(CharacterCapability.ACTUAL_ENTITIES), actualEntities)
-                .step("tracking", scope -> atCharacter(scope, character -> {
+                .setup("find the location of the player", LOCATION, scope -> {
                     final var target = scope.get(player);
-                    scope.note("tracked by " + character.getTrackedBy().size() + " player(s), "
-                            + character.getViewers().size() + " viewer(s)");
-                    scope.note("tracked by the player: " + character.isTrackedBy(target) + ", the player can see it: " + character.canSee(target));
-                    viewers(character, target.getUniqueId());
-                }))
-                .step("look around", scope -> atCharacter(scope, character -> {
-                    character.lookAt(scope.get(LOCATION).clone().add(5, 0, 5));
-                    character.lookAt(scope.get(player));
-                }))
-                .step("teleport", scope -> scope.get(CHARACTER).teleportAsync(scope.get(LOCATION).clone().add(0, 2, 0))
-                        .tap(moved -> Expect.that(moved, "teleportAsync returned false")))
-                .step("location and world", scope -> atCharacter(scope, character -> {
-                    final var location = Expect.present(character.getLocation(), "getLocation");
-                    scope.note("world: " + Checks.world(character.getWorld().orElse(null), "(none)"));
-                    Expect.that(location.getWorld() != null, "the location has no world");
-                }))
-                .step("despawn and respawn", scope -> atCharacter(scope, character -> {
-                    Expect.that(character.despawn(), "despawn returned false");
-                    Expect.that(!character.isSpawned(), "isSpawned is true after despawn");
-                    Expect.that(character.respawn(), "respawn returned false");
-                    Expect.that(character.isSpawned(), "isSpawned is false after respawn");
-                    Expect.that(character.despawn(), "despawn returned false after respawning");
-                    Expect.that(character.spawn(scope.get(LOCATION)), "spawn(location) returned false");
-                    Expect.that(character.isSpawned(), "isSpawned is false after spawn(location)");
-                }))
-                .cleanup("remove character", CHARACTER, character -> atLocation(character, character::remove))
-                .cleanup("character is gone", CHARACTER, character -> Effect.sync(() ->
-                        Expect.absent(controller.getCharacter(character.getName()), "character after removing it")))
+                    return Effect.on(PaperEffects.entity(target), () -> target.getLocation());
+                })
+                .step("create character", CHARACTER, scope -> create(controller, scope.get(LOCATION), EntityType.PLAYER))
+                .step("wait until it is spawned", scope -> Effect.sleep(Duration.ofMillis(500)))
+                .step("visible by default", scope -> {
+                    Expect.that(scope.get(CHARACTER).canSee(scope.get(player)), "the player cannot see a new character");
+                    return Effect.succeed(true);
+                })
+                .step("viewers", scope -> feature(scope, Viewers.class, viewers -> viewers(viewers, scope.get(CHARACTER), scope.get(player))))
+                .cleanup("delete character", CHARACTER, character -> delete(controller, character))
+                .cleanup("character is gone", CHARACTER, character -> gone(controller, character))
                 .build();
     }
 
-    private static void persistence(final Scope scope, final Character character) {
-        final var persistent = character.isPersistent();
-        Checks.changed(scope, "setPersistent", character.setPersistent(!persistent), persistent, character.isPersistent(), !persistent);
-        character.setPersistent(persistent);
-        Expect.that(character.persist(), "persist returned false");
+    private static Effect<Character> create(final CharacterController controller, final Location location, final EntityType type) {
+        return Effect.defer(() -> controller.createCharacter(Checks.disposableName("sio-"), location, type));
     }
 
-    private static void displayName(final Scope scope, final Character character) {
-        final var before = character.getDisplayName();
-        character.setDisplayName(Component.text("ServiceIO Test Character", NamedTextColor.GOLD));
-        Checks.toggled(scope, "setDisplayName", Checks.plain(before), Checks.plain(character.getDisplayName()));
-        character.setDisplayName(before);
+    private static Effect<?> displayName(final Character character, final Component name) {
+        return Effect.defer(() -> Checks.changes(character.setDisplayName(name), "setDisplayName"))
+                .tap(ignored -> Expect.equal(new TextLine(name), new TextLine(character.getDisplayName()), "getDisplayName()"))
+                .andThen(Effect.defer(() -> Checks.unchanged(character.setDisplayName(name), "setDisplayName with the same name")));
     }
 
-    private static void viewers(final Character character, final UUID viewer) {
-        if (character.addViewer(viewer)) {
-            Expect.that(character.getViewers().contains(viewer), "addViewer returned true, but getViewers() does not contain the viewer");
-            Expect.that(character.isViewer(viewer), "addViewer returned true, but isViewer is false");
-        }
-        if (character.removeViewer(viewer))
-            Expect.that(!character.getViewers().contains(viewer), "removeViewer returned true, but getViewers() still contains the viewer");
-        if (character.addViewers(List.of(viewer)))
-            Expect.that(character.getViewers().contains(viewer), "addViewers returned true, but getViewers() does not contain the viewer");
-        if (character.removeViewers(List.of(viewer)))
-            Expect.that(!character.getViewers().contains(viewer), "removeViewers returned true, but getViewers() still contains the viewer");
-    }
-
-    private static Effect<Location> location(final Player player) {
-        return Effect.on(PaperEffects.entity(player), () -> player.getLocation());
-    }
-
-    private static Effect<Character> atLocation(final Scope scope, final Callable<Character> action) {
-        return Effect.defer(() -> Effect.on(PaperEffects.region(scope.get(LOCATION)), action));
-    }
-
-    private static Effect<?> atLocation(final Character character, final Action action) {
-        return Effect.defer(() -> character.getLocation()
-                .map(location -> Effect.on(PaperEffects.region(location), action))
-                .orElseGet(() -> Effect.sync(action)));
-    }
-
-    private static Effect<?> atCharacter(final Scope scope, final Consumer<Character> check) {
-        return Effect.defer(() -> {
-            final var character = scope.get(CHARACTER);
-            final var location = character.getLocation().orElse(scope.get(LOCATION));
-            return Effect.on(PaperEffects.region(location), () -> check.accept(character));
+    private static Effect<?> lookAt(final Character character) {
+        final var before = character.getLocation();
+        final var target = before.clone().add(before.getYaw() > 45 ? -5 : 5, 0, 5);
+        return character.lookAt(target).tap(ignored -> {
+            expectAt(before, character);
+            final var expected = before.clone().setDirection(target.toVector().subtract(before.toVector())).getYaw();
+            final var difference = Math.abs(Location.normalizeYaw(expected - character.getLocation().getYaw()));
+            Expect.that(difference < 2, "the character looks at " + character.getLocation().getYaw() + " instead of " + expected);
         });
     }
 
-    private static Effect<?> sync(final Scope scope, final Consumer<Character> check) {
-        return Effect.defer(() -> {
-            final var character = scope.get(CHARACTER);
-            return Effect.sync(() -> check.accept(character));
+    private static Effect<?> spawned(final Character character, final boolean spawned) {
+        return Effect.defer(() -> Checks.changes(character.setSpawned(spawned), "setSpawned(" + spawned + ")"))
+                .tap(ignored -> Expect.equal(spawned, character.isSpawned(), "isSpawned()"))
+                .andThen(Effect.defer(() -> Checks.unchanged(character.setSpawned(spawned), "setSpawned(" + spawned + ") again")));
+    }
+
+    /**
+     * Changes a property, checks that the character keeps it and restores it.
+     */
+    private static <F extends Feature, T> Effect<?> property(
+            final Scope scope, final Class<F> type, final String name, final Function<F, T> getter,
+            final BiFunction<F, T, Effect<Boolean>> setter, final UnaryOperator<T> change
+    ) {
+        return feature(scope, type, feature -> {
+            final var before = getter.apply(feature);
+            final var changed = change.apply(before);
+            scope.note(before + " -> " + changed);
+            return Checks.changes(setter.apply(feature, changed), "changing the " + name)
+                    .tap(ignored -> Expect.equal(changed, getter.apply(feature), name))
+                    .andThen(Effect.defer(() -> Checks.unchanged(setter.apply(feature, changed), "setting the same " + name)))
+                    .andThen(Effect.defer(() -> Checks.changes(setter.apply(feature, before), "restoring the " + name)))
+                    .tap(ignored -> Expect.equal(before, getter.apply(feature), name + " after restoring it"));
         });
+    }
+
+    private static Effect<?> viewers(final Viewers viewers, final Character character, final Player player) {
+        return visible(viewers, false)
+                .tap(ignored -> Expect.that(!character.canSee(player), "the player sees a hidden character"))
+                .andThen(Effect.defer(() -> Checks.changes(viewers.addViewer(player), "addViewer")))
+                .tap(ignored -> {
+                    Expect.that(character.canSee(player), "the player does not see the character as a viewer");
+                    Expect.that(viewers.getViewers().contains(player), "getViewers() does not contain the player");
+                })
+                .andThen(Effect.defer(() -> Checks.unchanged(viewers.addViewer(player), "addViewer for a viewer")))
+                .andThen(Effect.defer(() -> Checks.changes(viewers.removeViewer(player), "removeViewer")))
+                .tap(ignored -> Expect.that(!character.canSee(player), "the player still sees the character"))
+                .andThen(visible(viewers, true))
+                .tap(ignored -> Expect.that(character.canSee(player), "the player cannot see the character after showing it to everyone"));
+    }
+
+    private static Effect<?> visible(final Viewers viewers, final boolean visible) {
+        return Effect.defer(() -> Checks.changes(viewers.setVisibleByDefault(visible), "setVisibleByDefault(" + visible + ")"))
+                .tap(ignored -> Expect.equal(visible, viewers.isVisibleByDefault(), "isVisibleByDefault()"));
+    }
+
+    /**
+     * Saves the character, which some plugins only undo by deleting it.
+     */
+    private static Effect<?> persistence(final Scope scope, final Persistence persistence) {
+        Expect.that(!persistence.isPersistent(), "a new character is persistent");
+        return Checks.changes(persistence.setPersistent(true), "setPersistent(true)")
+                .tap(ignored -> Expect.that(persistence.isPersistent(), "the character is not persistent after setPersistent(true)"))
+                .andThen(Effect.defer(() -> Checks.changes(persistence.setPersistent(false), "setPersistent(false)"))
+                        .map(ignored -> true).recover(UnsupportedOperationException.class, unsupported -> false))
+                .tap(removed -> {
+                    if (!removed) scope.note("a saved character stays saved until it is deleted");
+                    Expect.equal(!removed, persistence.isPersistent(), "isPersistent() after setPersistent(false)");
+                });
+    }
+
+    private static <T extends Feature> Effect<?> feature(final Scope scope, final Class<T> feature, final Function<T, Effect<?>> check) {
+        return Effect.defer(() -> scope.get(CHARACTER).getFeature(feature).<Effect<?>>map(check).orElseGet(() -> {
+            scope.note("not supported");
+            return Effect.succeed(true);
+        }));
+    }
+
+    private static void expectAt(final Location expected, final Character character) {
+        final var location = character.getLocation();
+        Expect.equal(expected.getWorld(), location.getWorld(), "world of the character");
+        Expect.that(location.distanceSquared(expected) < 0.01, "the character is at " + location.toVector()
+                + " instead of " + expected.toVector());
+    }
+
+    private static Effect<?> delete(final CharacterController controller, final Character character) {
+        return Effect.defer(() -> controller.deleteCharacter(character)).tap(deleted -> Expect.that(deleted, "the disposable character '"
+                + character.getId() + "' could not be deleted and remains in " + controller.getName()));
+    }
+
+    private static Effect<?> gone(final CharacterController controller, final Character character) {
+        return Effect.sync(() -> Expect.absent(controller.getCharacter(character.getId()), "character after deleting it"))
+                .andThen(Effect.defer(() -> Checks.unchanged(controller.deleteCharacter(character), "deleteCharacter for a deleted character")));
     }
 }

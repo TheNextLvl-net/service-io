@@ -2,14 +2,16 @@ import org.jspecify.annotations.NullMarked;
 
 @NullMarked
 module net.thenextlvl.services {
-    exports net.thenextlvl.service.capability;
+    exports net.thenextlvl.service.action;
     exports net.thenextlvl.service.character.event;
+    exports net.thenextlvl.service.character.feature;
     exports net.thenextlvl.service.character;
     exports net.thenextlvl.service.economy.bank.feature;
     exports net.thenextlvl.service.economy.bank;
     exports net.thenextlvl.service.economy.currency;
     exports net.thenextlvl.service.economy.feature;
     exports net.thenextlvl.service.economy;
+    exports net.thenextlvl.service.feature;
     exports net.thenextlvl.service.hologram.action;
     exports net.thenextlvl.service.hologram.feature;
     exports net.thenextlvl.service.hologram.line;
@@ -22,6 +24,7 @@ module net.thenextlvl.services {
     requires transitive net.thenextlvl.effect;
 
     requires com.google.common;
+    requires java.logging;
     requires net.kyori.adventure.api;
     requires net.kyori.adventure.key;
     requires net.kyori.adventure.text.minimessage;

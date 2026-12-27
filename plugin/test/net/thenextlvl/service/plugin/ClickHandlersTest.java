@@ -1,7 +1,7 @@
 package net.thenextlvl.service.plugin;
 
+import net.thenextlvl.service.action.ClickType;
 import net.thenextlvl.service.hologram.action.ClickHandlers;
-import net.thenextlvl.service.hologram.action.ClickType;
 import net.thenextlvl.service.hologram.action.HologramClick;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;

@@ -58,7 +58,7 @@ public interface HologramController extends Controller {
     boolean canDisplay(List<? extends HologramLine> lines);
 
     /**
-     * Creates a hologram. If it has {@link net.thenextlvl.service.hologram.feature.Persistence}, it is gone after a
+     * Creates a hologram. If it has {@link net.thenextlvl.service.feature.Persistence}, it is gone after a
      * restart unless that is changed; otherwise, the plugin decides whether it is saved.
      *
      * @param name     the name, which some plugins limit to letters, digits, dashes and underscores

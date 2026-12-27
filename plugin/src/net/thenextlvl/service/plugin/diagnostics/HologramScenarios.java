@@ -2,7 +2,6 @@ package net.thenextlvl.service.plugin.diagnostics;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.thenextlvl.diagnostics.Availability;
 import net.thenextlvl.diagnostics.Expect;
 import net.thenextlvl.diagnostics.Key;
 import net.thenextlvl.diagnostics.Requirement;
@@ -11,19 +10,19 @@ import net.thenextlvl.diagnostics.Scope;
 import net.thenextlvl.effect.Effect;
 import net.thenextlvl.effect.paper.PaperEffects;
 import net.thenextlvl.service.Feature;
+import net.thenextlvl.service.action.ClickAction;
+import net.thenextlvl.service.action.ClickType;
+import net.thenextlvl.service.feature.Persistence;
+import net.thenextlvl.service.feature.ViewPermission;
+import net.thenextlvl.service.feature.Viewers;
 import net.thenextlvl.service.hologram.Hologram;
 import net.thenextlvl.service.hologram.HologramController;
 import net.thenextlvl.service.hologram.HologramStyle;
-import net.thenextlvl.service.hologram.action.ClickAction;
-import net.thenextlvl.service.hologram.action.ClickType;
 import net.thenextlvl.service.hologram.feature.ClickActions;
 import net.thenextlvl.service.hologram.feature.Clickable;
 import net.thenextlvl.service.hologram.feature.Pages;
-import net.thenextlvl.service.hologram.feature.Persistence;
 import net.thenextlvl.service.hologram.feature.PrivateHolograms;
 import net.thenextlvl.service.hologram.feature.Styling;
-import net.thenextlvl.service.hologram.feature.ViewPermission;
-import net.thenextlvl.service.hologram.feature.Viewers;
 import net.thenextlvl.service.hologram.line.HologramLine;
 import org.bukkit.Color;
 import org.bukkit.Location;
@@ -67,22 +66,9 @@ final class HologramScenarios {
             final String subject, final HologramController controller, final Players players,
             final Supplier<? extends List<World>> worlds
     ) {
-        final var hidden = hidden(worlds);
+        final var hidden = Checks.hidden(worlds);
         return List.of(holograms(subject, controller), lifecycle(subject, controller, hidden),
                 contents(subject, controller, hidden), forPlayer(subject, controller, players));
-    }
-
-    /**
-     * Provides a location at the bottom of the first world, below its spawn point, where no player sees a hologram.
-     */
-    private static Requirement<Location> hidden(final Supplier<? extends List<World>> worlds) {
-        return Requirement.of("hidden location", Effect.sync(() -> worlds.get().stream().findFirst()
-                .map(world -> {
-                    final var location = world.getSpawnLocation();
-                    location.setY(world.getMinHeight());
-                    return Availability.available(location);
-                })
-                .orElseGet(() -> Availability.unavailable("no world is loaded"))));
     }
 
     private static Scenario holograms(final String subject, final HologramController controller) {
@@ -121,7 +107,7 @@ final class HologramScenarios {
                     final var target = scope.get(LOCATION).clone().add(0, 2, 0);
                     return Checks.changes(hologram.teleport(target), "teleport")
                             .tap(ignored -> expectAt(target, hologram))
-                            .andThen(unchanged(hologram.teleport(target), "teleport to the same location"));
+                            .andThen(Checks.unchanged(hologram.teleport(target), "teleport to the same location"));
                 })
                 .step("line settings", scope -> settings(scope, controller, scope.get(HOLOGRAM)))
                 .step("paged line", scope -> pagedLine(scope, controller, scope.get(HOLOGRAM)))
@@ -233,7 +219,7 @@ final class HologramScenarios {
                 .tap(ignored -> Expect.equal(List.of(FIRST, THIRD, SECOND), hologram.getLines(), "getLines() after inserting a line"))
                 .andThen(Checks.changes(hologram.editLines(lines -> lines.set(0, SECOND)), "editLines"))
                 .tap(ignored -> Expect.equal(List.of(SECOND, THIRD, SECOND), hologram.getLines(), "getLines() after replacing a line"))
-                .andThen(unchanged(hologram.setLines(SECOND, THIRD, SECOND), "setLines with the same lines"))
+                .andThen(Checks.unchanged(hologram.setLines(SECOND, THIRD, SECOND), "setLines with the same lines"))
                 .andThen(Checks.changes(hologram.setLines(FIRST), "setLines"))
                 .tap(ignored -> Expect.equal(List.of(FIRST), hologram.getLines(), "getLines() after setLines"));
     }
@@ -244,7 +230,7 @@ final class HologramScenarios {
                 .withBackground(Color.fromARGB(0x80FF0000));
         return Checks.changes(styling.editStyle(ignored -> style), "editStyle")
                 .tap(ignored -> Expect.equal(style, styling.getStyle(), "getStyle()"))
-                .andThen(unchanged(styling.editStyle(current -> current), "editStyle without a change"))
+                .andThen(Checks.unchanged(styling.editStyle(current -> current), "editStyle without a change"))
                 .andThen(Checks.changes(styling.editStyle(ignored -> before), "editStyle"))
                 .tap(ignored -> Expect.equal(before, styling.getStyle(), "getStyle() after restoring it"));
     }
@@ -263,7 +249,7 @@ final class HologramScenarios {
                 if (!controller.canDisplay(lines)) scope.note("no " + setting.getKey());
                 else changes = changes.andThen(Effect.defer(() -> hologram.setLines(lines)))
                         .tap(ignored -> Expect.equal(lines, hologram.getLines(), "getLines() with settings"))
-                        .andThen(Effect.defer(() -> unchanged(hologram.setLines(lines), "setLines with the same settings")));
+                        .andThen(Effect.defer(() -> Checks.unchanged(hologram.setLines(lines), "setLines with the same settings")));
             }
             return changes;
         }).andThen(Effect.defer(() -> hologram.setLines(before)))
@@ -289,7 +275,7 @@ final class HologramScenarios {
                 .tap(ignored -> Expect.equal(lines, hologram.getLines(), "getLines() with a paged line"))
                 .andThen(Effect.sleep(Duration.ofMillis(350)))
                 .tap(ignored -> Expect.equal(lines, hologram.getLines(), "getLines() after the page turned"))
-                .andThen(Effect.defer(() -> unchanged(hologram.setLines(lines), "setLines with the same paged line")))
+                .andThen(Effect.defer(() -> Checks.unchanged(hologram.setLines(lines), "setLines with the same paged line")))
                 .andThen(Effect.defer(() -> Checks.changes(hologram.setLines(before), "setLines without a paged line")))
                 .tap(ignored -> Expect.equal(before, hologram.getLines(), "getLines() after removing the paged line"));
     }
@@ -303,7 +289,7 @@ final class HologramScenarios {
         Expect.equal(Map.of(), clickable.getClickActions(0), "getClickActions() of a new hologram");
         return Checks.changes(clickable.setClickActions(0, actions), "setClickActions")
                 .tap(ignored -> Expect.equal(actions, clickable.getClickActions(0), "getClickActions()"))
-                .andThen(Effect.defer(() -> unchanged(clickable.setClickActions(0, actions), "setClickActions with the same actions")))
+                .andThen(Effect.defer(() -> Checks.unchanged(clickable.setClickActions(0, actions), "setClickActions with the same actions")))
                 .andThen(Effect.defer(() -> Checks.changes(clickable.setClickActions(0, Map.of()), "setClickActions")))
                 .tap(ignored -> Expect.equal(Map.of(), clickable.getClickActions(0), "getClickActions() after removing them"));
     }
@@ -311,7 +297,7 @@ final class HologramScenarios {
     private static Effect<?> clickHandler(final Clickable clickable, final Plugin plugin) {
         return Checks.changes(clickable.onClick(plugin, ignored -> {
         }), "onClick").andThen(Checks.changes(clickable.removeClickHandler(plugin), "removeClickHandler"))
-                .andThen(unchanged(clickable.removeClickHandler(plugin), "removeClickHandler without a handler"));
+                .andThen(Checks.unchanged(clickable.removeClickHandler(plugin), "removeClickHandler without a handler"));
     }
 
     private static Effect<?> privateHologram(
@@ -380,7 +366,7 @@ final class HologramScenarios {
                     Expect.that(hologram.canSee(player), "the player does not see the hologram as a viewer");
                     Expect.that(viewers.getViewers().contains(player), "getViewers() does not contain the player");
                 })
-                .andThen(unchanged(viewers.addViewer(player), "addViewer for a viewer"))
+                .andThen(Checks.unchanged(viewers.addViewer(player), "addViewer for a viewer"))
                 .andThen(Checks.changes(viewers.removeViewer(player), "removeViewer"))
                 .tap(ignored -> Expect.that(!hologram.canSee(player), "the player still sees the hologram"))
                 .andThen(visible(viewers, true));
@@ -389,10 +375,6 @@ final class HologramScenarios {
     private static Effect<?> persistent(final Persistence persistence, final boolean persistent) {
         return Checks.changes(persistence.setPersistent(persistent), "setPersistent(" + persistent + ")")
                 .tap(ignored -> Expect.equal(persistent, persistence.isPersistent(), "isPersistent()"));
-    }
-
-    private static Effect<Boolean> unchanged(final Effect<Boolean> change, final String what) {
-        return change.tap(changed -> Expect.that(!changed, what + " returned true"));
     }
 
     private static <T extends Feature> Effect<?> feature(final Scope scope, final Class<T> feature, final Function<T, Effect<?>> check) {
@@ -416,7 +398,7 @@ final class HologramScenarios {
 
     private static Effect<?> gone(final HologramController controller, final Hologram hologram) {
         return Effect.sync(() -> Expect.absent(controller.getHologram(hologram.getName()), "hologram after deleting it"))
-                .andThen(unchanged(controller.deleteHologram(hologram), "deleteHologram for a deleted hologram"));
+                .andThen(Checks.unchanged(controller.deleteHologram(hologram), "deleteHologram for a deleted hologram"));
     }
 
     /**

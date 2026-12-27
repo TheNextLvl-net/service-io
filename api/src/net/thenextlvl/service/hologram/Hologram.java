@@ -21,9 +21,9 @@ import java.util.function.Consumer;
  * hologram.require(Viewers.class).setVisibleByDefault(false).fork();
  * }</pre>
  * What not every plugin can do is a {@link net.thenextlvl.service.Feature feature}:
- * {@link net.thenextlvl.service.hologram.feature.Persistence},
- * {@link net.thenextlvl.service.hologram.feature.Viewers},
- * {@link net.thenextlvl.service.hologram.feature.ViewPermission},
+ * {@link net.thenextlvl.service.feature.Persistence},
+ * {@link net.thenextlvl.service.feature.Viewers},
+ * {@link net.thenextlvl.service.feature.ViewPermission},
  * {@link net.thenextlvl.service.hologram.feature.Styling} and
  * {@link net.thenextlvl.service.hologram.feature.Pages}.
  *

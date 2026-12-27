@@ -1,7 +1,7 @@
 package net.thenextlvl.service.providers.hologramlib;
 
 import com.maximde.hologramlib.event.HologramInteractEvent;
-import net.thenextlvl.service.hologram.action.ClickType;
+import net.thenextlvl.service.action.ClickType;
 import net.thenextlvl.service.hologram.action.HologramClick;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;

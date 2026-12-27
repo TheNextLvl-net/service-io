@@ -1,15 +1,16 @@
-package net.thenextlvl.service.hologram.action;
+package net.thenextlvl.service.action;
 
 import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 
 /**
- * What a hologram does when a player clicks it, without the plugin that created it. Actions are values.
+ * What a hologram or character does when a player clicks it, without the plugin that created it. Actions are values.
  * <p>
  * {@code {player}} in commands and messages is replaced with the name of the player.
  *
  * @see net.thenextlvl.service.hologram.feature.ClickActions
+ * @see net.thenextlvl.service.character.feature.ClickActions
  * @since 3.0.0
  */
 public sealed interface ClickAction {

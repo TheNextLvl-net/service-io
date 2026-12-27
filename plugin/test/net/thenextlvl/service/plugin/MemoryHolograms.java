@@ -1,13 +1,13 @@
 package net.thenextlvl.service.plugin;
 
 import net.thenextlvl.effect.Effect;
+import net.thenextlvl.service.action.ClickAction;
+import net.thenextlvl.service.action.ClickType;
+import net.thenextlvl.service.feature.Persistence;
 import net.thenextlvl.service.hologram.Hologram;
 import net.thenextlvl.service.hologram.HologramController;
 import net.thenextlvl.service.hologram.HologramStyle;
-import net.thenextlvl.service.hologram.action.ClickAction;
-import net.thenextlvl.service.hologram.action.ClickType;
 import net.thenextlvl.service.hologram.feature.ClickActions;
-import net.thenextlvl.service.hologram.feature.Persistence;
 import net.thenextlvl.service.hologram.feature.Styling;
 import net.thenextlvl.service.hologram.line.HologramLine;
 import net.thenextlvl.service.hologram.line.TextLine;

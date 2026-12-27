@@ -5,11 +5,11 @@ import net.citizensnpcs.api.event.NPCDamageByEntityEvent;
 import net.citizensnpcs.api.event.NPCDamageEvent;
 import net.citizensnpcs.api.event.NPCLeftClickEvent;
 import net.citizensnpcs.api.event.NPCRightClickEvent;
+import net.thenextlvl.service.action.ClickType;
 import net.thenextlvl.service.character.CharacterController;
 import net.thenextlvl.service.character.event.CharacterDamageEvent;
 import net.thenextlvl.service.character.event.EntityDamageCharacterEvent;
 import net.thenextlvl.service.character.event.PlayerInteractCharacterEvent;
-import net.thenextlvl.service.character.event.PlayerInteractCharacterEvent.InteractionType;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -27,9 +27,7 @@ public final class CitizensListener implements Listener {
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onNPCRightClick(final NPCRightClickEvent event) {
-        onNPCClick(event, event.getClicker().isSneaking()
-                ? InteractionType.SHIFT_RIGHT_CLICK
-                : InteractionType.RIGHT_CLICK);
+        onNPCClick(event, ClickType.of(false, event.getClicker().isSneaking()));
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -47,9 +45,7 @@ public final class CitizensListener implements Listener {
         if (!(event.getDamager() instanceof final Player player)) return;
         final var clickEvent = new NPCLeftClickEvent(event.getNPC(), player);
         clickEvent.setCancelled(event.isCancelled());
-        onNPCClick(clickEvent, event.getDamager().isSneaking()
-                ? InteractionType.SHIFT_LEFT_CLICK
-                : InteractionType.LEFT_CLICK);
+        onNPCClick(clickEvent, ClickType.of(true, player.isSneaking()));
         if (clickEvent.isCancelled()) event.setCancelled(true);
     }
 
@@ -61,9 +57,10 @@ public final class CitizensListener implements Listener {
         );
         damageEvent.setCancelled(event.isCancelled());
         event.setCancelled(!damageEvent.callEvent());
+        event.setDamage(damageEvent.getDamage());
     }
 
-    private void onNPCClick(final NPCClickEvent event, final InteractionType type) {
+    private void onNPCClick(final NPCClickEvent event, final ClickType type) {
         final var character = new CitizensCharacter(event.getNPC());
         final var characterEvent = new PlayerInteractCharacterEvent(
                 controller, character, event.getClicker(), type

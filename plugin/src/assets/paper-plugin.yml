@@ -55,6 +55,14 @@ dependencies:
       load: "AFTER"
       required: false
       join-classpath: true
+    ZNPCsPlus:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    NpcPlugin-Paper:
+      load: "AFTER"
+      required: false
+      join-classpath: true
     LuckPerms:
       load: "AFTER"
       required: false

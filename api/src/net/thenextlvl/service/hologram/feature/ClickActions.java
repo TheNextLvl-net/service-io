@@ -2,8 +2,8 @@ package net.thenextlvl.service.hologram.feature;
 
 import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.Feature;
-import net.thenextlvl.service.hologram.action.ClickAction;
-import net.thenextlvl.service.hologram.action.ClickType;
+import net.thenextlvl.service.action.ClickAction;
+import net.thenextlvl.service.action.ClickType;
 import org.jetbrains.annotations.CheckReturnValue;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.Unmodifiable;

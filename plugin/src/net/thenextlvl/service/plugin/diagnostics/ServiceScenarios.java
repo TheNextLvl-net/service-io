@@ -77,7 +77,8 @@ public final class ServiceScenarios {
             case final BankController controller -> BankScenarios.create(subject, controller, players);
             case final EconomyController controller -> EconomyScenarios.create(subject, controller, players);
             case final PermissionController controller -> PermissionScenarios.create(subject, controller, players);
-            case final CharacterController controller -> CharacterScenarios.create(subject, controller, players);
+            case final CharacterController controller ->
+                    CharacterScenarios.create(subject, controller, players, worlds);
             case final HologramController controller -> HologramScenarios.create(subject, controller, players, worlds);
             default -> List.of();
         };

@@ -1,189 +1,116 @@
 package net.thenextlvl.service.character;
 
+import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.Controller;
-import net.thenextlvl.service.capability.CapabilityException;
-import net.thenextlvl.service.capability.CapabilityProvider;
 import org.bukkit.Location;
-import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
-import org.bukkit.entity.Player;
+import org.jetbrains.annotations.CheckReturnValue;
+import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.Unmodifiable;
 
-import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
-import java.util.stream.Stream;
 
 /**
- * Manages creation, lookup, and lifecycle operations for {@link Character}
- * instances.
- * <p>
- * The API consistently uses the term {@code Character} for the public model,
- * even when a provider internally thinks in terms of NPCs. That keeps the
- * naming aligned with {@link Character} itself and covers both player-shaped
- * characters and non-player entity-backed characters. Provider capabilities
- * still describe the underlying implementation details such as support for
- * {@link CharacterCapability#NON_PLAYER_ENTITIES}.
+ * The characters of a plugin.
+ * <pre>{@code
+ * final var characters = Services.require(CharacterController.class);
+ * characters.createCharacter("shop", location)
+ *         .flatMap(character -> character.setDisplayName(Component.text("Shop")))
+ *         .fork();
+ * }</pre>
+ * Effects switch to the thread that owns the character by themselves, so they can be run from any thread. To handle
+ * clicks, listen to {@link net.thenextlvl.service.character.event.PlayerInteractCharacterEvent}.
  *
  * @since 2.2.0
  */
-public interface CharacterController extends CapabilityProvider<CharacterCapability>, Controller {
+public interface CharacterController extends Controller {
     /**
-     * Creates a character with the given name and entity type.
-     * <p>
-     * This method may throw a {@code CapabilityException} if the capability
-     * {@link CharacterCapability#NON_PLAYER_ENTITIES} is not available.
+     * Returns a character by its {@linkplain Character#getId() ID}.
      *
-     * @param name the name to assign to the character
-     * @param type the entity type of the character
-     * @return the {@code Character} instance representing the created character
-     * @throws CapabilityException if the operation is not supported due to capability limitations
+     * @param id the ID
+     * @return the character, or empty if there is none with the ID
      * @since 3.0.0
      */
-    default Character createCharacter(final String name, final Class<? extends Entity> type) throws CapabilityException {
-        return createCharacter(name, getEntityType(type));
+    @Contract(pure = true)
+    Optional<Character> getCharacter(String id);
+
+    /**
+     * Returns the character an entity belongs to. Many plugins only send characters to players, without an entity on the
+     * server; none of them is found this way.
+     *
+     * @param entity the entity
+     * @return the character, or empty if the entity is none
+     * @since 2.2.0
+     */
+    @Contract(pure = true)
+    default Optional<Character> getCharacter(final Entity entity) {
+        return Optional.empty();
     }
 
     /**
-     * Creates a character with the given name and entity type.
-     * <p>
-     * This method may throw a {@code CapabilityException} if the capability
-     * {@link CharacterCapability#NON_PLAYER_ENTITIES} is not available.
+     * Returns all characters, including those of other plugins. Characters that never were anywhere or whose world is
+     * not loaded are left out.
      *
-     * @param name the name to assign to the character
-     * @param type the entity type of the character
-     * @return the {@code Character} instance representing the created character
-     * @throws CapabilityException if the operation is not supported due to capability limitations
-     * @since 3.0.0
+     * @return the characters
+     * @since 2.2.0
      */
-    Character createCharacter(String name, EntityType type) throws CapabilityException;
+    @Unmodifiable
+    @Contract(pure = true)
+    List<Character> getCharacters();
 
     /**
-     * Spawns a character at the specified location with the given name and entity type.
-     * <p>
-     * This method may throw a {@code CapabilityException} if the capability
-     * {@link CharacterCapability#NON_PLAYER_ENTITIES} is not available.
+     * Checks whether characters can have a type.
      *
-     * @param name     the name to assign to the character
-     * @param location the location where the character will be spawned
-     * @param type     the entity type of the character
-     * @return the {@code Character} instance representing the spawned character
-     * @throws CapabilityException if the operation is not supported due to capability limitations
+     * @param type the type
+     * @return {@code true} if {@link #createCharacter(String, Location, EntityType)} accepts the type
      * @since 3.0.0
      */
-    default Character spawnCharacter(final String name, final Location location, final Class<? extends Entity> type) throws CapabilityException {
-        return spawnCharacter(name, location, getEntityType(type));
+    @Contract(pure = true)
+    boolean canCreate(EntityType type);
+
+    /**
+     * Creates and spawns a character. If it has {@link net.thenextlvl.service.feature.Persistence}, it is gone after a
+     * restart unless that is changed; otherwise, the plugin decides whether it is saved.
+     *
+     * @param name     the name, which some plugins limit to letters, digits, dashes and underscores. It is what players
+     *                 see until the {@linkplain Character#setDisplayName display name} is changed, but not always the
+     *                 {@linkplain Character#getId() ID}
+     * @param location the location
+     * @param type     the type
+     * @return a lazy effect that produces the character; it fails with an {@link IllegalArgumentException} if the plugin
+     * does not accept the name or needs a unique one and it is taken, and with an
+     * {@link UnsupportedOperationException} if characters {@linkplain #canCreate(EntityType) cannot have the type}
+     * @since 3.0.0
+     */
+    @CheckReturnValue
+    @Contract(pure = true)
+    Effect<Character> createCharacter(String name, Location location, EntityType type);
+
+    /**
+     * Creates and spawns a character that looks like a player, like
+     * {@link #createCharacter(String, Location, EntityType)}.
+     *
+     * @param name     the name
+     * @param location the location
+     * @return a lazy effect that produces the character
+     * @since 3.0.0
+     */
+    @CheckReturnValue
+    @Contract(pure = true)
+    default Effect<Character> createCharacter(final String name, final Location location) {
+        return createCharacter(name, location, EntityType.PLAYER);
     }
 
     /**
-     * Spawns a character at the specified location with the given name and entity type.
-     * <p>
-     * This method may throw a {@code CapabilityException} if the capability
-     * {@link CharacterCapability#NON_PLAYER_ENTITIES} is not available.
+     * Deletes a character, also from disk.
      *
-     * @param name     the name to assign to the character
-     * @param location the location where the character will be spawned
-     * @param type     the entity type of the character
-     * @return the {@code Character} instance representing the spawned character
-     * @throws CapabilityException if the operation is not supported due to capability limitations
+     * @param character the character
+     * @return a lazy effect that produces {@code true} if the character was deleted, {@code false} if it did not exist
      * @since 3.0.0
      */
-    Character spawnCharacter(String name, Location location, EntityType type) throws CapabilityException;
-
-    /**
-     * Retrieves the managed character represented by the specified entity.
-     * <p>
-     * This lookup is only meaningful for providers that can associate
-     * characters with Bukkit entities.
-     *
-     * @param entity the entity to retrieve the character for
-     * @return an {@code Optional} containing the {@code Character} if the entity is managed as a character
-     * @since 3.0.0
-     */
-    Optional<Character> getCharacter(Entity entity);
-
-    /**
-     * Creates a player character with the specified name.
-     *
-     * @param name the name to assign to the character
-     * @return the {@code Character} instance representing the character
-     * @since 3.0.0
-     */
-    default Character createCharacter(final String name) {
-        return createCharacter(name, EntityType.PLAYER);
-    }
-
-    /**
-     * Spawns a player character at the specified location.
-     *
-     * @param name     the name to assign to the character
-     * @param location the location where the character will be spawned
-     * @return the {@code Character} instance representing the character
-     * @since 3.0.0
-     */
-    default Character spawnCharacter(final String name, final Location location) {
-        return spawnCharacter(name, location, EntityType.PLAYER);
-    }
-
-    /**
-     * Retrieves a stream of all available characters.
-     *
-     * @return a stream of {@code Character} objects
-     * @since 3.0.0
-     */
-    Stream<Character> getCharacters();
-
-    /**
-     * Retrieves a stream of all characters that currently qualify to be visible to the
-     * specified player.
-     *
-     * @param player the {@code Player} for which to retrieve the associated characters
-     * @return a stream of {@code Character} objects
-     * @since 3.0.0
-     */
-    Stream<Character> getCharacters(Player player);
-
-    /**
-     * Retrieves a stream of all characters within a specific world.
-     *
-     * @param world the world in which to locate the characters
-     * @return a stream of {@code Character} objects
-     * @since 3.0.0
-     */
-    Stream<Character> getCharacters(World world);
-
-    /**
-     * Retrieves the character associated with the specified name.
-     *
-     * @param name the name of the character to retrieve
-     * @return an {@code Optional} containing the character or empty if no character exists with the given name
-     * @since 3.0.0
-     */
-    Optional<Character> getCharacter(String name);
-
-    /**
-     * Retrieves the character associated with the specified UUID.
-     *
-     * @param uuid the unique identifier of the character to retrieve
-     * @return an {@code Optional} containing the character or empty if no
-     * character exists with the given UUID
-     * @since 3.0.0
-     */
-    Optional<Character> getCharacter(UUID uuid);
-
-    /**
-     * Determines whether a given entity is currently managed as a character.
-     *
-     * @param entity the entity to be checked
-     * @return true if the entity is a character, false otherwise
-     * @since 3.0.0
-     */
-    boolean isCharacter(Entity entity);
-
-    private static EntityType getEntityType(final Class<? extends Entity> type) {
-        return Arrays.stream(EntityType.values())
-                .filter(entityType -> type.equals(entityType.getEntityClass()))
-                .findAny()
-                .orElseThrow(() -> new IllegalArgumentException("Invalid entity type: " + type.getName()));
-    }
+    @CheckReturnValue
+    @Contract(pure = true)
+    Effect<Boolean> deleteCharacter(Character character);
 }

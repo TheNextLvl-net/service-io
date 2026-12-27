@@ -3,23 +3,24 @@ package net.thenextlvl.service.plugin.diagnostics;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.kyori.adventure.util.TriState;
+import net.thenextlvl.diagnostics.Availability;
 import net.thenextlvl.diagnostics.Expect;
+import net.thenextlvl.diagnostics.Requirement;
 import net.thenextlvl.diagnostics.Scope;
 import net.thenextlvl.effect.Effect;
-import net.thenextlvl.service.capability.Capability;
-import net.thenextlvl.service.capability.CapabilityProvider;
 import net.thenextlvl.service.permission.PermissionHolder;
 import net.thenextlvl.service.permission.feature.Metadata;
 import net.thenextlvl.service.permission.feature.PrefixPriorities;
 import net.thenextlvl.service.permission.feature.Prefixes;
+import org.bukkit.Location;
 import org.bukkit.World;
 import org.jspecify.annotations.Nullable;
 
 import java.util.HexFormat;
-import java.util.Objects;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.stream.Collectors;
+import java.util.function.Supplier;
 
 /**
  * Checks and descriptions the built-in scenarios share.
@@ -56,39 +57,6 @@ final class Checks {
      */
     static String world(@Nullable final World world, final String none) {
         return world == null ? none : world.key().asString();
-    }
-
-    static <C extends Capability> String capabilities(final CapabilityProvider<C> provider) {
-        final var capabilities = provider.getCapabilities();
-        if (capabilities.isEmpty()) return "none";
-        return capabilities.stream().map(String::valueOf).sorted().collect(Collectors.joining(", "));
-    }
-
-    /**
-     * Checks a setter against the value read back: if it reports a change, the value must be the expected one; if it
-     * reports none, the value must be unchanged.
-     */
-    static <T> void changed(
-            final Scope scope, final String what, final boolean result,
-            @Nullable final T before, @Nullable final T after, @Nullable final T expected
-    ) {
-        if (result) {
-            Expect.that(Objects.equals(after, expected), what + " returned true, but the value is "
-                    + describe(after) + " instead of " + describe(expected));
-            scope.note(what + ": " + describe(before) + " -> " + describe(after));
-        } else {
-            Expect.that(Objects.equals(after, before), what + " returned false, but the value changed from "
-                    + describe(before) + " to " + describe(after));
-            scope.note(what + ": returned false, value unchanged");
-        }
-    }
-
-    /**
-     * Checks a setter that must change the value.
-     */
-    static <T> void toggled(final Scope scope, final String what, @Nullable final T before, @Nullable final T after) {
-        Expect.that(!Objects.equals(before, after), what + " did not change the value, it is still " + describe(after));
-        scope.note(what + ": " + describe(before) + " -> " + describe(after));
     }
 
     /**
@@ -214,5 +182,26 @@ final class Checks {
      */
     static Effect<Boolean> changes(final Effect<Boolean> change, final String what) {
         return change.tap(changed -> Expect.that(changed, what + " returned false"));
+    }
+
+    /**
+     * Checks that a change reports that nothing changed.
+     */
+    static Effect<Boolean> unchanged(final Effect<Boolean> change, final String what) {
+        return change.tap(changed -> Expect.that(!changed, what + " returned true"));
+    }
+
+
+    /**
+     * Provides a location at the bottom of the first world, below its spawn point, where no player sees what is created there.
+     */
+    static Requirement<Location> hidden(final Supplier<? extends List<World>> worlds) {
+        return Requirement.of("hidden location", Effect.sync(() -> worlds.get().stream().findFirst()
+                .map(world -> {
+                    final var location = world.getSpawnLocation();
+                    location.setY(world.getMinHeight());
+                    return Availability.available(location);
+                })
+                .orElseGet(() -> Availability.unavailable("no world is loaded"))));
     }
 }

@@ -74,7 +74,7 @@ import java.util.zip.ZipFile;
  *     <li>{@code --profile <name>}: run only this profile; repeatable. The profiles that run by
  *     default need nothing but a download:
  *     <ul>
- *         <li>{@code default}: LuckPerms, PlaceholderAPI, Citizens, FancyNpcs, DecentHolograms, FancyHolograms 3</li>
+ *         <li>{@code default}: LuckPerms, PlaceholderAPI, Citizens, FancyNpcs, NPC-Plugin, DecentHolograms, FancyHolograms 3</li>
  *         <li>{@code legacy}: GroupManager and FancyHolograms 2, which cannot share a server with the above</li>
  *         <li>{@code holograms}: TheNextLvl's Holograms, which implements ServiceIO's hologram service itself</li>
  *         <li>{@code packet-holograms}: GHolo and HologramLib, the latter with packetevents</li>
@@ -129,6 +129,9 @@ public final class Integrity {
     private static final Plugin FANCY_NPCS = new Plugin("FancyNpcs", "FancyNpcs-2.13.0.jar",
             "https://cdn.modrinth.com/data/EeyAn23L/versions/dUW8LoKR/FancyNpcs-2.13.0.jar", "SHA-512",
             "6d020627056fd77efffa98e14d8022364708e56f20cb41c44fb1d54d9fb5cca092c0cb92b04125b419f507b1d3710d963c7dc46a76c472eda88c53515518538f");
+    private static final Plugin NPC_PLUGIN = new Plugin("NpcPlugin-Paper", "NpcPlugin-Paper-3.7.1.jar",
+            "https://cdn.modrinth.com/data/lMVQTkWl/versions/w1zXnNxx/NpcPlugin-Paper-3.7.1-all.jar", "SHA-512",
+            "facc69d6654d5a9c2f8c1bb7f2d6e53cb29d6c3082b688976d37f8eff1be61522011bb3e3a3d805f773222e72be025832b674bc82e924a6bd49e6614106e0e8d");
     private static final Plugin DECENT_HOLOGRAMS = new Plugin("DecentHolograms", "DecentHolograms-2.10.2.jar",
             "https://cdn.modrinth.com/data/w02MKsTg/versions/fbE7wARc/DecentHolograms-2.10.2.jar", "SHA-512",
             "f2247802a175cf0c71f0e069ab4c3b2ff2aba683051e474ff54f2ad3ea08da5156de7e11f768087fadbf7bdeac491b5935b2ebb2f4d8fc9f48b3df41558936ce");
@@ -287,7 +290,7 @@ public final class Integrity {
 
     private static Map<String, List<Plugin>> profiles() {
         final var profiles = new LinkedHashMap<String, List<Plugin>>();
-        profiles.put("default", List.of(LUCKPERMS, PLACEHOLDER_API, CITIZENS, FANCY_NPCS, DECENT_HOLOGRAMS, FANCY_HOLOGRAMS_3));
+        profiles.put("default", List.of(LUCKPERMS, PLACEHOLDER_API, CITIZENS, FANCY_NPCS, NPC_PLUGIN, DECENT_HOLOGRAMS, FANCY_HOLOGRAMS_3));
         profiles.put("legacy", List.of(GROUP_MANAGER, FANCY_HOLOGRAMS_2));
         profiles.put("holograms", List.of(HOLOGRAMS));
         profiles.put("packet-holograms", List.of(GHOLO, PACKET_EVENTS, HOLOGRAM_LIB));

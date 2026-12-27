@@ -29,13 +29,15 @@
     "providers/hologram-lib",
     "providers/luckperms",
     "providers/multi-bank",
+    "providers/npc-plugin",
     "providers/open-eco",
     "providers/player-points",
     "providers/redis-economy",
     "providers/superperms",
     "providers/the-new-economy",
     "providers/total-economy",
-    "providers/z-essentials"
+    "providers/z-essentials",
+    "providers/znpcs-plus"
   ],
   "repositories": [
     "https://repo.opencollab.dev/maven-releases",
