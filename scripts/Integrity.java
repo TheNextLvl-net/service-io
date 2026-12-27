@@ -74,9 +74,11 @@ import java.util.zip.ZipFile;
  *     <li>{@code --profile <name>}: run only this profile; repeatable. The profiles that run by
  *     default need nothing but a download:
  *     <ul>
- *         <li>{@code default}: LuckPerms, PlaceholderAPI, Citizens, FancyNpcs, NPC-Plugin, DecentHolograms, FancyHolograms 3</li>
+ *         <li>{@code default}: LuckPerms, PlaceholderAPI, Citizens, FancyNpcs, NPC-Plugin, FancyHolograms 3</li>
  *         <li>{@code legacy}: GroupManager and FancyHolograms 2, which cannot share a server with the above</li>
  *         <li>{@code holograms}: TheNextLvl's Holograms, which implements ServiceIO's hologram service itself</li>
+ *         <li>{@code decent-holograms}: DecentHolograms, on Paper 26.3 and without the bot, because it does not start on
+ *         26.4 yet</li>
  *         <li>{@code packet-holograms}: GHolo and HologramLib, the latter with packetevents</li>
  *         <li>{@code essentials}, {@code excellent-economy}, {@code player-points}, {@code ez-economy},
  *         {@code z-essentials}: one natively supported economy each; most of them are also tested through their
@@ -282,12 +284,12 @@ public final class Integrity {
             "316b20b4d48cbec6a6ab61e508c09a18efa6c09d5d18646c2d8bdd0d433b78f7a4aa4f6a75fbac8a5b046dd0e54d028813ceea7764e35bb5e014c85030ca1421");
 
     private static final Map<String, List<Plugin>> PROFILES = profiles();
-    private static final List<String> DEFAULT_PROFILES = List.of("default", "legacy", "holograms", "packet-holograms",
+    private static final List<String> DEFAULT_PROFILES = List.of("default", "legacy", "holograms", "packet-holograms", "decent-holograms",
             "protection", "islands", "claims", "iridium-skyblock", "block-logs",
             "essentials", "excellent-economy", "player-points", "ez-economy", "z-essentials", "open-eco", "banks",
             "redis-economy", "total-economy", "vaultunlocked-2.15");
     private static final Map<String, Backend> BACKENDS = Map.of("redis-economy", Backend.REDIS, "total-economy", Backend.MARIADB);
-    private static final Map<String, String> PAPER = Map.of("block-logs", "26.3@278", "iridium-skyblock", "26.3@278");
+    private static final Map<String, String> PAPER = Map.of("block-logs", "26.3@278", "iridium-skyblock", "26.3@278", "decent-holograms", "26.3@278");
     private static final Duration DATABASE_TIMEOUT = Duration.ofSeconds(30);
 
     private static final Pattern LOCKED_PAPER = Pattern.compile(
@@ -368,7 +370,8 @@ public final class Integrity {
 
     private static Map<String, List<Plugin>> profiles() {
         final var profiles = new LinkedHashMap<String, List<Plugin>>();
-        profiles.put("default", List.of(LUCKPERMS, PLACEHOLDER_API, CITIZENS, FANCY_NPCS, NPC_PLUGIN, DECENT_HOLOGRAMS, FANCY_HOLOGRAMS_3));
+        profiles.put("default", List.of(LUCKPERMS, PLACEHOLDER_API, CITIZENS, FANCY_NPCS, NPC_PLUGIN, FANCY_HOLOGRAMS_3));
+        profiles.put("decent-holograms", List.of(DECENT_HOLOGRAMS));
         profiles.put("legacy", List.of(GROUP_MANAGER, FANCY_HOLOGRAMS_2));
         profiles.put("holograms", List.of(HOLOGRAMS));
         profiles.put("packet-holograms", List.of(GHOLO, PACKET_EVENTS, HOLOGRAM_LIB));
