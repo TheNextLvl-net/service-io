@@ -11,7 +11,7 @@ Make the character API small enough for every plugin to support it
 - Saving, viewers, view permissions, view distance, skins, equipment, glowing, looking at players, size, collision, tab list, invulnerability and click actions are features; `require` returns a feature or throws
 - `PlayerInteractCharacterEvent` has a `ClickType`, which holograms use as well
 - `Persistence`, `Viewers` and `ViewPermission` moved to `net.thenextlvl.service.feature`, `ClickAction` and `ClickType` to `net.thenextlvl.service.action`
-- Added support for NPC-Plugin and ZNPCsPlus
+- Added support for NPC-Plugin, ZNPCsPlus and CustomNPCs
 - Conversions of characters include skins, equipment, glowing, size, view permissions and click actions, and find characters that were already converted
 - Changing the damage in `CharacterDamageEvent` changes it for Citizens
 - Characters that are created while FancyNpcs still loads its own are no longer lost

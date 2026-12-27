@@ -14,6 +14,7 @@ We compared the NPC plugins that have an API and are free:
 | ---------- | ------ | ------- | ------- | --------------- | ------------- | ---------------------------------- | ------------------- | ------------ | -------------- |
 | Characters | yes    | per NPC | yes     | yes             | yes           | yes                                | yes                 | yes          | yes            |
 | Citizens   | yes    | per NPC | yes     |                 | yes           | yes                                | yes                 | yes          | cannot be read |
+| CustomNPCs | yes    | per NPC |         |                 |               | skin and equipment                 |                     |              | not in the API |
 | FancyNpcs  |        | per NPC | yes     | fixed           | yes           | yes                                | yes                 |              | yes            |
 | NPC-Plugin |        | per NPC | yes     |                 |               | yes                                | yes                 |              | not in the API |
 | ZNPCsPlus  |        | per NPC |         | yes             | yes           | yes, depending on the type         |                     |              | cannot be read |
@@ -24,7 +25,7 @@ We compared the NPC plugins that have an API and are free:
 - **Characters are identified by the ID of the plugin,** a string. Names are not unique in Citizens and NPC-Plugin, and numbers are not unique between the registries of Citizens. The name is only an argument of `createCharacter`, because FancyNpcs and ZNPCsPlus need one.
 - **A character always has a location,** also while it is not spawned. An NPC that never was anywhere, or whose world is not loaded, is left out of the lookups. That removes `Optional` from every use.
 - **`setSpawned` is one switch** for spawning, despawning and respawning. A character of Citizens whose chunk is not loaded has no entity and still counts as spawned, because it comes back with the chunk.
-- **The entity is native access,** `unwrap(Entity.class)`, because only Citizens and Characters have one. `getCharacter(Entity)` stays, since callers start from an event with an entity, and is empty elsewhere.
+- **The entity is native access,** `unwrap(Entity.class)`, because only Citizens, CustomNPCs and Characters have one. `getCharacter(Entity)` stays, since callers start from an event with an entity, and is empty elsewhere.
 - **`canCreate` tells which types a plugin has,** and `createCharacter` fails for the others. Characters that look like players are the default.
 - **Features depend on the character.** Only players have a skin and a place in the tab list, and only living entities equipment and a size. ZNPCsPlus tells which properties a type has.
 - **`Persistence`, `Viewers`, `ViewPermission`, `ClickAction` and `ClickType` are shared with holograms** and moved to packages of their own. A caller that hides holograms and characters needs to learn that once.
@@ -58,3 +59,8 @@ We looked at Adyeshach as well. Its API is written in Kotlin on top of the Taboo
 - ZNPCsPlus shows the text of a hologram as the name. The display name are its lines without items. Skins that it looks up for each player who sees the NPC are not returned.
 - ZNPCsPlus 2.0.0 does not enable on Minecraft 26.4, and the tested snapshot of 2.1 neither on 26.4 nor on 26.3. It is therefore not part of the default profiles of the integrity check. It was tested with a snapshot and `--paper 26.1.2`, where the bot cannot join.
 - Real clicks are not covered by the integrity check, only that ServiceIO listens to them.
+- CustomNPCs writes its file on another thread and does not wait for the previous write. Two changes in a row can mix in the file, and it then loads no NPC at all. The provider saves one after the other, and a change completes when it is written. Commands of the plugin can still interfere.
+- CustomNPCs reports clicks with an event the server finds no listeners for, so the provider adds its listener itself. Only right clicks on interactive NPCs are reported, and new characters are interactive. Administrators who sneak open the editor instead.
+- CustomNPCs keeps skins differently in 1.8 and 1.9, so the provider reads the skin of the entity, which it gets by reflection.
+- CustomNPCs shows changes only after the NPC is spawned again, which the provider does. It spawns all NPCs after a restart and cannot move one to another world. Its lines are one display name with line breaks.
+- CustomNPCs is resolved from Modrinth, because JPM cannot build it from Git. 1.8.2 supports Minecraft up to 26.2 and 1.9.0-pre1 up to 26.3, so the integrity check covers it on Paper 26.3 without the bot.

@@ -79,7 +79,9 @@ import java.util.zip.ZipFile;
  *         <li>{@code holograms}: TheNextLvl's Holograms, which implements ServiceIO's hologram service itself</li>
  *         <li>{@code decent-holograms}: DecentHolograms, on Paper 26.3 and without the bot, because it does not start on
  *         26.4 yet</li>
- *         <li>{@code packet-holograms}: GHolo and HologramLib, the latter with packetevents</li>
+ *         <li>{@code custom-npcs}: CustomNPCs and Illusion, on Paper 26.3 and without the bot, because they do not start
+ *         on 26.4 yet</li>
+ *         <li>{@code packet-holograms}: GHolo, AdvancedDisplays and HologramLib, the latter with packetevents</li>
  *         <li>{@code essentials}, {@code excellent-economy}, {@code player-points}, {@code ez-economy},
  *         {@code z-essentials}: one natively supported economy each; most of them are also tested through their
  *         Vault economy</li>
@@ -154,6 +156,15 @@ public final class Integrity {
     private static final Plugin GROUP_MANAGER = new Plugin("GroupManager", "GroupManager-3.2.jar",
             "https://github.com/ElgarL/GroupManager/releases/download/v3.2/GroupManager.jar", "SHA-256",
             "7c9fa7e2ea5b3ff2b114be876b2521976408e78ec1587ee56f4aae65521f30ef");
+    private static final Plugin ADVANCED_DISPLAYS = new Plugin("AdvancedDisplays", "AdvancedDisplays-1.7.3.jar",
+            "https://cdn.modrinth.com/data/tDoPNQrP/versions/M8sJ9a23/AdvancedDisplays-1.7.3.jar", "SHA-512",
+            "b4ba791a1a09021131a8c3d343b0c5499765137a3a8c41fabefc98ca41da10d8a9acd1aea388b94a4ed19b8138a0b459b6eb065fc8b1c6fbf73022bbb9241909");
+    private static final Plugin CUSTOM_NPCS = new Plugin("CustomNPCs", "customnpcs-1.9.0-pre1-all.jar",
+            "https://cdn.modrinth.com/data/ptXUpAzg/versions/JYbzWCF3/customnpcs-1.9.0-pre1-all.jar", "SHA-512",
+            "7b5406fa6166a987c32c7d40b3b3844217845d2f070ff6bf701ab82a710136be6bafce4d6d97e073f5dd727827626febfb3c70e155b5734322a6ed0bb718678b");
+    private static final Plugin ILLUSION = new Plugin("Illusion", "illusion-plugin-3.0.18.jar",
+            "https://repo.travja.dev/snapshots/studio/magemonkey/illusion-plugin/3.0.18-SNAPSHOT/illusion-plugin-3.0.18-20261003.033325-1.jar", "SHA-512",
+            "748ddca40febeb170e09fbe088affbce0c4ed5a44510c7620364af2c65069a31f2de67fd73aba61b8b1d8bc160a6c753e5f61c83d97c5843efe859703f8623fe");
     private static final Plugin GHOLO = new Plugin("GHolo", "GHolo-2.7.0.jar",
             "https://cdn.modrinth.com/data/3jCj3ElB/versions/NwMrO0Y3/GHolo-2.7.0.jar", "SHA-512",
             "175ac682e08e49dfe55d4748d387df5c6cf597235dad9be4395aa31f96e65eb005fe9e6041b3d4765396bf403c11ec692580a62537aedfd36a54cf57ba78e7d3");
@@ -284,12 +295,12 @@ public final class Integrity {
             "316b20b4d48cbec6a6ab61e508c09a18efa6c09d5d18646c2d8bdd0d433b78f7a4aa4f6a75fbac8a5b046dd0e54d028813ceea7764e35bb5e014c85030ca1421");
 
     private static final Map<String, List<Plugin>> PROFILES = profiles();
-    private static final List<String> DEFAULT_PROFILES = List.of("default", "legacy", "holograms", "packet-holograms", "decent-holograms",
+    private static final List<String> DEFAULT_PROFILES = List.of("default", "legacy", "holograms", "packet-holograms", "decent-holograms", "custom-npcs",
             "protection", "islands", "claims", "iridium-skyblock", "block-logs",
             "essentials", "excellent-economy", "player-points", "ez-economy", "z-essentials", "open-eco", "banks",
             "redis-economy", "total-economy", "vaultunlocked-2.15");
     private static final Map<String, Backend> BACKENDS = Map.of("redis-economy", Backend.REDIS, "total-economy", Backend.MARIADB);
-    private static final Map<String, String> PAPER = Map.of("block-logs", "26.3@278", "iridium-skyblock", "26.3@278", "decent-holograms", "26.3@278");
+    private static final Map<String, String> PAPER = Map.of("block-logs", "26.3@278", "iridium-skyblock", "26.3@278", "decent-holograms", "26.3@278", "custom-npcs", "26.3@278");
     private static final Duration DATABASE_TIMEOUT = Duration.ofSeconds(30);
 
     private static final Pattern LOCKED_PAPER = Pattern.compile(
@@ -301,8 +312,8 @@ public final class Integrity {
     private static final Pattern BOT_JOINED = Pattern.compile("\\b" + BOT_NAME + " joined the game");
     private static final Pattern BOT_LEFT = Pattern.compile("\\b" + BOT_NAME + " lost connection: (.*)");
     private static final Pattern DONE = Pattern.compile("Done \\(\\d+(?:[.,]\\d+)?s\\)!");
-    private static final Pattern ENABLING = Pattern.compile("\\[([^\\]]+)\\] Enabling \\1");
-    private static final Pattern DISABLING = Pattern.compile("\\[([^\\]]+)\\] Disabling \\1");
+    private static final Pattern ENABLING = Pattern.compile("\\[[^\\]]+\\] Enabling (.+) v");
+    private static final Pattern DISABLING = Pattern.compile("\\[[^\\]]+\\] Disabling (.+) v");
     private static final Pattern PLUGIN_FAILED = Pattern.compile(
             "(?:Error occurred while enabling (\\S+))|(?:Could not load '[^']*?([^/\\\\']+)\\.jar')");
     private static final Pattern SCENARIO = Pattern.compile(
@@ -372,9 +383,10 @@ public final class Integrity {
         final var profiles = new LinkedHashMap<String, List<Plugin>>();
         profiles.put("default", List.of(LUCKPERMS, PLACEHOLDER_API, CITIZENS, FANCY_NPCS, NPC_PLUGIN, FANCY_HOLOGRAMS_3));
         profiles.put("decent-holograms", List.of(DECENT_HOLOGRAMS));
+        profiles.put("custom-npcs", List.of(CUSTOM_NPCS, ILLUSION));
         profiles.put("legacy", List.of(GROUP_MANAGER, FANCY_HOLOGRAMS_2));
         profiles.put("holograms", List.of(HOLOGRAMS));
-        profiles.put("packet-holograms", List.of(GHOLO, PACKET_EVENTS, HOLOGRAM_LIB));
+        profiles.put("packet-holograms", List.of(GHOLO, PACKET_EVENTS, HOLOGRAM_LIB, ADVANCED_DISPLAYS));
         profiles.put("essentials", List.of(ESSENTIALS));
         profiles.put("excellent-economy", List.of(NIGHTCORE, EXCELLENT_ECONOMY));
         profiles.put("player-points", List.of(PLAYER_POINTS));

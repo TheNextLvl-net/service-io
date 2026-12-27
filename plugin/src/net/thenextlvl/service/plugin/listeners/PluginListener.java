@@ -16,12 +16,15 @@ import net.thenextlvl.service.plugin.placeholder.economy.UnlockedEconomyPlacehol
 import net.thenextlvl.service.plugin.placeholder.permission.ServicePermissionPlaceholderStore;
 import net.thenextlvl.service.plugin.wrapper.Wrapper;
 import net.thenextlvl.service.protection.ProtectionController;
+import net.thenextlvl.service.providers.advanceddisplays.AdvancedDisplaysController;
 import net.thenextlvl.service.providers.bankaccounts.BankAccountsController;
 import net.thenextlvl.service.providers.bentobox.BentoBoxController;
 import net.thenextlvl.service.providers.bolt.BoltProtectionController;
 import net.thenextlvl.service.providers.citizens.CitizensCharacterController;
 import net.thenextlvl.service.providers.citizens.CitizensListener;
 import net.thenextlvl.service.providers.coreprotect.CoreProtectBlockLog;
+import net.thenextlvl.service.providers.customnpcs.CustomNpcsController;
+import net.thenextlvl.service.providers.customnpcs.CustomNpcsListener;
 import net.thenextlvl.service.providers.decentholograms.DecentHologramController;
 import net.thenextlvl.service.providers.dominion.DominionController;
 import net.thenextlvl.service.providers.essentials.EssentialsEconomyController;
@@ -39,6 +42,7 @@ import net.thenextlvl.service.providers.hologramlib.HologramLibController;
 import net.thenextlvl.service.providers.hologramlib.HologramLibListener;
 import net.thenextlvl.service.providers.husk.HuskClaimsController;
 import net.thenextlvl.service.providers.husk.HuskTownsController;
+import net.thenextlvl.service.providers.illusion.IllusionController;
 import net.thenextlvl.service.providers.iridiumskyblock.IridiumSkyblockController;
 import net.thenextlvl.service.providers.landclaimplugin.LandClaimPluginController;
 import net.thenextlvl.service.providers.luckperms.LuckPermsPermissionController;
@@ -146,6 +150,17 @@ public final class PluginListener implements Listener {
                 Map.entry("ZNPCsPlus", plugin -> {
                     hookService(plugin, CharacterController.class, () -> new ZNpcsPlusController(plugin),
                             controller -> new ZNpcsPlusListener(controller), ServicePriority.Low);
+                }),
+                Map.entry("CustomNPCs", plugin -> {
+                    final var controller = hookService(plugin, CharacterController.class,
+                            () -> new CustomNpcsController(plugin), ServicePriority.Low);
+                    if (controller != null) CustomNpcsListener.register(controller);
+                }),
+                Map.entry("AdvancedDisplays", plugin -> {
+                    hookService(plugin, HologramController.class, () -> new AdvancedDisplaysController(plugin), ServicePriority.Low);
+                }),
+                Map.entry("Illusion", plugin -> {
+                    hookService(plugin, HologramController.class, () -> new IllusionController(plugin), ServicePriority.Low);
                 }),
                 Map.entry("GHolo", plugin -> {
                     hookService(plugin, HologramController.class, () -> new GHoloController(), ServicePriority.Normal);

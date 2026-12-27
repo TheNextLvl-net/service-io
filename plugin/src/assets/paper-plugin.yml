@@ -11,6 +11,10 @@ provides: ["Vault", "VaultUnlocked"]
 folia-supported: true
 dependencies:
   server:
+    AdvancedDisplays:
+      load: "AFTER"
+      required: false
+      join-classpath: true
     BankAccounts:
       load: "AFTER"
       required: false
@@ -20,6 +24,10 @@ dependencies:
       required: false
       join-classpath: true
     CoreProtect:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    CustomNPCs:
       load: "AFTER"
       required: false
       join-classpath: true
@@ -136,6 +144,10 @@ dependencies:
       required: false
       join-classpath: true
     Dominion:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    Illusion:
       load: "AFTER"
       required: false
       join-classpath: true
