@@ -16,7 +16,8 @@
       "style": {
         "CodeBlock2Expr": "off",
         "LocalCanBeFinal": "error",
-        "OnDemandImport": "error"
+        "OnDemandImport": "error",
+        "OptionalUsedAsFieldOrParameterType": "off"
       }
     }
   }
