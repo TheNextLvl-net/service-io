@@ -1,4 +1,4 @@
-# 24. The character API of version 3
+# 18. The character API of version 3
 
 ## Status
 
@@ -21,7 +21,7 @@ We compared the NPC plugins that have an API and are free:
 
 ## Decision
 
-- **A character is what every plugin has:** an ID, a type, a display name, a location, whether it is spawned, and whether a player can see it. Everything else is a feature, as in [ADR 22](0022-permission-api.md) and [ADR 23](0023-hologram-api.md).
+- **A character is what every plugin has:** an ID, a type, a display name, a location, whether it is spawned, and whether a player can see it. Everything else is a feature, as in [ADR 16](0016-permission-api.md) and [ADR 17](0017-hologram-api.md).
 - **Characters are identified by the ID of the plugin,** a string. Names are not unique in Citizens and NPC-Plugin, and numbers are not unique between the registries of Citizens. The name is only an argument of `createCharacter`, because FancyNpcs and ZNPCsPlus need one.
 - **A character always has a location,** also while it is not spawned. An NPC that never was anywhere, or whose world is not loaded, is left out of the lookups. That removes `Optional` from every use.
 - **`setSpawned` is one switch** for spawning, despawning and respawning. A character of Citizens whose chunk is not loaded has no entity and still counts as spawned, because it comes back with the chunk.
@@ -30,9 +30,8 @@ We compared the NPC plugins that have an API and are free:
 - **Features depend on the character.** Only players have a skin and a place in the tab list, and only living entities equipment and a size. ZNPCsPlus tells which properties a type has.
 - **`Persistence`, `Viewers`, `ViewPermission`, `ClickAction` and `ClickType` are shared with holograms** and moved to packages of their own. A caller that hides holograms and characters needs to learn that once.
 - **Clicks are an event,** `PlayerInteractCharacterEvent`, and not a feature as for holograms: every plugin reports them. The event has a `ClickType`, which includes whether the player sneaks.
-- **Changes are effects that switch threads themselves.** FancyNpcs changes run on its own thread, where it wants its spawn events, and nothing blocks anymore.
+- **Changes are effects that switch threads themselves.** FancyNpcs changes run on its own thread, where it wants its spawn events.
 - **ServiceIO only wraps what a plugin has.** It does not make characters invulnerable, turn their heads or save them.
-- **Capabilities are gone.** Characters were the last to use them, so the package `capability` is removed.
 
 Removed because the plugins do not share it: trackers, attributes, health, navigation and lookups by world or player. Use `unwrap` for the NPC of the plugin.
 
@@ -57,7 +56,7 @@ We looked at Adyeshach as well. Its API is written in Kotlin on top of the Taboo
 - NPC-Plugin cannot move an NPC to another world, and shows an NPC that is not spawned to administrators.
 - NPC-Plugin only has a build of its API on JitPack. JPM cannot build it from Git, because it needs Minecraft's own classes.
 - ZNPCsPlus shows the text of a hologram as the name. The display name are its lines without items. Skins that it looks up for each player who sees the NPC are not returned.
-- ZNPCsPlus 2.0.0 does not enable on Minecraft 26.4, and the tested snapshot of 2.1 neither on 26.4 nor on 26.3. It is therefore not part of the default profiles of the integrity check. It was tested with a snapshot and `--paper 26.1.2`, before the bot could join there.
+- ZNPCsPlus 2.0.0 does not enable on Minecraft 26.4, and the tested snapshot of 2.1 neither on 26.4 nor on 26.3. It is therefore not part of the default profiles of the integrity check. It was tested with a snapshot and `--paper 26.1.2`, without a player.
 - Real clicks are not covered by the integrity check, only that ServiceIO listens to them.
 - CustomNPCs writes its file on another thread and does not wait for the previous write. Two changes in a row can mix in the file, and it then loads no NPC at all. The provider saves one after the other, and a change completes when it is written. Commands of the plugin can still interfere.
 - CustomNPCs reports clicks with an event the server finds no listeners for, so the provider adds its listener itself. Only right clicks on interactive NPCs are reported, and new characters are interactive. Administrators who sneak open the editor instead.

@@ -1,4 +1,4 @@
-# 9. Wrapping Vault banks
+# 7. Wrapping Vault banks
 
 ## Status
 

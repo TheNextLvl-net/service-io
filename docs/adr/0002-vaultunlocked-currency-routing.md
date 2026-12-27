@@ -10,7 +10,7 @@ VaultUnlocked offers balance, deposit and withdraw overloads with a currency onl
 
 ## Decision
 
-Accounts have no world since [ADR 20](0020-economy-api.md). For every `VaultUnlockedAccount`:
+Accounts have no world since [ADR 14](0014-economy-api.md). For every `VaultUnlockedAccount`:
 
 - the default currency uses the global overloads `(plugin, uuid[, amount])`;
 - any other currency uses the overloads with a world name, passing the server's primary world (`Bukkit.getWorlds().getFirst().getName()`), which VaultUnlocked documents as the "default world".

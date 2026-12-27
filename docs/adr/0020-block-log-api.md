@@ -1,4 +1,4 @@
-# 26. The block log API of version 3
+# 20. The block log API of version 3
 
 ## Status
 

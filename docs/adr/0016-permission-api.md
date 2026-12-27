@@ -1,4 +1,4 @@
-# 22. The permission API of version 3
+# 16. The permission API of version 3
 
 ## Status
 
@@ -13,7 +13,7 @@ We looked for other permission plugins to support. Apart from LuckPerms and Grou
 ## Decision
 
 - **One service.** `PermissionController` has users and groups. Both are a `PermissionHolder`. `GroupController`, `GroupHolder`, `ChatController`, `ChatProfile`, `Display` and `MetadataHolder` are gone.
-- **Users and groups are handles,** like accounts (see [ADR 20](0020-economy-api.md)). `getUser` and `getGroup` load nothing and always return one. Whether a group exists is told by `exists()`.
+- **Users and groups are handles,** like accounts (see [ADR 14](0014-economy-api.md)). `getUser` and `getGroup` load nothing and always return one. Whether a group exists is told by `exists()`.
 - **Everything that can require IO is an effect,** and a change completes once the provider saved it. It produces whether something changed, and fails if it could not be saved. GroupManager saves on its own schedule, so there a change completes once it applies.
 - **Cached reads for chat formats.** `getCachedPrefix`, `getCachedSuffix` and `getCachedPermission` answer from memory or not at all.
 - **The world is a scope,** selected with `in(world)`, instead of a second variant of every method. Without a world, single values are what applies to the holder right now, and lists contain what is set for every world.
@@ -33,7 +33,6 @@ Removed because the plugins do not share it: display names. LuckPerms has them o
 
 ## Consequences and known problems
 
-- Every implementation and caller of the three services has to change. Version 3 is unreleased, so it ships with the major version.
 - With LuckPerms, reads include what is limited to this server or another static context, but changes apply without one. Removing a permission that is set for the server only does nothing.
 - LuckPerms does not report the expiry of a node through this API, so a conversion makes temporary permissions and groups permanent.
 - The API does not tell that a change is transient, as it is with SuperPerms.

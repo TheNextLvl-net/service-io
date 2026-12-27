@@ -1,4 +1,4 @@
-# 16. Shipping the removed VaultUnlocked classes
+# 10. Shipping the removed VaultUnlocked classes
 
 ## Status
 
@@ -17,7 +17,7 @@ They are replaced by the interfaces `ChatUnlocked` and `PermissionUnlocked`, a n
 
 VaultUnlocked 2.21.0 itself provides no compatibility for the removal. Its release jars contain neither class, and nothing in them maps references to the old classes onto the new interfaces. A plugin compiled against the removed classes fails on a server running VaultUnlocked 2.21.0.
 
-Shipping 2.21 alone would make any plugin compiled against the old `vault2` chat or permission API fail with `NoClassDefFoundError`, and ServiceIO's own wrappers and the SuperPerms provider would no longer compile.
+Shipping 2.21 alone would make any plugin compiled against the old `vault2` chat or permission API fail with `NoClassDefFoundError`.
 
 jpm resolves one version of a runtime dependency for the whole workspace, so 2.15 and 2.21 cannot both be depended on.
 
@@ -35,5 +35,5 @@ The two classes live unchanged in the workspace module `compat/vault-unlocked-le
 - This goes beyond what VaultUnlocked offers: such plugins run on ServiceIO but not on VaultUnlocked 2.21.0. Upstream's behaviour is therefore no reason to drop the module.
 - The bundle contains classes in `net.milkbowl.vault2.*` that upstream no longer provides. If a server also runs another plugin that ships VaultUnlockedAPI, which copy is loaded depends on class loading order, as it already does for the rest of the API.
 - `ChatUnlocked` and `PermissionUnlocked` are not wrapped or provided yet. Plugins that look them up through the services manager find nothing until wrappers and a SuperPerms implementation are added.
-- `AsyncEconomy` is not offered either. ServiceIO's VaultUnlocked economies do not tell that they support it, so plugins use the synchronous methods, which can wait for a database ([ADR 7](0007-synchronous-bridge-resolution.md)).
+- `AsyncEconomy` is not offered either. ServiceIO's VaultUnlocked economies do not tell that they support it, so plugins use the synchronous methods, which can wait for a database ([ADR 5](0005-synchronous-bridge-resolution.md)).
 - The legacy module is maintained by hand. It can be removed once ServiceIO no longer needs to support plugins built against the removed classes, which would be a breaking change.

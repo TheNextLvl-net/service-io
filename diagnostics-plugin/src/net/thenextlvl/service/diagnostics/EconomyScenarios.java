@@ -62,7 +62,7 @@ final class EconomyScenarios {
     }
 
     /**
-     * Creates an account for a player with a random name who never joined, so real accounts are never touched (see ADR 6).
+     * Creates an account for a player with a random name who never joined, so real accounts are never touched (see ADR 12).
      * Economies may refuse that, which skips the other steps. If the economy cannot delete accounts, the scenario leaves the account behind and only runs on request.
      */
     private static Scenario lifecycle(final String subject, final EconomyController controller, final AccountCreation creation) {

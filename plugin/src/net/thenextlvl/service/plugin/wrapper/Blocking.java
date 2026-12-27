@@ -17,7 +17,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * Bounded waiting for ServiceIO effects inside the synchronous Vault APIs.
  * <p>
  * Every timeout, failure and interruption is logged with the service involved, and the fallback value is returned
- * instead. See {@code docs/adr/0007-synchronous-bridge-resolution.md}.
+ * instead. See {@code docs/adr/0005-synchronous-bridge-resolution.md}.
  */
 public final class Blocking {
     /**

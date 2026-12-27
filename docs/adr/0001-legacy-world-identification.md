@@ -18,5 +18,4 @@ ServiceIO identifies worlds by `World` objects. Vault and VaultUnlocked identify
 ## Consequences
 
 - Lookups in both directions round-trip consistently.
-- A legacy name that does not match a loaded world resolves to no world. The bridges then fall back to the global scope (see [ADR 8](0008-multi-world-fallback.md)).
-- Internal bookkeeping should key on `World` objects, not names. The locks of accounts no longer contain a world, because accounts have none since [ADR 20](0020-economy-api.md).
+- A legacy name that does not match a loaded world resolves to no world. The bridges then fall back to the global scope (see [ADR 6](0006-multi-world-fallback.md)).

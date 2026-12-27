@@ -1,4 +1,4 @@
-# 31. Plugins that are only hooked are called on the caller's thread
+# 25. Plugins that are only hooked are called on the caller's thread
 
 ## Status
 

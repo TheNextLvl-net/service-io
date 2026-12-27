@@ -1,4 +1,4 @@
-# 23. The hologram API of version 3
+# 17. The hologram API of version 3
 
 ## Status
 
@@ -25,7 +25,7 @@ We compared the hologram plugins that have an API:
 - **Lines are values.** `HologramLine` is sealed: `TextLine`, `ItemLine`, `BlockLine`, `EntityLine` and `PagedLine`. A hologram has a list of them, and `editLines` changes that list like any other. One method replaces adding, inserting, replacing, removing, swapping and moving.
 - **Text is a component,** which every plugin can show, instead of a string in the format of one plugin. `TextLine` flattens it, so lines that look the same are equal, and `split` makes one line for each line break.
 - **`canDisplay` answers for a list of lines** whether a new hologram can show them. It is not a feature, because it depends on the combination: FancyHolograms shows an item or text but not both. Creating or changing a hologram with other lines fails with `UnsupportedOperationException` and changes nothing.
-- **Everything not every plugin has is a feature** of the hologram, as in [ADR 22](0022-permission-api.md): `Persistence`, `Viewers`, `ViewPermission`, `Pages` and `Styling`. The capabilities of holograms are gone.
+- **Everything not every plugin has is a feature** of the hologram, as in [ADR 16](0016-permission-api.md): `Persistence`, `Viewers`, `ViewPermission`, `Pages` and `Styling`. The capabilities of holograms are gone.
 - **The style belongs to the hologram** and is one immutable `HologramStyle`, changed with `editStyle`. It has every property at least two plugins share. Plugins ignore what they do not have, so `getStyle` tells what was kept.
 - **A line can have settings of its own:** an offset, a style that replaces the one of the hologram, and a view permission. GHolo and Holograms have all three, DecentHolograms has no style. FancyHolograms and HologramLib show all lines with one entity and have none. `canDisplay` answers for settings too, and a conversion leaves out what the target does not have and warns about it.
 - **ServiceIO only wraps what a plugin has.** It does not imitate missing features and saves nothing itself. Paged lines are the example: ServiceIO could turn the pages of a line on a timer, but then it would have to save them next to the plugin, which only knows the page it shows, and both would disagree as soon as someone edits the hologram with the plugin. So only plugins with such lines display a `PagedLine`, which are TheNextLvl's Holograms and AdvancedDisplays, and `canDisplay` tells. The pages of a whole hologram, which players turn, are `Pages`.
@@ -49,7 +49,6 @@ Removed because the plugins do not share it: renaming, interpolation and rotatio
 - DecentHolograms makes every hologram clickable while anyone listens to its click event, which puts invisible entities in front of players. ServiceIO only listens while there is a handler.
 - DecentHolograms and HologramLib do not tell which line was clicked. FancyHolograms and GHolo have no clicks on holograms in their API.
 - DecentHolograms only plays sounds of the game, without a source.
-- Every implementation has to be rewritten, including the one in TheNextLvl's Holograms.
 - TheNextLvl's Holograms got pages for this API, and paged lines are its own, so each player has a page of their own there. It only has styles of lines. The style of a hologram is remembered until a restart, after which it is that of the first line. Click actions belong to lines as well: all lines of a page get them, and a page without lines keeps none.
 - DecentHolograms keeps the type, enchantment glint, skull and custom model data of an item, GHolo only its type. FancyHolograms, DecentHolograms and GHolo keep only the type of a block. `getLines` returns what was kept.
 - DecentHolograms has text with colors and decorations only. Fonts, hover and click events are lost, and an `&` followed by a color code in text becomes a color.

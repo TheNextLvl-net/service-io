@@ -15,7 +15,7 @@ import java.util.UUID;
 
 /**
  * Finds users and groups by the names of players and worlds, which is how Vault identifies them. An unknown world
- * selects the global scope, see {@code docs/adr/0008-multi-world-fallback.md}.
+ * selects the global scope, see {@code docs/adr/0006-multi-world-fallback.md}.
  *
  * @param controller the permission provider
  * @param server     the server

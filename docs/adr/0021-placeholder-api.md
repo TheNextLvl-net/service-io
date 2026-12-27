@@ -1,4 +1,4 @@
-# 27. The placeholder API of version 3
+# 21. The placeholder API of version 3
 
 ## Status
 
@@ -38,5 +38,5 @@ A plugin that offers placeholders has to write an expansion for PlaceholderAPI a
 - MiniPlaceholders only knows online players, so its player placeholders stay in a text about an offline player.
 - In the argument of a click event or an insertion, only `%placeholders%` are replaced, and only by values without quotes, colons, backslashes and angle brackets. Anything else could end the argument.
 - MiniMessage tags in values of other PlaceholderAPI expansions are shown as text, for example in a prefix of LuckPerms. `<serviceio_prefix>` and `%serviceio_prefix%` apply them.
-- `%serviceio_displayname%` and the formatted balances now contain color codes in PlaceholderAPI if the display name or the currency has colors.
+- `%serviceio_displayname%` and the formatted balances contain color codes in PlaceholderAPI if the display name or the currency has colors.
 - The first expansion with a name wins. ServiceIO logs a warning for the second one.

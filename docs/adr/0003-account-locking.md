@@ -12,11 +12,10 @@ Accepted
 
 `AccountLocks` keeps one `ReentrantLock` per underlying account, keyed by the wrapped economy (compared by identity) and the owner's UUID, or the bank name for banks. Locks are created on first use and removed once no thread holds or waits for them. `deposit`, `withdraw` and `setBalance` run while holding the lock, each as one effect step. Waiting is limited to 1 second; on timeout the transaction is rejected with `FAILURE` and a warning is logged.
 
-The lock is held only for the duration of that step (see [ADR 17](0017-effects.md)). A step runs from start to end on one thread, and an effect only switches thread between steps, so the lock is always acquired and released on the same thread, as `ReentrantLock` requires. No lock is ever held across a step boundary; an effect that needs several transactions to be atomic has to put them into one step.
+The lock is held only for the duration of that step (see [ADR 11](0011-effects.md)). A step runs from start to end on one thread, and an effect only switches thread between steps, so the lock is always acquired and released on the same thread, as `ReentrantLock` requires. No lock is ever held across a step boundary; an effect that needs several transactions to be atomic has to put them into one step.
 
 ## Alternatives considered
 
-- **Striped monitors** (the first implementation): unrelated accounts shared stripes, waits could not time out, and worlds were keyed by name (see [ADR 1](0001-legacy-world-identification.md)).
 - **Making the lock an effect** (acquire in one step, release in an `ensuring` finalizer): a `ReentrantLock` must be released by the thread that acquired it, and the finalizer may run on another thread after a context switch. The calls into Vault are synchronous anyway, so a lock around one synchronous call is the simplest correct design.
 - **Verifying the resulting balance and correcting it:** an outside deposit or withdrawal between the read and the write produces the same result as "set, then deposit", so a check cannot tell harmless interleavings from lost updates and would raise false alarms. The harmful case, another party's own read-then-write from a stale balance, lands after our write and is invisible to us. Rejected.
 
