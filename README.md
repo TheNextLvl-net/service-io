@@ -34,7 +34,7 @@ reports what could not be copied. The source is not changed.
 the spawn protection of the server. Its author does not have to support yours in particular.
 
 **Does not freeze the server.** Vault makes the server wait until an economy or permission plugin has loaded its data.
-Plugins that use the API of ServiceIO go on, and get the answer when it is there. What is in memory is as fast as with Vault.
+ServiceIO loads the data of all plugins it supports natively in the background, and plugins that use its API get the answer when it is there. What is in memory is as fast as with Vault.
 
 [![100 balances from an economy that needs 1 ms for each freeze the server for 105 ms with Vault and VaultUnlocked, and for less than half a millisecond with ServiceIO. A permission check in memory takes 90 ns with all three.](https://raw.githubusercontent.com/TheNextLvl-net/service-io/main/docs/performance.svg)](https://thenextlvl.net/docs/serviceio/performance)
 
