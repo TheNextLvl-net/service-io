@@ -10,6 +10,8 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.milkbowl.vault.chat.Chat;
 import net.milkbowl.vault.economy.Economy;
 import net.milkbowl.vault.permission.Permission;
+import net.milkbowl.vault2.chat.ChatUnlocked;
+import net.milkbowl.vault2.permission.PermissionUnlocked;
 import net.thenextlvl.service.Controller;
 import net.thenextlvl.service.blocklog.BlockLogController;
 import net.thenextlvl.service.character.CharacterController;
@@ -157,7 +159,9 @@ final class ServiceInfoCommand extends SimpleCommand {
                 source(Permission.class, "Vault", Permission::getName),
                 source(Chat.class, "Vault Chat", Chat::getName),
                 source(net.milkbowl.vault2.permission.Permission.class, "VaultUnlocked", net.milkbowl.vault2.permission.Permission::getName),
-                source(net.milkbowl.vault2.chat.Chat.class, "VaultUnlocked Chat", net.milkbowl.vault2.chat.Chat::getName));
+                source(net.milkbowl.vault2.chat.Chat.class, "VaultUnlocked Chat", net.milkbowl.vault2.chat.Chat::getName),
+                source(PermissionUnlocked.class, "PermissionUnlocked", PermissionUnlocked::getName),
+                source(ChatUnlocked.class, "ChatUnlocked", ChatUnlocked::getName));
     }
 
     private int infoPlaceholders(final CommandContext<CommandSourceStack> context) {

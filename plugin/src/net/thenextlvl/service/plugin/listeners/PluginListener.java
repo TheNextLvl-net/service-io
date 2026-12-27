@@ -79,6 +79,7 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -256,13 +257,25 @@ public final class PluginListener implements Listener {
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onPluginEnable(final PluginEnableEvent event) {
-        final var consumer = this.registrations.get(event.getPlugin().getName());
+        hook(event.getPlugin());
+    }
+
+    /**
+     * Adds support for the plugins that were enabled before ServiceIO. LuckPerms is one of them if ServiceIO is called
+     * Vault, because it wants to be loaded before it.
+     */
+    public void hookEnabledPlugins() {
+        Arrays.stream(serviceIO.getServer().getPluginManager().getPlugins()).filter(Plugin::isEnabled).forEach(this::hook);
+    }
+
+    private void hook(final Plugin plugin) {
+        final var consumer = this.registrations.get(plugin.getName());
         if (consumer == null) return;
-        if (!event.getPlugin().isEnabled()) {
-            logger.warn("Not adding support for {}, it disabled itself while enabling", event.getPlugin().getName());
+        if (!plugin.isEnabled()) {
+            logger.warn("Not adding support for {}, it disabled itself while enabling", plugin.getName());
             return;
         }
-        consumer.accept(event.getPlugin());
+        consumer.accept(plugin);
     }
 
     /**

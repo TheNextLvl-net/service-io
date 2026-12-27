@@ -8,6 +8,7 @@ import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import net.kyori.adventure.key.Key;
 import net.milkbowl.vault.Vault;
 import net.milkbowl.vault.permission.Permission;
+import net.milkbowl.vault2.permission.PermissionUnlocked;
 import net.thenextlvl.effect.paper.PaperEffects;
 import net.thenextlvl.i18n.ComponentBundle;
 import net.thenextlvl.service.Services;
@@ -24,6 +25,7 @@ import net.thenextlvl.service.plugin.listeners.PluginListener;
 import net.thenextlvl.service.plugin.listeners.ServiceListener;
 import net.thenextlvl.service.plugin.placeholder.ServicePlaceholders;
 import net.thenextlvl.service.plugin.version.PluginVersionChecker;
+import net.thenextlvl.service.plugin.wrapper.vaultunlocked.PermissionUnlockedServiceWrapper;
 import net.thenextlvl.service.protection.ProtectionController;
 import net.thenextlvl.service.providers.spawnprotection.SpawnProtectionController;
 import net.thenextlvl.service.providers.superperms.SuperPermsPermission;
@@ -93,7 +95,9 @@ public final class ServicePlugin extends Vault {
     private void registerServices() {
         getServer().getServicesManager().register(Permission.class, new SuperPermsPermission(this), this, ServicePriority.Lowest);
         getServer().getServicesManager().register(net.milkbowl.vault2.permission.Permission.class, new SuperPermsPermissionUnlocked(this), this, ServicePriority.Lowest);
-        Services.install(new SuperPermsPermissionController(this), ServicePriority.Lowest);
+        final var superPerms = new SuperPermsPermissionController(this);
+        getServer().getServicesManager().register(PermissionUnlocked.class, new PermissionUnlockedServiceWrapper(superPerms, this), this, ServicePriority.Lowest);
+        Services.install(superPerms, ServicePriority.Lowest);
         Services.install(new SpawnProtectionController(this), ServicePriority.Lowest);
         getComponentLogger().debug("Added SuperPerms as backup permission provider and the spawn protection of the server (Lowest)");
     }
@@ -101,7 +105,9 @@ public final class ServicePlugin extends Vault {
     private void registerListeners() {
         getServer().getPluginManager().registerEvents(new ServiceListener(this), this);
         getServer().getPluginManager().registerEvents(new ExpansionListener(this), this);
-        getServer().getPluginManager().registerEvents(new PluginListener(this), this);
+        final var plugins = new PluginListener(this);
+        getServer().getPluginManager().registerEvents(plugins, this);
+        plugins.hookEnabledPlugins();
     }
 
     private void registerCommands() {

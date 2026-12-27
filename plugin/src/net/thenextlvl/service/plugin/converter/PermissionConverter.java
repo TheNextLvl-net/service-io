@@ -13,6 +13,7 @@ import net.thenextlvl.service.permission.feature.PrefixPriorities;
 import net.thenextlvl.service.permission.feature.Prefixes;
 import net.thenextlvl.service.permission.feature.Weight;
 import net.thenextlvl.service.plugin.wrapper.Holders;
+import net.thenextlvl.service.providers.temporary.TemporaryData;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.World;
 import org.bukkit.plugin.Plugin;
@@ -31,6 +32,7 @@ import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Creates the groups first, then fills them, then converts the players, because a group has to exist before another
@@ -73,14 +75,16 @@ final class PermissionConverter extends PlayerConverter<PermissionController> {
                         .map(feature -> set("Weight " + value.getAsInt() + which, feature.setWeight(value.getAsInt()),
                                 feature.getWeight().map(value::equals)))
                         .orElseGet(() -> lost("Weight " + value.getAsInt() + which)));
-        return scopes(group, Group::in, Group::getWorld, this::groupData).flatMap(data -> sequence(data.stream()
+        final var permanent = group instanceof final TemporaryData<?> temporary && temporary.permanent() instanceof final Group without ? without : group;
+        return scopes(permanent, Group::in, Group::getWorld, this::groupData).flatMap(data -> sequence(data.stream()
                 .map(entry -> write(counterpart(entry.holder()), entry.data(), " of group " + describe(entry.holder())))
-                .toList())).flatMap(ignored -> weight);
+                .toList())).flatMap(ignored -> weight).flatMap(ignored -> reportTemporary(group, Group::in, Group::getWorld, which));
     }
 
     @Override
     public Effect<@Nullable Void> convert(final OfflinePlayer player) {
-        final var from = source.getUser(player);
+        final var user = source.getUser(player);
+        final var from = user instanceof final TemporaryData<?> temporary && temporary.permanent() instanceof final User without ? without : user;
         final var to = target.getUser(player);
         return scopes(from, User::in, User::getWorld, this::userData)
                 .flatMap(data -> sequence(data.stream().map(entry -> {
@@ -92,7 +96,24 @@ final class PermissionConverter extends PlayerConverter<PermissionController> {
                 .flatMap(ignored -> from.getFeature(GroupMember.class).map(GroupMember::getPrimaryGroup)
                         .orElseGet(() -> Effect.succeed(Optional.empty())))
                 .flatMap(primary -> primary.map(group -> primaryGroup(to, group, player)).orElseGet(() -> Effect.succeed(true)))
+                .flatMap(ignored -> reportTemporary(user, User::in, User::getWorld, " of player " + describe(player)))
                 .map(ignored -> null);
+    }
+
+    /**
+     * Records a warning for everything of a holder that expires. It is not converted, because it would become permanent.
+     */
+    @CheckReturnValue
+    @Contract(pure = true)
+    private <H extends PermissionHolder> Effect<?> reportTemporary(
+            final H holder, final BiFunction<H, World, H> in, final Function<H, Optional<World>> world, final String which
+    ) {
+        final var holders = Stream.concat(Stream.of(holder), world.apply(holder).isPresent() ? Stream.empty()
+                : plugin.getServer().getWorlds().stream().map(loaded -> in.apply(holder, loaded)));
+        return Effect.all(holders.<Effect<Set<String>>>mapMulti((scoped, effects) -> {
+            if (scoped instanceof final TemporaryData<?> temporary) effects.accept(temporary.getTemporary());
+        }).toList()).tap(found -> found.stream().flatMap(Set::stream).distinct().sorted()
+                .forEach(name -> report.warn(name + which + " is temporary and was not converted")));
     }
 
     @CheckReturnValue

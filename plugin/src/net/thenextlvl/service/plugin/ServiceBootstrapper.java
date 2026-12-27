@@ -4,7 +4,6 @@ import dev.faststats.ErrorTracker;
 import io.papermc.paper.plugin.bootstrap.BootstrapContext;
 import io.papermc.paper.plugin.bootstrap.PluginBootstrap;
 import io.papermc.paper.plugin.bootstrap.PluginProviderContext;
-import org.bukkit.plugin.java.JavaPlugin;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -19,15 +18,15 @@ public final class ServiceBootstrapper implements PluginBootstrap {
     public static final @Nullable String COMPATIBILITY_MODE = System.getenv("COMPATIBILITY_MODE");
     private static final Pattern SEMVER_PATTERN = Pattern.compile("^\\d+\\.\\d+\\.\\d+$");
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Compatibility mode has to change the name of the plugin here. Paper resolves the dependencies by name right
+     * afterwards, and a plugin that is renamed later cannot see the classes of the plugins it depends on.
+     */
     @Override
     public void bootstrap(final BootstrapContext context) {
-    }
-
-    @Override
-    public JavaPlugin createPlugin(final PluginProviderContext context) {
-        final var plugin = PluginBootstrap.super.createPlugin(context);
         resolveCompatibilityVersion(context).ifPresent(version -> enableCompatibilityMode(context, version));
-        return plugin;
     }
 
     private Optional<String> resolveCompatibilityVersion(final PluginProviderContext context) {

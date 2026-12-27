@@ -63,24 +63,36 @@ public final class VaultUnlockedEconomyServiceWrapper implements EconomyControll
 
     @Override
     public Effect<Boolean> createAccount(final OfflinePlayer player) {
-        return Effect.of(() -> {
-            final var owner = player.getUniqueId();
-            if (economy.hasAccount(owner)) return false;
+        final var owner = player.getUniqueId();
+        return exists(owner).flatMap(exists -> {
+            if (exists) return Effect.succeed(false);
             final var name = player.getName();
-            if (name == null) throw new IllegalStateException(
-                    "VaultUnlocked needs a name to create an account, but the server does not know the one of " + owner);
-            if (economy.createAccount(owner, name, true)) return true;
-            throw new IllegalStateException("The economy refused to create an account for " + owner);
+            if (name == null) return Effect.fail(new IllegalStateException(
+                    "VaultUnlocked needs a name to create an account, but the server does not know the one of " + owner));
+            return economy.async().map(async -> Effect.fromFuture(() -> async.createAccount(owner, name, true)))
+                    .orElseGet(() -> Effect.of(() -> economy.createAccount(owner, name, true)))
+                    .tap(created -> {
+                        if (!created)
+                            throw new IllegalStateException("The economy refused to create an account for " + owner);
+                    });
         });
     }
 
     @Override
     public Effect<Boolean> deleteAccount(final UUID owner) {
-        return Effect.of(() -> {
-            if (!economy.hasAccount(owner)) return false;
-            if (economy.deleteAccount(provider.getName(), owner)) return true;
-            throw new IllegalStateException("The economy refused to delete the account of " + owner);
+        return exists(owner).flatMap(exists -> {
+            if (!exists) return Effect.succeed(false);
+            return economy.async().map(async -> Effect.fromFuture(() -> async.deleteAccount(provider.getName(), owner)))
+                    .orElseGet(() -> Effect.of(() -> economy.deleteAccount(provider.getName(), owner)))
+                    .tap(deleted -> {
+                        if (!deleted)
+                            throw new IllegalStateException("The economy refused to delete the account of " + owner);
+                    });
         });
+    }
+
+    private Effect<Boolean> exists(final UUID owner) {
+        return Effect.defer(() -> getAccount(owner).exists());
     }
 
     @Override

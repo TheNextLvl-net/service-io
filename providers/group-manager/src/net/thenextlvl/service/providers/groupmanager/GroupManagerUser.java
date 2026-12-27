@@ -2,6 +2,7 @@ package net.thenextlvl.service.providers.groupmanager;
 
 import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.permission.feature.GroupMember;
+import net.thenextlvl.service.providers.temporary.TemporaryData;
 import org.anjocaido.groupmanager.GroupManager;
 import org.anjocaido.groupmanager.data.Group;
 import org.anjocaido.groupmanager.data.User;
@@ -19,11 +20,13 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @NullMarked
-final class GroupManagerUser extends GroupManagerHolder<User> implements net.thenextlvl.service.permission.User, GroupMember {
+final class GroupManagerUser extends GroupManagerHolder<User> implements net.thenextlvl.service.permission.User, GroupMember, TemporaryData<GroupManagerUser> {
+    private static final String EXPIRY = "|";
+
     private final UUID uuid;
 
-    GroupManagerUser(final GroupManagerPermissionController controller, final UUID uuid, @Nullable final World world) {
-        super(controller, world);
+    GroupManagerUser(final GroupManagerPermissionController controller, final UUID uuid, @Nullable final World world, final boolean permanent) {
+        super(controller, world, permanent);
         this.uuid = uuid;
     }
 
@@ -69,14 +72,38 @@ final class GroupManagerUser extends GroupManagerHolder<User> implements net.the
 
     @Override
     public GroupManagerUser in(final World world) {
-        return new GroupManagerUser(controller, uuid, world);
+        return new GroupManagerUser(controller, uuid, world, permanent);
+    }
+
+    @Override
+    public GroupManagerUser permanent() {
+        return new GroupManagerUser(controller, uuid, world, true);
+    }
+
+    @Override
+    public Effect<Set<String>> getTemporary() {
+        return read(user -> Stream.concat(temporaryPermissions(user), temporaryGroups(user).map(group -> "Group '" + group + "'"))
+                .collect(Collectors.toUnmodifiableSet()), Set.of());
+    }
+
+    /**
+     * Returns the names of the groups that expire, which GroupManager only tells in the form it saves them.
+     */
+    private static Stream<String> temporaryGroups(final User user) {
+        return user.getSaveSubGroupsList().stream()
+                .filter(group -> group.contains(EXPIRY))
+                .map(group -> group.substring(0, group.lastIndexOf(EXPIRY)));
     }
 
     @Override
     public Effect<Set<String>> getGroups() {
-        return read(user -> Stream.concat(Stream.of(user.getGroup()), user.subGroupListCopy().stream())
-                .map(Group::getName)
-                .collect(Collectors.toUnmodifiableSet()), Set.of());
+        return read(user -> {
+            final var expiring = permanent ? temporaryGroups(user).collect(Collectors.toUnmodifiableSet()) : Set.<String>of();
+            return Stream.concat(Stream.of(user.getGroup()), user.subGroupListCopy().stream())
+                    .map(Group::getName)
+                    .filter(group -> !expiring.contains(group))
+                    .collect(Collectors.toUnmodifiableSet());
+        }, Set.of());
     }
 
     @Override

@@ -2,6 +2,7 @@ package net.thenextlvl.service.providers.groupmanager;
 
 import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.permission.feature.Inheritance;
+import net.thenextlvl.service.providers.temporary.TemporaryData;
 import org.anjocaido.groupmanager.GroupManager;
 import org.anjocaido.groupmanager.data.Group;
 import org.anjocaido.groupmanager.data.Variables;
@@ -12,17 +13,18 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * A group of one world. Without a world it is the group of the default world, or else the global group of that name,
  * which users cannot be added to.
  */
 @NullMarked
-final class GroupManagerGroup extends GroupManagerHolder<Group> implements net.thenextlvl.service.permission.Group, Inheritance {
+final class GroupManagerGroup extends GroupManagerHolder<Group> implements net.thenextlvl.service.permission.Group, Inheritance, TemporaryData<GroupManagerGroup> {
     private final String name;
 
-    GroupManagerGroup(final GroupManagerPermissionController controller, final String name, @Nullable final World world) {
-        super(controller, world);
+    GroupManagerGroup(final GroupManagerPermissionController controller, final String name, @Nullable final World world, final boolean permanent) {
+        super(controller, world, permanent);
         this.name = name;
     }
 
@@ -63,7 +65,17 @@ final class GroupManagerGroup extends GroupManagerHolder<Group> implements net.t
 
     @Override
     public GroupManagerGroup in(final World world) {
-        return new GroupManagerGroup(controller, name, world);
+        return new GroupManagerGroup(controller, name, world, permanent);
+    }
+
+    @Override
+    public GroupManagerGroup permanent() {
+        return new GroupManagerGroup(controller, name, world, true);
+    }
+
+    @Override
+    public Effect<Set<String>> getTemporary() {
+        return read(group -> temporaryPermissions(group).collect(Collectors.toUnmodifiableSet()), Set.of());
     }
 
     @Override

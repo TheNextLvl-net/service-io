@@ -29,12 +29,12 @@ Removed because the plugins do not share it: display names. LuckPerms has them o
 
 - **Keeping three services with a common base:** keeps the three registrations, which can come from different plugins, and the question which one to ask.
 - **Groups and prefixes in the core, with `supportsGroups()` and `supportsPrefixes()`:** shorter calls, but callers have to know that they must check first, and a flag can disagree with the implementation, which is why the economy has none.
-- **Expiring permissions and other contexts than the world:** only LuckPerms has them. Use `unwrap(LuckPerms.class)`.
+- **Expiring permissions and other contexts than the world:** too few plugins have them. For LuckPerms, use `unwrap(LuckPerms.class)`.
 
 ## Consequences and known problems
 
 - With LuckPerms, reads include what is limited to this server or another static context, but changes apply without one. Removing a permission that is set for the server only does nothing.
-- LuckPerms does not report the expiry of a node through this API, so a conversion makes temporary permissions and groups permanent.
+- The API does not report when a permission or group expires. LuckPerms and GroupManager tell the conversion through the internal interface `TemporaryData`, so that it can leave out what is temporary.
 - The API does not tell that a change is transient, as it is with SuperPerms.
 - Vault cannot create groups, deny permissions, list the permissions of a group or change the primary group. Changes to a prefix on Vault are checked by reading it back, because Vault's setters return nothing; for a plugin that applies them later they report `false`.
 - The setters of the Vault chat bridge do not wait for the change. A failure is logged.

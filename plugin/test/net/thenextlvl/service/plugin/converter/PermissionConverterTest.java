@@ -2,17 +2,20 @@ package net.thenextlvl.service.plugin.converter;
 
 import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.permission.PermissionController;
+import net.thenextlvl.service.permission.User;
 import net.thenextlvl.service.permission.feature.GroupMember;
 import net.thenextlvl.service.permission.feature.Groups;
 import net.thenextlvl.service.permission.feature.Inheritance;
 import net.thenextlvl.service.permission.feature.Prefixes;
 import net.thenextlvl.service.plugin.Fakes;
 import net.thenextlvl.service.plugin.MemoryPermissions;
+import net.thenextlvl.service.providers.temporary.TemporaryData;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.World;
 import org.bukkit.plugin.Plugin;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Proxy;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -57,6 +60,29 @@ class PermissionConverterTest {
 
         await(target.getGroup("vip").require(Prefixes.class).setPrefix(null));
         assertEquals(Optional.empty(), await(converted.require(Prefixes.class).getPrefix()), "the user got a copy of the prefix of the group");
+    }
+
+    @Test
+    void leavesOutWhatIsTemporary() {
+        final var user = source.getUser(alice);
+        await(user.addPermission("home"));
+        await(user.addPermission("trial"));
+        final var permanent = Fakes.fake(User.class, "permanent", Map.of("in", arguments -> user.in((World) arguments[0]),
+                "getWorld", arguments -> Optional.empty(), "getUniqueId", arguments -> alice.getUniqueId(),
+                "getPermissions", arguments -> Effect.succeed(Map.of("home", true)), "getFeature", arguments -> Optional.empty()));
+        final var temporary = (User) Proxy.newProxyInstance(User.class.getClassLoader(), new Class<?>[]{User.class, TemporaryData.class},
+                (proxy, method, arguments) -> switch (method.getName()) {
+                    case "permanent" -> permanent;
+                    case "getTemporary" -> Effect.succeed(Set.of("Permission trial"));
+                    default -> method.invoke(user, arguments);
+                });
+        final var from = Fakes.fake(PermissionController.class, "Timed", Map.of("getUser", arguments -> temporary,
+                "getFeature", arguments -> arguments[0] == Groups.class ? Optional.of(source) : Optional.empty()));
+        final var converter = new PermissionConverter(plugin, from, target);
+        await(converter.convert(alice));
+        assertEquals(Map.of("home", true), await(target.getUser(alice).getPermissions()));
+        assertEquals(1, converter.report().warnings().size(), converter.report().warnings()::toString);
+        assertTrue(converter.report().warnings().getFirst().startsWith("Permission trial of player "));
     }
 
     @Test

@@ -2,8 +2,10 @@ package net.thenextlvl.service.plugin.wrapper.vaultunlocked;
 
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.milkbowl.vault2.economy.AccountPermission;
+import net.milkbowl.vault2.economy.AsyncEconomy;
 import net.milkbowl.vault2.economy.Economy;
 import net.milkbowl.vault2.economy.EconomyResponse;
+import net.milkbowl.vault2.economy.MultiEconomyResponse;
 import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.economy.Account;
 import net.thenextlvl.service.economy.EconomyController;
@@ -16,6 +18,7 @@ import net.thenextlvl.service.plugin.wrapper.Amounts;
 import net.thenextlvl.service.plugin.wrapper.Blocking;
 import net.thenextlvl.service.plugin.wrapper.Messages;
 import net.thenextlvl.service.plugin.wrapper.Wrapper;
+import org.bukkit.Server;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.Contract;
 import org.jspecify.annotations.Nullable;
@@ -32,12 +35,14 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static net.milkbowl.vault2.economy.EconomyResponse.ResponseType.FAILURE;
+import static net.milkbowl.vault2.economy.EconomyResponse.ResponseType.NOT_IMPLEMENTED;
 import static net.milkbowl.vault2.economy.EconomyResponse.ResponseType.SUCCESS;
 
 @SuppressWarnings("deprecation")
 public final class VaultUnlockedEconomyServiceWrapper implements Economy, Wrapper {
     private final EconomyController economyController;
     private final @Nullable AccountCreation creation;
+    private final AsyncEconomy async;
     private final Plugin plugin;
 
     public VaultUnlockedEconomyServiceWrapper(final EconomyController economyController, final Plugin plugin) {
@@ -54,6 +59,7 @@ public final class VaultUnlockedEconomyServiceWrapper implements Economy, Wrappe
     public VaultUnlockedEconomyServiceWrapper(final EconomyController economyController, @Nullable final AccountCreation creation, final Plugin plugin) {
         this.economyController = economyController;
         this.creation = economyController.getFeature(AccountCreation.class).orElse(creation);
+        this.async = new AsyncEconomyWrapper(economyController, this.creation, plugin.getServer());
         this.plugin = plugin;
     }
 
@@ -74,6 +80,11 @@ public final class VaultUnlockedEconomyServiceWrapper implements Economy, Wrappe
     public String getName() {
         if (economyController instanceof Wrapper) return economyController.getName();
         return economyController.getName() + " Wrapper";
+    }
+
+    @Override
+    public Optional<AsyncEconomy> async() {
+        return Optional.of(async);
     }
 
     @Override
@@ -166,11 +177,15 @@ public final class VaultUnlockedEconomyServiceWrapper implements Economy, Wrappe
 
     @Override
     public Map<UUID, String> getUUIDNameMap() {
-        return tryResolve(economyController.getAccounts(), Set.<PlayerAccount>of()).stream()
+        return names(tryResolve(economyController.getAccounts(), Set.<PlayerAccount>of()), plugin.getServer());
+    }
+
+    static Map<UUID, String> names(final Set<PlayerAccount> accounts, final Server server) {
+        return accounts.stream()
                 .map(PlayerAccount::getOwner)
                 .distinct()
                 .collect(Collectors.toUnmodifiableMap(Function.identity(), uuid -> Objects.requireNonNullElse(
-                        plugin.getServer().getOfflinePlayer(uuid).getName(), uuid.toString())));
+                        server.getOfflinePlayer(uuid).getName(), uuid.toString())));
     }
 
     @Override
@@ -286,6 +301,57 @@ public final class VaultUnlockedEconomyServiceWrapper implements Economy, Wrappe
     }
 
     @Override
+    public EconomyResponse set(final String pluginName, final UUID accountID, final BigDecimal amount) {
+        return transact(accountID, amount, getCurrency(), Account::setBalance);
+    }
+
+    @Override
+    public EconomyResponse set(final String pluginName, final UUID accountID, final String worldName, final BigDecimal amount) {
+        return set(pluginName, accountID, amount);
+    }
+
+    @Override
+    public EconomyResponse set(final String pluginName, final UUID accountID, final String worldName, final String currency, final BigDecimal amount) {
+        return getCurrency(currency)
+                .map(found -> transact(accountID, amount, found, Account::setBalance))
+                .orElseGet(() -> new EconomyResponse(amount, BigDecimal.ZERO, FAILURE, "Currency not found"));
+    }
+
+    @Override
+    public MultiEconomyResponse transfer(final String pluginName, final UUID from, final UUID to, final BigDecimal amount) {
+        return transfer(from, to, amount, getCurrency());
+    }
+
+    @Override
+    public MultiEconomyResponse transfer(final String pluginName, final UUID from, final UUID to, final String worldName, final BigDecimal amount) {
+        return transfer(pluginName, from, to, amount);
+    }
+
+    @Override
+    public MultiEconomyResponse transfer(final String pluginName, final UUID from, final UUID to, final String worldName, final String currency, final BigDecimal amount) {
+        return getCurrency(currency)
+                .map(found -> transfer(from, to, amount, found))
+                .orElseGet(() -> new MultiEconomyResponse(amount, FAILURE, "Currency not found"));
+    }
+
+    @Override
+    public EconomyResponse canWithdraw(final String pluginName, final UUID accountID, final BigDecimal amount) {
+        return canWithdraw(getBalance(pluginName, accountID), amount);
+    }
+
+    @Override
+    public EconomyResponse canWithdraw(final String pluginName, final UUID accountID, final String worldName, final BigDecimal amount) {
+        return canWithdraw(pluginName, accountID, amount);
+    }
+
+    @Override
+    public EconomyResponse canWithdraw(final String pluginName, final UUID accountID, final String worldName, final String currency, final BigDecimal amount) {
+        return getCurrency(currency)
+                .map(found -> canWithdraw(getBalance(accountID, found), amount))
+                .orElseGet(() -> new EconomyResponse(amount, BigDecimal.ZERO, FAILURE, "Currency not found"));
+    }
+
+    @Override
     public boolean createSharedAccount(final String pluginName, final UUID accountID, final String name, final UUID owner) {
         return false;
     }
@@ -338,8 +404,42 @@ public final class VaultUnlockedEconomyServiceWrapper implements Economy, Wrappe
         final var result = Blocking.transact(transaction.apply(account, rounded, currency), economyController.getName());
         if (result == null) return new EconomyResponse(amount, BigDecimal.ZERO, FAILURE, "The economy did not answer");
         final var balance = result.balance().orElseGet(() -> getBalance(accountID, currency));
-        return new EconomyResponse(rounded, balance, result.successful() ? SUCCESS : FAILURE,
+        return response(result, rounded, balance);
+    }
+
+    private MultiEconomyResponse transfer(final UUID from, final UUID to, final BigDecimal amount, final Currency currency) {
+        final var rounded = Amounts.round(amount, currency);
+        final var transfer = economyController.getAccount(from).transfer(economyController.getAccount(to), rounded, currency);
+        final var result = Blocking.transact(transfer, economyController.getName());
+        if (result == null) return new MultiEconomyResponse(amount, FAILURE, "The economy did not answer");
+        final var response = response(result, rounded);
+        if (!result.successful()) return response;
+        response.addBalance(from, getBalance(from, currency));
+        response.addBalance(to, getBalance(to, currency));
+        return response;
+    }
+
+    static EconomyResponse response(final TransactionResult result, final BigDecimal amount, final BigDecimal balance) {
+        return new EconomyResponse(amount, balance, result.successful() ? SUCCESS : FAILURE,
                 Objects.requireNonNullElse(Messages.of(result), ""));
+    }
+
+    static MultiEconomyResponse response(final TransactionResult result, final BigDecimal amount) {
+        return new MultiEconomyResponse(amount, result.successful() ? SUCCESS : FAILURE,
+                Objects.requireNonNullElse(Messages.of(result), ""));
+    }
+
+    static EconomyResponse canWithdraw(final BigDecimal balance, final BigDecimal amount) {
+        final var enough = amount.signum() >= 0 && balance.compareTo(amount) >= 0;
+        return new EconomyResponse(amount, balance, enough ? SUCCESS : FAILURE, enough ? "" : "Insufficient funds");
+    }
+
+    /**
+     * Returns the answer to whether a deposit is possible. An economy can refuse one for reasons ServiceIO cannot know in
+     * advance, such as a limit.
+     */
+    static EconomyResponse unknownDeposit() {
+        return new EconomyResponse(BigDecimal.ZERO, BigDecimal.ZERO, NOT_IMPLEMENTED, "The economy cannot tell in advance");
     }
 
     @Contract("_, !null -> !null")
@@ -348,7 +448,7 @@ public final class VaultUnlockedEconomyServiceWrapper implements Economy, Wrappe
     }
 
     @FunctionalInterface
-    private interface Transaction {
+    interface Transaction {
         Effect<TransactionResult> apply(Account account, BigDecimal amount, Currency currency);
     }
 }

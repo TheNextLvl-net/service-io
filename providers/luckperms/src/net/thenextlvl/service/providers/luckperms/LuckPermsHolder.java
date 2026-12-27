@@ -7,6 +7,7 @@ import net.luckperms.api.context.ImmutableContextSet;
 import net.luckperms.api.node.Node;
 import net.luckperms.api.node.NodeType;
 import net.luckperms.api.node.types.InheritanceNode;
+import net.luckperms.api.node.types.PermissionNode;
 import net.luckperms.api.node.types.PrefixNode;
 import net.luckperms.api.node.types.SuffixNode;
 import net.luckperms.api.query.QueryOptions;
@@ -14,6 +15,7 @@ import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.permission.PermissionHolder;
 import net.thenextlvl.service.permission.feature.Metadata;
 import net.thenextlvl.service.permission.feature.PrefixPriorities;
+import net.thenextlvl.service.providers.temporary.TemporaryData;
 import org.bukkit.World;
 import org.jetbrains.annotations.CheckReturnValue;
 import org.jetbrains.annotations.Contract;
@@ -48,11 +50,20 @@ abstract class LuckPermsHolder<H extends net.luckperms.api.model.PermissionHolde
     protected final LuckPermsPermissionController controller;
     protected final LuckPerms luckPerms;
     protected final @Nullable World world;
+    protected final boolean permanent;
 
-    protected LuckPermsHolder(final LuckPermsPermissionController controller, @Nullable final World world) {
+    /**
+     * Creates the holder.
+     *
+     * @param controller the controller
+     * @param world      the world, or {@code null} for all of them
+     * @param permanent  whether to leave out nodes that expire, see {@link TemporaryData#permanent()}
+     */
+    protected LuckPermsHolder(final LuckPermsPermissionController controller, @Nullable final World world, final boolean permanent) {
         this.controller = controller;
         this.luckPerms = controller.luckPerms();
         this.world = world;
+        this.permanent = permanent;
     }
 
     /**
@@ -129,12 +140,31 @@ abstract class LuckPermsHolder<H extends net.luckperms.api.model.PermissionHolde
      * adds one for each permission another plugin gives a player while they are online.
      */
     protected final <T extends Node> Stream<T> own(final H holder, final NodeType<T> type) {
-        final var scope = scope();
-        return holder.data().toCollection().stream()
+        return own(holder)
                 .filter(type::matches)
                 .map(type::cast)
-                .filter(node -> !node.hasExpired() && node.getContexts().isSatisfiedBy(scope))
+                .filter(node -> !permanent || !node.hasExpiry())
                 .sorted(Comparator.comparingInt((T node) -> node.getContexts().size()).reversed());
+    }
+
+    private Stream<Node> own(final H holder) {
+        final var scope = scope();
+        return holder.data().toCollection().stream()
+                .filter(node -> !node.hasExpired() && node.getContexts().isSatisfiedBy(scope));
+    }
+
+    protected final Effect<Set<String>> temporary() {
+        return read(holder -> own(holder)
+                .filter(Node::hasExpiry)
+                .flatMap(node -> switch (node) {
+                    case final PermissionNode permission -> Stream.of("Permission " + permission.getPermission());
+                    case final InheritanceNode group -> Stream.of("Group '" + group.getGroupName() + "'");
+                    case final PrefixNode prefix -> Stream.of("Prefix '" + prefix.getMetaValue() + "'");
+                    case final SuffixNode suffix -> Stream.of("Suffix '" + suffix.getMetaValue() + "'");
+                    default -> Stream.empty();
+                })
+                .collect(Collectors.toUnmodifiableSet()))
+                .map(names -> names.orElseGet(Set::of));
     }
 
     protected final Set<String> groups(final H holder) {

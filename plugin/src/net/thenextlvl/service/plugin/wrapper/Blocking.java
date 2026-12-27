@@ -23,7 +23,7 @@ public final class Blocking {
     /**
      * How long a Vault bridge waits for a ServiceIO effect.
      */
-    public static final Duration TIMEOUT = Duration.ofSeconds(5);
+    public static final Duration TIMEOUT = Duration.ofSeconds(3);
 
     private static final ComponentLogger LOGGER = ComponentLogger.logger("ServiceIO");
 

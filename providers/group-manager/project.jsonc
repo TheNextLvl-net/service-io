@@ -3,7 +3,8 @@
   "name": "group-manager",
   "dev": {
     "com.github.ElgarL:groupmanager": "^3.2",
-    "workspace:providers": "*"
+    "workspace:providers": "*",
+    "workspace:temporary-data": "*"
   },
   "repositories": ["https://jitpack.io"]
 }

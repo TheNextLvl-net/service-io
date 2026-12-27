@@ -35,5 +35,6 @@ Accepted
 - Currencies have to be created in the target by hand before converting an economy with several currencies.
 - Read-back comparisons warn whenever a provider normalizes a value (e.g. reformats text, clamps a range), even if nothing meaningful was lost.
 - Metadata of users and groups is not converted, because the API cannot list it.
-- Permissions, groups and prefixes set for a world that is not loaded are not converted, and temporary ones become permanent.
+- Permissions, groups and prefixes set for a world that is not loaded are not converted.
+- Temporary permissions, groups and prefixes are left out with a warning. The API cannot tell when they end, and a temporary rank must not become permanent.
 - The weight of a group is lost with a warning if the target has none.

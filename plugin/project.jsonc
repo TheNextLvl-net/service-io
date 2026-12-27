@@ -38,6 +38,7 @@
     "workspace:grief-prevention": "*",
     "workspace:hawkeye": "*",
     "workspace:lwcx": "*",
+    "workspace:temporary-data": "*",
     "workspace:player-names": { "version": "*", "runtimeOnly": true },
     "workspace:plot-squared": "*",
     "workspace:prism": "*",

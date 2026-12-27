@@ -1,8 +1,10 @@
 package net.thenextlvl.service.plugin.wrapper.service.model;
 
+import net.milkbowl.vault2.economy.AsyncEconomy;
 import net.milkbowl.vault2.economy.Economy;
 import net.milkbowl.vault2.economy.EconomyResponse;
 import net.thenextlvl.effect.Effect;
+import net.thenextlvl.effect.KeyedLock;
 import net.thenextlvl.service.economy.AbstractAccount;
 import net.thenextlvl.service.economy.PlayerAccount;
 import net.thenextlvl.service.economy.TransactionResult;
@@ -10,19 +12,24 @@ import net.thenextlvl.service.economy.TransactionResult.Status;
 import net.thenextlvl.service.economy.currency.Currency;
 import net.thenextlvl.service.economy.currency.CurrencyProvider;
 import org.bukkit.Bukkit;
+import org.jspecify.annotations.Nullable;
 
 import java.math.BigDecimal;
 import java.util.Optional;
 import java.util.UUID;
 
 public final class VaultUnlockedAccount extends AbstractAccount implements PlayerAccount {
+    private static final KeyedLock<Key> LOCKS = new KeyedLock<>();
+
     private final Economy economy;
+    private final @Nullable AsyncEconomy async;
     private final UUID owner;
     private final String pluginName;
 
     public VaultUnlockedAccount(final CurrencyProvider provider, final Economy economy, final UUID owner, final String pluginName) {
         super(provider);
         this.economy = economy;
+        this.async = economy.async().orElse(null);
         this.owner = owner;
         this.pluginName = pluginName;
     }
@@ -34,6 +41,7 @@ public final class VaultUnlockedAccount extends AbstractAccount implements Playe
 
     @Override
     public Effect<Boolean> exists() {
+        if (async != null) return Effect.fromFuture(() -> async.hasAccount(owner));
         return Effect.of(() -> economy.hasAccount(owner));
     }
 
@@ -59,21 +67,25 @@ public final class VaultUnlockedAccount extends AbstractAccount implements Playe
 
     @Override
     protected Effect<BigDecimal> loadBalance(final Currency currency) {
+        if (async != null) return read(async, currency);
         return Effect.of(() -> read(currency));
     }
 
     @Override
     protected Effect<TransactionResult> applyDeposit(final BigDecimal amount, final Currency currency) {
+        if (async != null) return LOCKS.run(key(currency), add(async, amount, currency));
         return Effect.of(() -> AccountLocks.withLock(economy, owner, currency, amount, () -> add(amount, currency)));
     }
 
     @Override
     protected Effect<TransactionResult> applyWithdraw(final BigDecimal amount, final Currency currency) {
+        if (async != null) return LOCKS.run(key(currency), take(async, amount, currency));
         return Effect.of(() -> AccountLocks.withLock(economy, owner, currency, amount, () -> take(amount, currency)));
     }
 
     @Override
     protected Effect<TransactionResult> applyBalance(final BigDecimal balance, final Currency currency) {
+        if (async != null) return LOCKS.run(key(currency), set(async, balance, currency));
         return Effect.of(() -> AccountLocks.withLock(economy, owner, currency, balance, () -> {
             final var current = read(currency);
             final var difference = balance.subtract(current);
@@ -84,6 +96,55 @@ public final class VaultUnlockedAccount extends AbstractAccount implements Playe
             };
             return new TransactionResult(result.status(), currency, balance, result.balance(), result.message());
         }));
+    }
+
+    private Key key(final Currency currency) {
+        return new Key(economy, owner, currency);
+    }
+
+    private Effect<BigDecimal> read(final AsyncEconomy async, final Currency currency) {
+        return Effect.fromFuture(() -> isDefault(currency) ? async.balance(pluginName, owner)
+                : async.balance(pluginName, owner, defaultWorld(), currency.getName()));
+    }
+
+    private Effect<TransactionResult> add(final AsyncEconomy async, final BigDecimal amount, final Currency currency) {
+        return Effect.fromFuture(() -> isDefault(currency) ? async.deposit(pluginName, owner, amount)
+                        : async.deposit(pluginName, owner, defaultWorld(), currency.getName(), amount))
+                .flatMap(response -> result(async, response, amount, currency));
+    }
+
+    /**
+     * Checks the balance first, like {@link #take(BigDecimal, Currency)}.
+     */
+    private Effect<TransactionResult> take(final AsyncEconomy async, final BigDecimal amount, final Currency currency) {
+        return read(async, currency).flatMap(balance -> {
+            if (balance.compareTo(amount) < 0) return refusal(async, currency)
+                    .map(status -> TransactionResult.refused(status == Status.FAILURE ? Status.INSUFFICIENT_FUNDS : status, currency, amount)
+                            .withBalance(balance));
+            return Effect.fromFuture(() -> isDefault(currency) ? async.withdraw(pluginName, owner, amount)
+                            : async.withdraw(pluginName, owner, defaultWorld(), currency.getName(), amount))
+                    .flatMap(response -> result(async, response, amount, currency));
+        });
+    }
+
+    private Effect<TransactionResult> set(final AsyncEconomy async, final BigDecimal balance, final Currency currency) {
+        return Effect.fromFuture(() -> isDefault(currency) ? async.set(pluginName, owner, balance)
+                        : async.set(pluginName, owner, defaultWorld(), currency.getName(), balance))
+                .flatMap(response -> result(async, response, balance, currency));
+    }
+
+    private Effect<TransactionResult> result(final AsyncEconomy async, final EconomyResponse response, final BigDecimal amount, final Currency currency) {
+        if (response.transactionSuccess())
+            return Effect.succeed(TransactionResult.success(currency, amount, response.balance));
+        return refusal(async, currency).map(status -> refused(status, amount, currency, response));
+    }
+
+    private Effect<Status> refusal(final AsyncEconomy async, final Currency currency) {
+        return Effect.fromFuture(() -> async.hasAccount(owner)).flatMap(exists -> {
+            if (!exists) return Effect.succeed(Status.ACCOUNT_NOT_FOUND);
+            return Effect.fromFuture(() -> async.accountSupportsCurrency(pluginName, owner, currency.getName()))
+                    .map(supported -> supported ? Status.FAILURE : Status.CURRENCY_NOT_SUPPORTED);
+        });
     }
 
     private BigDecimal read(final Currency currency) {
@@ -140,5 +201,11 @@ public final class VaultUnlockedAccount extends AbstractAccount implements Playe
      */
     private static String defaultWorld() {
         return Bukkit.getWorlds().getFirst().getName();
+    }
+
+    /**
+     * What a transaction has to be alone with, because it checks the balance before it changes it.
+     */
+    private record Key(Economy economy, UUID owner, Currency currency) {
     }
 }

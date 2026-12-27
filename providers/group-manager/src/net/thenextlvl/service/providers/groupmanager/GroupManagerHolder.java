@@ -5,6 +5,7 @@ import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.permission.PermissionHolder;
 import net.thenextlvl.service.permission.feature.Metadata;
 import net.thenextlvl.service.permission.feature.Prefixes;
+import net.thenextlvl.service.providers.temporary.TemporaryData;
 import org.anjocaido.groupmanager.data.DataUnit;
 import org.anjocaido.groupmanager.data.Variables;
 import org.anjocaido.groupmanager.utils.PermissionCheckResult;
@@ -19,6 +20,7 @@ import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * A user or group of GroupManager, in the data of one world. GroupManager keeps everything in memory, where its
@@ -36,10 +38,19 @@ abstract class GroupManagerHolder<D extends DataUnit> implements PermissionHolde
 
     protected final GroupManagerPermissionController controller;
     protected final @Nullable World world;
+    protected final boolean permanent;
 
-    protected GroupManagerHolder(final GroupManagerPermissionController controller, @Nullable final World world) {
+    /**
+     * Creates the holder.
+     *
+     * @param controller the controller
+     * @param world      the world, or {@code null} for the default one
+     * @param permanent  whether to leave out what expires, see {@link TemporaryData#permanent()}
+     */
+    protected GroupManagerHolder(final GroupManagerPermissionController controller, @Nullable final World world, final boolean permanent) {
         this.controller = controller;
         this.world = world;
+        this.permanent = permanent;
     }
 
     protected abstract Optional<D> find();
@@ -79,6 +90,14 @@ abstract class GroupManagerHolder<D extends DataUnit> implements PermissionHolde
         }));
     }
 
+    private static boolean expires(final DataUnit data, final String permission) {
+        return data.getPermissions().getOrDefault(permission, 0L) != 0;
+    }
+
+    protected static Stream<String> temporaryPermissions(final DataUnit data) {
+        return data.getPermissionList().stream().filter(permission -> expires(data, permission)).map(permission -> "Permission " + permission);
+    }
+
     private TriState state(final D data, final String permission) {
         return switch (check(data, permission).resultType) {
             case FOUND -> TriState.TRUE;
@@ -104,9 +123,11 @@ abstract class GroupManagerHolder<D extends DataUnit> implements PermissionHolde
 
     @Override
     public Effect<Map<String, Boolean>> getPermissions() {
-        return read(data -> data.getPermissionList().stream().distinct().collect(Collectors.toUnmodifiableMap(
-                permission -> permission.startsWith(DENIED) || permission.startsWith(EXCEPTION) ? permission.substring(1) : permission,
-                permission -> !permission.startsWith(DENIED), (first, second) -> first && second)), Map.of());
+        return read(data -> data.getPermissionList().stream().distinct()
+                .filter(permission -> !permanent || !expires(data, permission))
+                .collect(Collectors.toUnmodifiableMap(
+                        permission -> permission.startsWith(DENIED) || permission.startsWith(EXCEPTION) ? permission.substring(1) : permission,
+                        permission -> !permission.startsWith(DENIED), (first, second) -> first && second)), Map.of());
     }
 
     @Override

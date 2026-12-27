@@ -76,7 +76,7 @@ dependencies:
       required: false
       join-classpath: true
     LuckPerms:
-      load: "AFTER"
+      load: "OMIT"
       required: false
       join-classpath: true
     LWC:

@@ -3,6 +3,8 @@ package net.thenextlvl.service.plugin.listeners;
 import net.milkbowl.vault.chat.Chat;
 import net.milkbowl.vault.economy.Economy;
 import net.milkbowl.vault.permission.Permission;
+import net.milkbowl.vault2.chat.ChatUnlocked;
+import net.milkbowl.vault2.permission.PermissionUnlocked;
 import net.thenextlvl.service.Controller;
 import net.thenextlvl.service.DoNotWrap;
 import net.thenextlvl.service.economy.EconomyController;
@@ -16,6 +18,8 @@ import net.thenextlvl.service.plugin.wrapper.service.PermissionServiceWrapper;
 import net.thenextlvl.service.plugin.wrapper.vault.VaultChatServiceWrapper;
 import net.thenextlvl.service.plugin.wrapper.vault.VaultEconomyServiceWrapper;
 import net.thenextlvl.service.plugin.wrapper.vault.VaultPermissionServiceWrapper;
+import net.thenextlvl.service.plugin.wrapper.vaultunlocked.ChatUnlockedServiceWrapper;
+import net.thenextlvl.service.plugin.wrapper.vaultunlocked.PermissionUnlockedServiceWrapper;
 import net.thenextlvl.service.plugin.wrapper.vaultunlocked.VaultUnlockedChatServiceWrapper;
 import net.thenextlvl.service.plugin.wrapper.vaultunlocked.VaultUnlockedEconomyServiceWrapper;
 import net.thenextlvl.service.plugin.wrapper.vaultunlocked.VaultUnlockedPermissionServiceWrapper;
@@ -39,6 +43,7 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 /**
  * Offers what a plugin registers on the APIs it does not provide itself.
@@ -51,7 +56,8 @@ public final class ServiceListener implements Listener {
             Economy.class, net.milkbowl.vault2.economy.Economy.class);
     private static final Set<Class<?>> PERMISSIONS = Set.of(PermissionController.class,
             Permission.class, Chat.class,
-            net.milkbowl.vault2.permission.Permission.class, net.milkbowl.vault2.chat.Chat.class);
+            net.milkbowl.vault2.permission.Permission.class, net.milkbowl.vault2.chat.Chat.class,
+            PermissionUnlocked.class, ChatUnlocked.class);
 
     private final Map<Plugin, List<Registered>> economies = new HashMap<>();
     private final Map<Plugin, List<Registered>> permissions = new HashMap<>();
@@ -177,6 +183,8 @@ public final class ServiceListener implements Listener {
         final var vaultChat = own(provider, Chat.class);
         final var unlocked = own(provider, net.milkbowl.vault2.permission.Permission.class);
         final var unlockedChat = own(provider, net.milkbowl.vault2.chat.Chat.class);
+        final var current = own(provider, PermissionUnlocked.class);
+        final var currentChat = own(provider, ChatUnlocked.class);
         final var planned = new ArrayList<Planned<?>>();
 
         controllers.forEach(registration -> {
@@ -195,12 +203,22 @@ public final class ServiceListener implements Listener {
             if (prefixes && unlockedChat.isEmpty() && (isWrapped(registration) || vaultChat.stream().anyMatch(ServiceListener::isWrapped)))
                 planned.add(plan(net.milkbowl.vault2.chat.Chat.class, "vault unlocked chat", registration, name, () -> new VaultUnlockedChatServiceWrapper(
                         first(unlocked, () -> new VaultUnlockedPermissionServiceWrapper(controller, provider)), controller, provider)));
+            if (current.isEmpty() && (isWrapped(registration) || Stream.concat(vault.stream(), unlocked.stream()).anyMatch(ServiceListener::isWrapped)))
+                planned.add(plan(PermissionUnlocked.class, "permission unlocked", registration, name,
+                        () -> new PermissionUnlockedServiceWrapper(controller, provider)));
+            if (prefixes && currentChat.isEmpty() && (isWrapped(registration) || Stream.concat(vaultChat.stream(), unlockedChat.stream()).anyMatch(ServiceListener::isWrapped)))
+                planned.add(plan(ChatUnlocked.class, "chat unlocked", registration, name,
+                        () -> new ChatUnlockedServiceWrapper(controller, provider)));
         });
         vault.stream().filter(ServiceListener::isWrapped).filter(ignored -> controllers.isEmpty()).forEach(registration -> {
             final var name = registration.getProvider().getName();
             final Supplier<PermissionServiceWrapper> service = () -> new PermissionServiceWrapper(name, registration::getProvider,
                     remember(() -> provided(provider, Chat.class)), provider);
-            planned.add(plan(PermissionController.class, "permission service", registration, name, service));
+            if (current.stream().noneMatch(ServiceListener::isWrapped))
+                planned.add(plan(PermissionController.class, "permission service", registration, name, service));
+            if (current.isEmpty() && unlocked.stream().noneMatch(ServiceListener::isWrapped))
+                planned.add(plan(PermissionUnlocked.class, "vault to permission unlocked", registration, name,
+                        () -> new PermissionUnlockedServiceWrapper(service.get(), provider)));
             if (unlocked.isEmpty())
                 planned.add(plan(net.milkbowl.vault2.permission.Permission.class, "vault to vault unlocked permission", registration, name,
                         () -> new VaultUnlockedPermissionServiceWrapper(service.get(), provider)));
@@ -212,18 +230,46 @@ public final class ServiceListener implements Listener {
                     registration::getProvider, provider);
             if (controllers.isEmpty() && vault.stream().noneMatch(ServiceListener::isWrapped))
                 planned.add(plan(PermissionController.class, "chat service", registration, name, service));
-            if (unlockedChat.isEmpty() && controllers.stream().map(RegisteredServiceProvider::getProvider).noneMatch(Holders::hasPrefixes))
+            final var withoutPrefixes = controllers.stream().map(RegisteredServiceProvider::getProvider).noneMatch(Holders::hasPrefixes);
+            if (withoutPrefixes && currentChat.isEmpty() && unlockedChat.stream().noneMatch(ServiceListener::isWrapped))
+                planned.add(plan(ChatUnlocked.class, "vault to chat unlocked", registration, name,
+                        () -> new ChatUnlockedServiceWrapper(service.get(), provider)));
+            if (withoutPrefixes && unlockedChat.isEmpty())
                 planned.add(plan(net.milkbowl.vault2.chat.Chat.class, "vault to vault unlocked chat", registration, name,
                         () -> new VaultUnlockedChatServiceWrapper(permissions(provider, net.milkbowl.vault2.permission.Permission.class), service.get(), provider)));
         });
         if (!controllers.isEmpty()) return planned;
         unlocked.stream().filter(ServiceListener::isWrapped).forEach(registration -> {
             final var name = registration.getProvider().getName();
-            planned.add(plan(PermissionController.class, "vault unlocked permission service", registration, name,
-                    () -> new net.thenextlvl.service.plugin.wrapper.service.VaultUnlockedPermissionServiceWrapper(name, registration::getProvider,
-                            remember(() -> provided(provider, net.milkbowl.vault2.chat.Chat.class)), provider)));
+            final Supplier<PermissionController> service = () -> new net.thenextlvl.service.plugin.wrapper.service.VaultUnlockedPermissionServiceWrapper(name,
+                    registration::getProvider, remember(() -> provided(provider, net.milkbowl.vault2.chat.Chat.class)), provider);
+            if (current.stream().noneMatch(ServiceListener::isWrapped))
+                planned.add(plan(PermissionController.class, "vault unlocked permission service", registration, name, service));
+            if (current.isEmpty())
+                planned.add(plan(PermissionUnlocked.class, "vault unlocked to permission unlocked", registration, name,
+                        () -> new PermissionUnlockedServiceWrapper(service.get(), provider)));
         });
-        if (unlocked.stream().noneMatch(ServiceListener::isWrapped))
+        unlockedChat.stream().filter(ServiceListener::isWrapped).filter(ignored -> currentChat.isEmpty()).forEach(registration -> {
+            final var name = registration.getProvider().getName();
+            planned.add(plan(ChatUnlocked.class, "vault unlocked to chat unlocked", registration, name,
+                    () -> new ChatUnlockedServiceWrapper(new net.thenextlvl.service.plugin.wrapper.service.VaultUnlockedPermissionServiceWrapper(name,
+                            remember(() -> permissions(provider, net.milkbowl.vault2.permission.Permission.class)),
+                            registration::getProvider, provider), provider)));
+        });
+        current.stream().filter(ServiceListener::isWrapped).forEach(registration -> {
+            final var name = registration.getProvider().getName();
+            planned.add(plan(PermissionController.class, "permission unlocked service", registration, name,
+                    () -> new net.thenextlvl.service.plugin.wrapper.service.PermissionUnlockedServiceWrapper(name, registration::getProvider,
+                            remember(() -> provided(provider, ChatUnlocked.class)), provider)));
+        });
+        if (Stream.concat(unlocked.stream(), current.stream()).anyMatch(ServiceListener::isWrapped)) return planned;
+        currentChat.stream().filter(ServiceListener::isWrapped).forEach(registration -> {
+            final var name = registration.getProvider().getName();
+            planned.add(plan(PermissionController.class, "chat unlocked service", registration, name,
+                    () -> new net.thenextlvl.service.plugin.wrapper.service.PermissionUnlockedServiceWrapper(name,
+                            remember(() -> permissions(provider, PermissionUnlocked.class)), registration::getProvider, provider)));
+        });
+        if (currentChat.stream().noneMatch(ServiceListener::isWrapped))
             unlockedChat.stream().filter(ServiceListener::isWrapped).forEach(registration -> {
                 final var name = registration.getProvider().getName();
                 planned.add(plan(PermissionController.class, "vault unlocked chat service", registration, name,

@@ -6,6 +6,7 @@ import net.luckperms.api.node.types.WeightNode;
 import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.permission.feature.Inheritance;
 import net.thenextlvl.service.permission.feature.Weight;
+import net.thenextlvl.service.providers.temporary.TemporaryData;
 import org.bukkit.World;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -16,11 +17,11 @@ import java.util.OptionalInt;
 import java.util.Set;
 
 @NullMarked
-final class LuckPermsGroup extends LuckPermsHolder<Group> implements net.thenextlvl.service.permission.Group, Inheritance, Weight {
+final class LuckPermsGroup extends LuckPermsHolder<Group> implements net.thenextlvl.service.permission.Group, Inheritance, Weight, TemporaryData<LuckPermsGroup> {
     private final String name;
 
-    LuckPermsGroup(final LuckPermsPermissionController controller, final String name, @Nullable final World world) {
-        super(controller, world);
+    LuckPermsGroup(final LuckPermsPermissionController controller, final String name, @Nullable final World world, final boolean permanent) {
+        super(controller, world, permanent);
         this.name = name.toLowerCase(Locale.ROOT);
     }
 
@@ -51,7 +52,17 @@ final class LuckPermsGroup extends LuckPermsHolder<Group> implements net.thenext
 
     @Override
     public LuckPermsGroup in(final World world) {
-        return new LuckPermsGroup(controller, name, world);
+        return new LuckPermsGroup(controller, name, world, permanent);
+    }
+
+    @Override
+    public LuckPermsGroup permanent() {
+        return new LuckPermsGroup(controller, name, world, true);
+    }
+
+    @Override
+    public Effect<Set<String>> getTemporary() {
+        return temporary();
     }
 
     @Override

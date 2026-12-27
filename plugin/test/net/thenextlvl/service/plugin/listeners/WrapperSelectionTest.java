@@ -3,6 +3,8 @@ package net.thenextlvl.service.plugin.listeners;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import net.milkbowl.vault.economy.Economy;
+import net.milkbowl.vault2.chat.ChatUnlocked;
+import net.milkbowl.vault2.permission.PermissionUnlocked;
 import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.DoNotWrap;
 import net.thenextlvl.service.economy.EconomyController;
@@ -129,14 +131,21 @@ class WrapperSelectionTest {
 
     @Test
     void offersPermissionsOfAPluginWithAVaultHookOnce() {
-        final var permission = new Service<>(net.milkbowl.vault.permission.Permission.class, new RanksPermission(new MemoryPermissions(plugin), alice));
-        final var chat = new Service<net.milkbowl.vault.chat.Chat>(net.milkbowl.vault.chat.Chat.class, new PrefixesChat((RanksPermission) permission.provider()));
-        final var permissions = new Service<PermissionController>(PermissionController.class, new MemoryPermissions(plugin));
+        final var memory = new MemoryPermissions(plugin);
+        final var ranks = new RanksPermission(memory, alice);
+        final var permission = new Service<>(net.milkbowl.vault.permission.Permission.class, ranks);
+        final var chat = new Service<net.milkbowl.vault.chat.Chat>(net.milkbowl.vault.chat.Chat.class, new PrefixesChat(ranks));
+        final var permissions = new Service<PermissionController>(PermissionController.class, memory);
         final Class<?> unlockedPermission = net.milkbowl.vault2.permission.Permission.class;
         final Class<?> unlockedChat = net.milkbowl.vault2.chat.Chat.class;
-        inAnyOrder(List.of(permissions), Set.of(permission.type(), chat.type(), unlockedPermission, unlockedChat));
-        inAnyOrder(List.of(permission, chat), Set.of(PermissionController.class, unlockedPermission, unlockedChat));
-        inAnyOrder(List.of(permissions, permission, chat), Set.of(unlockedPermission, unlockedChat));
+        final var current = new Service<>(PermissionUnlocked.class, Fakes.fake(PermissionUnlocked.class, "current", Map.of("getName", arguments -> "Ranks")));
+        final var currentChat = new Service<>(ChatUnlocked.class, Fakes.fake(ChatUnlocked.class, "chat", Map.of("getName", arguments -> "Ranks")));
+        inAnyOrder(List.of(permissions), Set.of(permission.type(), chat.type(), unlockedPermission, unlockedChat, PermissionUnlocked.class, ChatUnlocked.class));
+        inAnyOrder(List.of(permission, chat), Set.of(PermissionController.class, unlockedPermission, unlockedChat, PermissionUnlocked.class, ChatUnlocked.class));
+        inAnyOrder(List.of(permissions, permission, chat), Set.of(unlockedPermission, unlockedChat, PermissionUnlocked.class, ChatUnlocked.class));
+        inAnyOrder(List.of(current, currentChat), Set.of(PermissionController.class));
+        inAnyOrder(List.of(current, permission), Set.of(PermissionController.class, unlockedPermission));
+        inAnyOrder(List.of(permissions, current, currentChat), Set.of(permission.type(), chat.type(), unlockedPermission, unlockedChat));
     }
 
     private void inAnyOrder(final List<? extends Service<?>> services, final Set<Class<?>> expected) {

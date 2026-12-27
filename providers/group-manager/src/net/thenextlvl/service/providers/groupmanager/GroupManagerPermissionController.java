@@ -64,12 +64,12 @@ public final class GroupManagerPermissionController implements PermissionControl
 
     @Override
     public User getUser(final UUID player) {
-        return new GroupManagerUser(this, player, null);
+        return new GroupManagerUser(this, player, null, false);
     }
 
     @Override
     public Group getGroup(final String name) {
-        return new GroupManagerGroup(this, name, null);
+        return new GroupManagerGroup(this, name, null, false);
     }
 
     @Override

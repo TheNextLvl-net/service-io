@@ -1,8 +1,11 @@
 package net.thenextlvl.service.providers.luckperms;
 
 import net.luckperms.api.model.user.User;
+import net.luckperms.api.node.Node;
+import net.luckperms.api.node.NodeType;
 import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.permission.feature.GroupMember;
+import net.thenextlvl.service.providers.temporary.TemporaryData;
 import org.bukkit.World;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -11,13 +14,14 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 
 @NullMarked
-final class LuckPermsUser extends LuckPermsHolder<User> implements net.thenextlvl.service.permission.User, GroupMember {
+final class LuckPermsUser extends LuckPermsHolder<User> implements net.thenextlvl.service.permission.User, GroupMember, TemporaryData<LuckPermsUser> {
     private final UUID uuid;
 
-    LuckPermsUser(final LuckPermsPermissionController controller, final UUID uuid, @Nullable final World world) {
-        super(controller, world);
+    LuckPermsUser(final LuckPermsPermissionController controller, final UUID uuid, @Nullable final World world, final boolean permanent) {
+        super(controller, world, permanent);
         this.uuid = uuid;
     }
 
@@ -60,7 +64,17 @@ final class LuckPermsUser extends LuckPermsHolder<User> implements net.thenextlv
 
     @Override
     public LuckPermsUser in(final World world) {
-        return new LuckPermsUser(controller, uuid, world);
+        return new LuckPermsUser(controller, uuid, world, permanent);
+    }
+
+    @Override
+    public LuckPermsUser permanent() {
+        return new LuckPermsUser(controller, uuid, world, true);
+    }
+
+    @Override
+    public Effect<Set<String>> getTemporary() {
+        return temporary();
     }
 
     @Override
@@ -93,7 +107,15 @@ final class LuckPermsUser extends LuckPermsHolder<User> implements net.thenextlv
 
     @Override
     public Effect<Optional<String>> getPrimaryGroup() {
-        return read(User::getPrimaryGroup);
+        return read(user -> Optional.of(user.getPrimaryGroup()).filter(group -> !permanent || !expires(user, group)))
+                .map(group -> group.flatMap(Function.identity()));
+    }
+
+    private static boolean expires(final User user, final String group) {
+        final var memberships = user.getNodes(NodeType.INHERITANCE).stream()
+                .filter(node -> node.getGroupName().equalsIgnoreCase(group))
+                .toList();
+        return !memberships.isEmpty() && memberships.stream().allMatch(Node::hasExpiry);
     }
 
     /**

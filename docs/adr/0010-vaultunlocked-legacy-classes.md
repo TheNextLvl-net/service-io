@@ -27,13 +27,15 @@ ServiceIO depends on VaultUnlockedAPI 2.21 and keeps shipping the 2.15 `Chat` an
 
 The two classes live unchanged in the workspace module `compat/vault-unlocked-legacy`, under their original package names, copied from the official 2.15 sources jar. VaultUnlockedAPI is LGPL-3.0, which permits this, and the module declares that license. The module is excluded from formatting so it stays identical to upstream.
 
-`plugin` and `superperms` depend on the module. The existing wrappers, `ServiceListener` and `SuperPermsPermissionUnlocked` continue to target the old classes.
+`plugin` and `superperms` depend on the module. `VaultUnlockedPermissionServiceWrapper`, `VaultUnlockedChatServiceWrapper` and `SuperPermsPermissionUnlocked` target the old classes, `PermissionUnlockedServiceWrapper` and `ChatUnlockedServiceWrapper` the new interfaces.
 
 ## Consequences
 
 - Plugins built against VaultUnlockedAPI 2.15 or earlier keep working, as do plugins built against 2.21's additions to `Economy`.
 - This goes beyond what VaultUnlocked offers: such plugins run on ServiceIO but not on VaultUnlocked 2.21.0. Upstream's behaviour is therefore no reason to drop the module.
 - The bundle contains classes in `net.milkbowl.vault2.*` that upstream no longer provides. If a server also runs another plugin that ships VaultUnlockedAPI, which copy is loaded depends on class loading order, as it already does for the rest of the API.
-- `ChatUnlocked` and `PermissionUnlocked` are not wrapped or provided yet. Plugins that look them up through the services manager find nothing until wrappers and a SuperPerms implementation are added.
-- `AsyncEconomy` is not offered either. ServiceIO's VaultUnlocked economies do not tell that they support it, so plugins use the synchronous methods, which can wait for a database ([ADR 5](0005-synchronous-bridge-resolution.md)).
+- The new interfaces have bridges of their own in both directions, so ServiceIO maintains two versions of the VaultUnlocked permissions and chat.
+- An `InfoKey` does not tell the type of its value. `ChatUnlocked.get` therefore returns text whatever the key says, and only `getOrDefault` converts, by the type of the default.
+- Transient permissions of `PermissionUnlocked` are set on the player in Bukkit, like those of the fallback SuperPerms. Players who are offline and groups cannot have them.
+- `canDeposit` answers that it is not implemented, because an economy can refuse a deposit for reasons ServiceIO cannot know in advance.
 - The legacy module is maintained by hand. It can be removed once ServiceIO no longer needs to support plugins built against the removed classes, which would be a breaking change.
