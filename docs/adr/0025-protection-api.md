@@ -27,6 +27,8 @@ We compared the protection plugins that have an API and are free. TheNextLvl's P
 | LandClaimPlugin   | yes   | yes                     | yes             | enter           | yes                           | like visitors                  |
 | Dominion          | yes   | yes                     | yes             | enter           | yes                           | like guests                    |
 | IridiumSkyblock   | yes   | yes                     | yes             | enter           | yes                           | like visitors                  |
+| HuskClaims        | yes   | yes                     | yes             | enter           | yes                           | yes                            |
+| HuskTowns         | yes   | yes                     | yes             |                 | yes                           | yes                            |
 | LWCX              | break | yes, locked ones        | locked entities |                 |                               | only what is public            |
 | The server        | yes   | blocks                  | decorations     |                 | without owners                | like players without operator  |
 
@@ -70,5 +72,6 @@ We compared the protection plugins that have an API and are free. TheNextLvl's P
 - LandClaimPlugin asks for the permission of animals depending on what is held. The provider answers for an empty hand.
 - The API of Dominion does not know the settings for the land outside of dominions for nobody, so everything is allowed there. Players get the right answer.
 - IridiumSkyblock only protects entities from direct attacks by players, so arrows can hurt animals on every island. Version 4.1.10 does not start on Paper 26.4, because it looks for a class of Spigot that Paper removed.
+- HuskClaims and HuskTowns can check an operation without a message. They share the listeners that decide which operation an event is, so their providers share that too. HuskClaims has no ids for claims, so they are identified by their world and corners.
 - The spawn protection does nothing as long as the server has no operators. Paper can allow signs in it, but does not tell plugins, so signs are refused.
 - The integrity check only covers land without protections. The answers inside of regions, claims, towns and locks were checked by hand with one of each, for nobody, a stranger, a creeper and a trusted player. Attacks between players were not, because the check only has one.

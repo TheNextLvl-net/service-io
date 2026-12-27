@@ -85,7 +85,8 @@ import java.util.zip.ZipFile;
  *         <li>{@code vaultunlocked-2.15}: iConomyRevamped, an economy that only uses the VaultUnlocked API of 2.15</li>
  *         <li>{@code protection}: WorldGuard, GriefPrevention, PlotSquared, Towny, RedProtect, Bolt and LWCX on one server</li>
  *         <li>{@code islands}: SuperiorSkyblock2, Skyllia and BentoBox</li>
- *         <li>{@code claims}: Residence, SimpleClaimSystem, LandClaimPlugin and Dominion</li>
+ *         <li>{@code claims}: Residence, SimpleClaimSystem, LandClaimPlugin, Dominion, HuskClaims and HuskTowns, which
+ *         does not start without an economy (Essentials)</li>
  *         <li>{@code iridium-skyblock}: IridiumSkyblock, on Paper 26.3 and without the bot, because it does not start on
  *         26.4 yet</li>
  *         <li>{@code block-logs}: CoreProtect, Prism and Hawkeye, on Paper 26.3 and without the bot, because CoreProtect
@@ -258,6 +259,12 @@ public final class Integrity {
     private static final Plugin IRIDIUM_SKYBLOCK = new Plugin("IridiumSkyblock", "IridiumSkyblock-4.1.10-Beta2.jar",
             "https://cdn.modrinth.com/data/uVMG0MzO/versions/zHaZGHXh/IridiumSkyblock-4.1.10%20Beta2.jar", "SHA-512",
             "f5ee29cd7e755cfc246a0f08a62fdce71318e804b4864cd600601112616ac837f724892b8909d711d086d70a49932bf54e7c1d70cfe556fd109d5b73ed2eb856");
+    private static final Plugin HUSK_CLAIMS = new Plugin("HuskClaims", "huskclaims-bukkit-1.5.10.jar",
+            "https://repo.william278.net/releases/net/william278/huskclaims/huskclaims-bukkit/1.5.10/huskclaims-bukkit-1.5.10.jar", "SHA-512",
+            "24ed293ffdf74a5af1319707740be321a8dc4afadfb5d7e6e05d070e0da5ca955ae65996ae08dcf483d0526109357f74aaab38cbc6e97bbf9a8ef2695fce74a6");
+    private static final Plugin HUSK_TOWNS = new Plugin("HuskTowns", "husktowns-bukkit-3.1.4.jar",
+            "https://repo.william278.net/releases/net/william278/husktowns/husktowns-bukkit/3.1.4/husktowns-bukkit-3.1.4.jar", "SHA-512",
+            "61c8cc2e488e57558b0e4192bd6fca8bd2a8248f006120c8010d2f954ce994dfc359ee02f82686da54c1cf4a3024c50785c9454155cdef0d09df4aa4044e1abe");
     private static final Plugin LWC = new Plugin("LWC", "lwc-2.5.0.jar",
             "https://repo.codemc.org/repository/maven-public/com/griefcraft/lwc/2.5.0/lwc-2.5.0.jar", "SHA-512",
             "d1e90292392e9a4033bb8f788bee3c11bc0b766ff6b2fd7bd9982a88219e66fed68f46a15eeb95f436de23bdde02fc02b271b07b0840b22b0f297701efbba2e1");
@@ -378,7 +385,7 @@ public final class Integrity {
         profiles.put("open-eco", List.of(OPEN_ECO));
         profiles.put("protection", List.of(WORLD_EDIT, WORLD_GUARD, GRIEF_PREVENTION, PLOT_SQUARED, TOWNY, RED_PROTECT, BOLT, LWC));
         profiles.put("islands", List.of(SUPERIOR_SKYBLOCK, SKYLLIA, BENTO_BOX));
-        profiles.put("claims", List.of(CMI_LIB, RESIDENCE, SIMPLE_CLAIM_SYSTEM, LAND_CLAIM_PLUGIN, DOMINION));
+        profiles.put("claims", List.of(CMI_LIB, RESIDENCE, SIMPLE_CLAIM_SYSTEM, LAND_CLAIM_PLUGIN, DOMINION, HUSK_CLAIMS, ESSENTIALS, HUSK_TOWNS));
         profiles.put("iridium-skyblock", List.of(IRIDIUM_SKYBLOCK));
         profiles.put("block-logs", List.of(CORE_PROTECT, NBT_API, PRISM, HAWKEYE));
         profiles.put("bare", List.of());
