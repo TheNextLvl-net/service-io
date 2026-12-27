@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="322" viewBox="0 0 720 322" role="img" aria-labelledby="title desc">
+<title id="title">Time per lookup with ServiceIO and VaultUnlocked</title>
+<desc id="desc">Permission check with LuckPerms: VaultUnlocked through the Vault API 96 ns, ServiceIO through the Vault API 95 ns, ServiceIO through the ServiceIO API 91 ns, ServiceIO through the VaultUnlocked API, translated 133 ns. Balance with EssentialsX: VaultUnlocked through the Vault API 127 ns, ServiceIO through the Vault API 116 ns, ServiceIO through the ServiceIO API 118 ns, ServiceIO through the VaultUnlocked API, translated 175 ns.</desc>
+<style>text{font:12px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}.t,.h{fill:#191919}.h{font-weight:600;font-size:13px}.m{fill:#666}.b{fill:#191919;font-weight:600;font-size:15px}</style>
+<rect x=".5" y=".5" width="719" height="321" rx="8" fill="#fff" stroke="#ddd"/>
+<text x="24" y="30" class="b">Time per lookup, shorter is better</text>
+<rect x="24" y="43" width="10" height="10" rx="2" fill="#257de0"/><text x="40" y="52" class="m">VaultUnlocked</text><rect x="136" y="43" width="10" height="10" rx="2" fill="#f47230"/><text x="152" y="52" class="m">ServiceIO</text>
+<text x="24" y="80" class="h">Permission check with LuckPerms</text>
+<text x="220" y="103" class="m" text-anchor="end">Vault API</text><path d="M232 92h225.3a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4H232z" fill="#257de0"/><text x="469.3" y="103" class="t">96 ns</text>
+<text x="220" y="125" class="m" text-anchor="end">Vault API</text><path d="M232 114h222.9a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4H232z" fill="#f47230"/><text x="466.9" y="125" class="t">95 ns</text>
+<text x="220" y="147" class="m" text-anchor="end">ServiceIO API</text><path d="M232 136h213.4a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4H232z" fill="#f47230"/><text x="457.4" y="147" class="t">91 ns</text>
+<text x="220" y="169" class="m" text-anchor="end">VaultUnlocked API, translated</text><path d="M232 158h313.7a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4H232z" fill="#f47230"/><text x="557.7" y="169" class="t">133 ns</text>
+<text x="24" y="206" class="h">Balance with EssentialsX</text>
+<text x="220" y="229" class="m" text-anchor="end">Vault API</text><path d="M232 218h299.3a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4H232z" fill="#257de0"/><text x="543.3" y="229" class="t">127 ns</text>
+<text x="220" y="251" class="m" text-anchor="end">Vault API</text><path d="M232 240h273.1a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4H232z" fill="#f47230"/><text x="517.1" y="251" class="t">116 ns</text>
+<text x="220" y="273" class="m" text-anchor="end">ServiceIO API</text><path d="M232 262h277.9a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4H232z" fill="#f47230"/><text x="521.9" y="273" class="t">118 ns</text>
+<text x="220" y="295" class="m" text-anchor="end">VaultUnlocked API, translated</text><path d="M232 284h414.0a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4H232z" fill="#f47230"/><text x="658.0" y="295" class="t">175 ns</text>
+</svg>
