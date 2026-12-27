@@ -1,14 +1,18 @@
 package net.thenextlvl.service;
 
 import org.bukkit.Bukkit;
+import org.bukkit.plugin.ServicePriority;
 
+import java.util.HashSet;
 import java.util.NoSuchElementException;
 import java.util.Optional;
+import java.util.Set;
 
 /**
- * Finds the services that plugins provide.
+ * Finds the services that plugins provide, and installs new ones.
  * <pre>{@code
  * Services.find(EconomyController.class).ifPresent(economy -> ...);
+ * Services.install(new CoinsController(plugin), ServicePriority.Normal);
  * }</pre>
  * Providers can be registered and unregistered while the server runs. Look a service up when it is needed instead of
  * keeping it in a field.
@@ -42,5 +46,36 @@ public final class Services {
      */
     public static <T extends Controller> T require(final Class<T> type) {
         return find(type).orElseThrow(() -> new NoSuchElementException("No plugin provides " + type.getSimpleName()));
+    }
+
+    /**
+     * Makes a controller available to other plugins until {@link Controller#getPlugin() its plugin} is disabled.
+     * <p>
+     * It is registered for every service it implements, which are the interfaces that directly extend
+     * {@link Controller}. If several plugins provide the same service, the one with the highest priority is used.
+     *
+     * @param controller the controller to install
+     * @param priority   the priority over other providers of the same service
+     * @throws IllegalArgumentException if the controller does not implement any service
+     * @since 3.0.0
+     */
+    public static void install(final Controller controller, final ServicePriority priority) {
+        final var types = new HashSet<Class<? extends Controller>>();
+        collectServices(controller.getClass(), types);
+        if (types.isEmpty())
+            throw new IllegalArgumentException(controller.getClass().getName() + " does not implement any service");
+        types.forEach(type -> install(type, controller, priority));
+    }
+
+    private static <T extends Controller> void install(final Class<T> type, final Controller controller, final ServicePriority priority) {
+        Bukkit.getServicesManager().register(type, type.cast(controller), controller.getPlugin(), priority);
+    }
+
+    private static void collectServices(final Class<?> type, final Set<Class<? extends Controller>> types) {
+        for (final var parent : type.getInterfaces()) {
+            if (parent == Controller.class && type.isInterface()) types.add(type.asSubclass(Controller.class));
+            collectServices(parent, types);
+        }
+        if (type.getSuperclass() != null) collectServices(type.getSuperclass(), types);
     }
 }

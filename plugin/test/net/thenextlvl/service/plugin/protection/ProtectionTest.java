@@ -1,5 +1,6 @@
 package net.thenextlvl.service.plugin.protection;
 
+import net.thenextlvl.service.Services;
 import net.thenextlvl.service.plugin.Fakes;
 import net.thenextlvl.service.protection.Protection;
 import net.thenextlvl.service.protection.ProtectionController;
@@ -69,7 +70,7 @@ class ProtectionTest {
     }
 
     private void register(final ProtectionController controller, final ServicePriority priority) {
-        server.getServicesManager().register(ProtectionController.class, controller, controller.getPlugin(), priority);
+        Services.install(controller, priority);
     }
 
     private static class Fixed implements ProtectionController {

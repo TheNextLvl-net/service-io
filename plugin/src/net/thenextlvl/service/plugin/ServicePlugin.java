@@ -10,6 +10,7 @@ import net.milkbowl.vault.Vault;
 import net.milkbowl.vault.permission.Permission;
 import net.thenextlvl.effect.paper.PaperEffects;
 import net.thenextlvl.i18n.ComponentBundle;
+import net.thenextlvl.service.Services;
 import net.thenextlvl.service.blocklog.BlockLogController;
 import net.thenextlvl.service.character.CharacterController;
 import net.thenextlvl.service.economy.EconomyController;
@@ -92,8 +93,8 @@ public final class ServicePlugin extends Vault {
     private void registerServices() {
         getServer().getServicesManager().register(Permission.class, new SuperPermsPermission(this), this, ServicePriority.Lowest);
         getServer().getServicesManager().register(net.milkbowl.vault2.permission.Permission.class, new SuperPermsPermissionUnlocked(this), this, ServicePriority.Lowest);
-        getServer().getServicesManager().register(PermissionController.class, new SuperPermsPermissionController(this), this, ServicePriority.Lowest);
-        getServer().getServicesManager().register(ProtectionController.class, new SpawnProtectionController(this), this, ServicePriority.Lowest);
+        Services.install(new SuperPermsPermissionController(this), ServicePriority.Lowest);
+        Services.install(new SpawnProtectionController(this), ServicePriority.Lowest);
         getComponentLogger().debug("Added SuperPerms as backup permission provider and the spawn protection of the server (Lowest)");
     }
 

@@ -97,8 +97,8 @@ controller.getFeature(Leaderboard.class).ifPresent(this::showRichestPlayers);
 Need something only one plugin has? `unwrap` returns its own object. Nullability is annotated everywhere.
 
 **Little work to be supported.** If your plugin is an economy, a protection plugin or any of the others, implement the
-controller of its category and register it with Bukkit's `ServicesManager`. An economy or permission plugin then also works
-with everything that uses Vault. Install
+controller of its category and call `Services.install(controller, ServicePriority.Normal)`. An economy or permission plugin
+then also works with everything that uses Vault. Install
 [ServiceIO-Diagnostics](https://github.com/TheNextLvl-net/service-io/blob/main/diagnostics/README.md) next to ServiceIO to check your implementation on a running server with
 `/service-test`.
 
