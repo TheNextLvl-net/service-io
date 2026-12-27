@@ -1,30 +1,127 @@
 # ServiceIO – Full Replacement for Vault
 
-A modern, drop-in replacement for Vault that offers enhanced functionality,
-better performance, and seamless integration across plugins.
+ServiceIO connects plugins with each other: a shop with the economy, a chat plugin with the prefixes, a tree feller with
+the claims on your server. It replaces Vault and VaultUnlocked, and covers much of what they do not: protection, block
+logs, holograms and NPCs.
+
+[Download on Modrinth](https://modrinth.com/project/MNPyHOe7#download) ·
+[For server admins](#for-server-admins) ·
+[For developers](#for-developers) ·
+[Supported plugins](#supported-plugins)
+
+## For server admins
+
+**Replace Vault without changing anything else.** Remove Vault or VaultUnlocked, add ServiceIO, restart. Plugins that ask
+for either of them find ServiceIO instead, and everything registered through the old API keeps working. The
+[few known exceptions](https://github.com/TheNextLvl-net/service-io/issues/62) are listed.
+
+**Switch plugins without losing data.** `/service convert` copies accounts, banks, groups, prefixes, holograms and NPCs from
+one plugin to another. Before it writes anything, it checks whether the new plugin can hold the data, and afterwards it
+reports what could not be copied. The source is not changed.
+
+```
+/service convert economy <from> <to>
+```
+
+**See what is going on.** Is the shop using the right economy? Why does nobody have a prefix?
+
+| Command            | What it does                                                                                                                  |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `/service info`    | Lists the plugins that were found, by category                                                                                |
+| `/service test`    | Asks them real questions and tells which answers are wrong. It only changes data if you add `--mutating`                      |
+| `/service convert` | Copies data between two plugins of the same category: `economy`, `banks`, `permissions`, `holograms`, `characters` (the NPCs) |
+
+**Plugins respect your claims and regions.** A plugin made for ServiceIO asks all your protection plugins at once, along with
+the spawn protection of the server. Its author does not have to support yours in particular.
+
+**Nothing extra to look after.** ServiceIO stores no balances, groups or claims of its own. Everything stays in the plugin
+it came from, so you can remove ServiceIO again without losing data. It runs on Paper and Folia and brings placeholders for
+PlaceholderAPI, including those of VaultUnlocked.
+
+If a plugin does not recognize ServiceIO as Vault and is not on the list, please
+[report it](https://github.com/TheNextLvl-net/service-io/issues/new?template=incompatible_plugin.yml).
+
+## For developers
+
+**One API instead of one hook per plugin.** Write against ServiceIO once, and your plugin works with every plugin in the
+[table below](#supported-plugins), and with those that are added later.
+
+**Ask every protection plugin with one line.** There is no standard for protection plugins, so the usual choice is between a
+dozen hooks and fake events that other plugins count, log or pay for. This follows the plugins' own rules, and never sends a
+message to the player:
+
+```java
+if (!Protection.canDestroy(player, block.getLocation())) return;
+```
+
+**Transactions that cannot freeze the server.** Many economies keep their data in a database. Reading and changing it is an
+`Effect`: it runs when you tell it to, away from the main thread if the plugin needs that, and you choose where to continue.
+Amounts are `BigDecimal`, and a refused transaction tells you why:
+
+```java
+Services.require(EconomyController.class).getAccount(player)
+        .withdraw(price)
+        .thenSync(result -> {
+            if (result.successful()) giveItem(player);
+            else player.sendMessage("Not bought: " + result.status());
+            return result;
+        })
+        .fork();
+```
+
+**No surprises.** Every plugin supports the core of its category. Everything else is a feature that you look up, instead of a
+method that throws once a server uses another plugin:
+
+```java
+controller.getFeature(Leaderboard.class).ifPresent(this::showRichestPlayers);
+```
+
+Need something only one plugin has? `unwrap` returns its own object. Nullability is annotated everywhere.
+
+**Little work to be supported.** If your plugin is an economy, a protection plugin or any of the others, implement the
+controller of its category and register it with Bukkit's `ServicesManager`. An economy or permission plugin then also works
+with everything that uses Vault. `/service test` checks your implementation on a running server.
+
+**You do not have to switch at once.** The interfaces of Vault and VaultUnlocked are included and lead to the same data, so
+old and new code can live next to each other.
+
+### Getting started
+
+The latest version is on [repo.thenextlvl.net](https://repo.thenextlvl.net/#/releases/net/thenextlvl/service-io).
+
+```kts
+repositories {
+    maven("https://repo.thenextlvl.net/releases")
+}
+
+dependencies {
+    compileOnly("net.thenextlvl:service-io:<version>")
+}
+```
+
+Depend on `ServiceIO` in your `paper-plugin.yml`, or on `Vault` in a `plugin.yml` if you only use its interfaces.
 
 > [!NOTE]
-> ServiceIO is designed as a full replacement for Vault, so Vault is no longer necessary when you make the switch. Rest
-> assured, all your existing plugins that depend on Vault will continue to function seamlessly with ServiceIO.
+> The examples are for ServiceIO 3, which is still in development. The reasons behind its design are in
+> [docs/adr](docs/adr/README.md).
 
-## Why should You use ServiceIO?
+## Supported plugins
 
-- Full Vault replacement with drop-in compatibility for existing plugins.
-- Safer and more reliable API with nullability annotations, better docs, and actively maintained code.
-- Faster, more scalable performance through async data loading.
-- Seamless migration path: use Vault interfaces and ServiceIO together without extra integration work.
-- Data conversion for Economy, Permissions, Holograms, NPCs, and more, so plugin switching is easy.
-- One question for all protection plugins (WorldGuard, GriefPrevention, PlotSquared, Towny, RedProtect, SuperiorSkyblock2, Bolt, Skyllia, BentoBox, Residence, SimpleClaimSystem, LandClaimPlugin, Dominion, IridiumSkyblock, HuskClaims, HuskTowns, LWCX) and the spawn
-  protection of the server, and one API for block loggers (CoreProtect, Prism, Hawkeye).
+| Category                      | Supported natively                                                                                                                                                                                                                            |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Economy                       | EssentialsX, ExcellentEconomy, EzEconomy, openeco, PlayerPoints, RedisEconomy, TheNewEconomy, TotalEconomy, zEssentials                                                                                                                       |
+| Banks                         | BankAccounts, EzEconomy, MultiBank, TheNewEconomy                                                                                                                                                                                             |
+| Permissions, groups, prefixes | LuckPerms, GroupManager                                                                                                                                                                                                                       |
+| Protection                    | WorldGuard, GriefPrevention, PlotSquared, Towny, RedProtect, SuperiorSkyblock2, Bolt, Skyllia, BentoBox, Residence, SimpleClaimSystem, LandClaimPlugin, Dominion, IridiumSkyblock, HuskClaims, HuskTowns, LWCX, the server's spawn protection |
+| Block logs                    | CoreProtect, Prism, Hawkeye                                                                                                                                                                                                                   |
+| Holograms                     | DecentHolograms, FancyHolograms, GHolo, HologramLib                                                                                                                                                                                           |
+| NPCs                          | Citizens, FancyNpcs, NPC-Plugin, ZNPCsPlus                                                                                                                                                                                                    |
 
-### Incompatible Plugins
+- Every other economy, permission or chat plugin that supports Vault or VaultUnlocked works as well.
+- BentoBox includes its game modes, such as BSkyBlock and AcidIsland, and WorldGuard includes ProtectionStones.
+- Plugins can also bring support for ServiceIO themselves.
 
-You can find a list of all known incompatible plugins [here](https://github.com/TheNextLvl-net/service-io/issues/62).
-
-If you encounter a plugin that doesn't recognize ServiceIO as Vault and is not listed, report it by creating a new issue
-[here](https://github.com/TheNextLvl-net/service-io/issues/new?template=incompatible_plugin.yml).
-
-[Download now](https://modrinth.com/project/MNPyHOe7#download)
+Is yours missing? [Ask for it](https://github.com/TheNextLvl-net/service-io/issues/new?template=plugin_support.yml).
 
 ---
 
