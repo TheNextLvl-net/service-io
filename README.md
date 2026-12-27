@@ -34,7 +34,7 @@ reports what could not be copied. The source is not changed.
 the spawn protection of the server. Its author does not have to support yours in particular.
 
 **No slower than VaultUnlocked.** Through Vault, permission checks and balances take the same time. When ServiceIO
-translates between two APIs, it adds around 50 nanoseconds, and lets plugins reach each other that could not before.
+translates between two APIs, it adds 5 to 120 nanoseconds, and lets plugins reach each other that could not before.
 
 [![Time per lookup: permission checks with LuckPerms and balances with EssentialsX take the same time with VaultUnlocked and ServiceIO](https://raw.githubusercontent.com/TheNextLvl-net/service-io/main/docs/performance.svg)](https://thenextlvl.net/docs/serviceio/performance)
 

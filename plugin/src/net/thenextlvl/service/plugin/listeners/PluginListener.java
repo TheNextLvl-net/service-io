@@ -84,13 +84,16 @@ import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 public final class PluginListener implements Listener {
     private final Map<String, Consumer<Plugin>> registrations;
+    private final Plugin serviceIO;
     private final Logger logger;
 
     @SuppressWarnings("Convert2MethodRef")
     public PluginListener(final Plugin provider) {
+        this.serviceIO = provider;
         this.logger = provider.getComponentLogger();
         this.registrations = Map.ofEntries(
                 Map.entry("PlaceholderAPI", plugin -> {
@@ -267,11 +270,12 @@ public final class PluginListener implements Listener {
      * end up with the same economy. A plugin without one, for example because its Vault support is turned off, does not
      * get ahead of other economies.
      */
-    private static ServicePriority vaultPriority(final Plugin plugin) {
-        return plugin.getServer().getServicesManager().getRegistrations(plugin).stream()
+    private ServicePriority vaultPriority(final Plugin plugin) {
+        final var services = plugin.getServer().getServicesManager();
+        return Stream.concat(services.getRegistrations(Economy.class).stream(),
+                        services.getRegistrations(net.milkbowl.vault2.economy.Economy.class).stream())
                 .filter(registration -> !(registration.getProvider() instanceof Wrapper))
-                .filter(registration -> registration.getService() == Economy.class
-                        || registration.getService() == net.milkbowl.vault2.economy.Economy.class)
+                .filter(registration -> ServiceListener.owner(registration, serviceIO).equals(plugin))
                 .map(RegisteredServiceProvider::getPriority)
                 .max(Comparator.naturalOrder())
                 .orElse(ServicePriority.Lowest);

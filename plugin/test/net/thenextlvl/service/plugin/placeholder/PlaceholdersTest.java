@@ -18,7 +18,6 @@ import net.thenextlvl.service.plugin.Fakes;
 import net.thenextlvl.service.plugin.MemoryPermissions;
 import net.thenextlvl.service.plugin.listeners.ExpansionListener;
 import net.thenextlvl.service.providers.miniplaceholders.MiniPlaceholdersController;
-import org.bukkit.Bukkit;
 import org.bukkit.Server;
 import org.bukkit.entity.Player;
 import org.bukkit.event.server.ServiceRegisterEvent;
@@ -26,7 +25,6 @@ import org.bukkit.event.server.ServiceUnregisterEvent;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.ServicePriority;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -57,20 +55,14 @@ class PlaceholdersTest {
 
     @BeforeEach
     void setUp() throws ReflectiveOperationException {
-        setServer(server);
+        Fakes.setServer(server);
         server.getServicesManager().register(PermissionController.class, permissions, plugin, ServicePriority.Normal);
     }
 
     @AfterEach
     void tearDown() throws ReflectiveOperationException {
         server.getServicesManager().getRegistrations(Expansion.class).forEach(this::unregistered);
-        setServer(null);
-    }
-
-    private static void setServer(final @Nullable Server server) throws ReflectiveOperationException {
-        final var field = Bukkit.class.getDeclaredField("server");
-        field.setAccessible(true);
-        field.set(null, server);
+        Fakes.setServer(null);
     }
 
     @Test

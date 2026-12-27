@@ -2,6 +2,7 @@ package net.thenextlvl.service.plugin;
 
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
+import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.Server;
 import org.bukkit.World;
@@ -10,6 +11,7 @@ import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.ServicesManager;
+import org.jspecify.annotations.Nullable;
 
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
@@ -65,6 +67,15 @@ public final class Fakes {
     }
 
     /**
+     * Sets the server that {@link Bukkit} returns. {@link Bukkit#setServer(Server)} works only once and needs a real server.
+     */
+    public static void setServer(final @Nullable Server server) throws ReflectiveOperationException {
+        final var field = Bukkit.class.getDeclaredField("server");
+        field.setAccessible(true);
+        field.set(null, server);
+    }
+
+    /**
      * Makes a services manager that calls no events.
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -80,7 +91,10 @@ public final class Fakes {
                     return null;
                 },
                 "unregister", arguments -> {
-                    services.get((Class<?>) arguments[0]).removeIf(registered -> registered.getProvider() == arguments[1]);
+                    if (arguments.length == 1) services.values().forEach(registered ->
+                            registered.removeIf(registration -> registration.getProvider() == arguments[0]));
+                    else
+                        services.get((Class<?>) arguments[0]).removeIf(registered -> registered.getProvider() == arguments[1]);
                     return null;
                 },
                 "getKnownServices", arguments -> List.copyOf(services.keySet()),

@@ -32,3 +32,4 @@ Each record describes one decision: the context it was made in, what was decided
 | [0027](0027-placeholder-api.md)                | The placeholder API of version 3                        | Accepted   |
 | [0028](0028-separate-diagnostics.md)           | The diagnostics are a plugin of their own               | Accepted   |
 | [0029](0029-fast-paths.md)                     | Wrappers add next to nothing to a lookup                | Accepted   |
+| [0030](0030-wrapper-selection.md)              | Wrappers only fill gaps                                 | Accepted   |

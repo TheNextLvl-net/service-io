@@ -83,8 +83,7 @@ import java.util.zip.ZipFile;
  *         on 26.4 yet</li>
  *         <li>{@code packet-holograms}: GHolo, AdvancedDisplays and HologramLib, the latter with packetevents</li>
  *         <li>{@code essentials}, {@code excellent-economy}, {@code player-points}, {@code ez-economy},
- *         {@code z-essentials}: one natively supported economy each; most of them are also tested through their
- *         Vault economy</li>
+ *         {@code z-essentials}: one natively supported economy each</li>
  *         <li>{@code banks}: MultiBank and BankAccounts</li>
  *         <li>{@code vaultunlocked-2.15}: iConomyRevamped, an economy that only uses the VaultUnlocked API of 2.15</li>
  *         <li>{@code protection}: WorldGuard, GriefPrevention, PlotSquared, Towny, RedProtect, Bolt and LWCX on one server</li>

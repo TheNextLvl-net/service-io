@@ -2,11 +2,9 @@ package net.thenextlvl.service.plugin;
 
 import net.thenextlvl.service.Controller;
 import net.thenextlvl.service.Services;
-import org.bukkit.Bukkit;
 import org.bukkit.Server;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.ServicePriority;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,18 +22,12 @@ class ServicesTest {
 
     @BeforeEach
     void setUp() throws ReflectiveOperationException {
-        setServer(server);
+        Fakes.setServer(server);
     }
 
     @AfterEach
     void tearDown() throws ReflectiveOperationException {
-        setServer(null);
-    }
-
-    private static void setServer(final @Nullable Server server) throws ReflectiveOperationException {
-        final var field = Bukkit.class.getDeclaredField("server");
-        field.setAccessible(true);
-        field.set(null, server);
+        Fakes.setServer(null);
     }
 
     @Test

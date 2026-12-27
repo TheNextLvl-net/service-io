@@ -37,10 +37,23 @@ import static net.milkbowl.vault2.economy.EconomyResponse.ResponseType.SUCCESS;
 @SuppressWarnings("deprecation")
 public final class VaultUnlockedEconomyServiceWrapper implements Economy, Wrapper {
     private final EconomyController economyController;
+    private final @Nullable AccountCreation creation;
     private final Plugin plugin;
 
     public VaultUnlockedEconomyServiceWrapper(final EconomyController economyController, final Plugin plugin) {
+        this(economyController, null, plugin);
+    }
+
+    /**
+     * Creates a wrapper for an economy whose plugin has more than one API.
+     *
+     * @param economyController the economy
+     * @param creation          creates accounts if the economy itself cannot
+     * @param plugin            the plugin of the economy
+     */
+    public VaultUnlockedEconomyServiceWrapper(final EconomyController economyController, @Nullable final AccountCreation creation, final Plugin plugin) {
         this.economyController = economyController;
+        this.creation = economyController.getFeature(AccountCreation.class).orElse(creation);
         this.plugin = plugin;
     }
 
@@ -133,9 +146,7 @@ public final class VaultUnlockedEconomyServiceWrapper implements Economy, Wrappe
 
     @Override
     public boolean createAccount(final UUID accountID, final String name) {
-        return economyController.getFeature(AccountCreation.class)
-                .map(creation -> tryResolve(creation.createAccount(accountID), false))
-                .orElse(false);
+        return creation != null && tryResolve(creation.createAccount(accountID), false);
     }
 
     @Override

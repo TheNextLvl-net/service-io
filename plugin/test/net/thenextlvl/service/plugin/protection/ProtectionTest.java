@@ -5,7 +5,6 @@ import net.thenextlvl.service.plugin.Fakes;
 import net.thenextlvl.service.protection.Protection;
 import net.thenextlvl.service.protection.ProtectionController;
 import net.thenextlvl.service.protection.feature.Movement;
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Server;
 import org.bukkit.entity.Entity;
@@ -27,21 +26,12 @@ class ProtectionTest {
 
     @BeforeEach
     void setUp() throws ReflectiveOperationException {
-        setServer(server);
+        Fakes.setServer(server);
     }
 
     @AfterEach
     void tearDown() throws ReflectiveOperationException {
-        setServer(null);
-    }
-
-    /**
-     * {@link Bukkit#setServer(Server)} works only once and needs a real server.
-     */
-    private static void setServer(final @Nullable Server server) throws ReflectiveOperationException {
-        final var field = Bukkit.class.getDeclaredField("server");
-        field.setAccessible(true);
-        field.set(null, server);
+        Fakes.setServer(null);
     }
 
     @Test

@@ -1,5 +1,8 @@
 package net.thenextlvl.service.plugin.listeners;
 
+import net.milkbowl.vault.chat.Chat;
+import net.milkbowl.vault.economy.Economy;
+import net.milkbowl.vault.permission.Permission;
 import net.thenextlvl.service.Controller;
 import net.thenextlvl.service.DoNotWrap;
 import net.thenextlvl.service.economy.EconomyController;
@@ -25,212 +28,272 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.ServicesManager;
+import org.bukkit.plugin.java.JavaPlugin;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.IdentityHashMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
+/**
+ * Offers what a plugin registers on the APIs it does not provide itself.
+ * <p>
+ * A plugin's own services always win over a wrapper, and a controller over a Vault service as the source of one, no matter
+ * in which order they are registered.
+ */
 public final class ServiceListener implements Listener {
-    private final Map<Object, List<Object>> wrappers = Collections.synchronizedMap(new IdentityHashMap<>());
+    private static final Set<Class<?>> ECONOMY = Set.of(EconomyController.class, BankController.class,
+            Economy.class, net.milkbowl.vault2.economy.Economy.class);
+    private static final Set<Class<?>> PERMISSIONS = Set.of(PermissionController.class,
+            Permission.class, Chat.class,
+            net.milkbowl.vault2.permission.Permission.class, net.milkbowl.vault2.chat.Chat.class);
+
+    private final Map<Plugin, List<Registered>> economies = new HashMap<>();
+    private final Map<Plugin, List<Registered>> permissions = new HashMap<>();
     private final AtomicInteger changes = new AtomicInteger();
     private final Plugin plugin;
 
     public ServiceListener(final Plugin plugin) {
         this.plugin = plugin;
-        getServicesManager().getKnownServices().forEach(aClass ->
-                getServicesManager().getRegistrations(aClass).forEach(this::safeLoadWrapper));
+        getServicesManager().getKnownServices().forEach(type -> getServicesManager().getRegistrations(type)
+                .forEach(registration -> update(registration, true)));
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onServiceUnregister(final ServiceUnregisterEvent event) {
         changes.incrementAndGet();
         final var provider = event.getProvider().getProvider();
-        final var registered = wrappers.remove(provider);
-        if (registered != null) registered.forEach(getServicesManager()::unregister);
-        final var type = provider instanceof Controller ? "controller"
-                : provider instanceof Wrapper ? "service wrapper" : null;
+        final var type = provider instanceof Wrapper ? "service wrapper"
+                : provider instanceof Controller ? "controller" : null;
         if (type != null) plugin.getComponentLogger().info("Unregistered {} for {} - {} ({})", type,
                 event.getProvider().getPlugin().getName(),
                 event.getProvider().getProvider().getClass().getName(),
                 event.getProvider().getPriority().name());
+        update(event.getProvider(), owner(event.getProvider(), plugin).isEnabled());
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onServiceRegister(final ServiceRegisterEvent event) {
         changes.incrementAndGet();
-        safeLoadWrapper(event.getProvider());
-    }
-
-    private void safeLoadWrapper(final RegisteredServiceProvider<?> provider) {
-        try {
-            loadWrapper(provider);
-        } catch (final Throwable t) {
-            plugin.getComponentLogger().error("Failed to register wrapper for {}", provider.getPlugin().getName(), t);
-        }
-    }
-
-    @SuppressWarnings({"unchecked", "IfCanBeSwitch"})
-    private void loadWrapper(final RegisteredServiceProvider<?> registered) {
-        final var provider = registered.getProvider();
-
-        if (provider.getClass().isAnnotationPresent(DoNotWrap.class)) return;
-        if (provider instanceof Wrapper) return;
-
-        if (provider instanceof PermissionController) {
-            loadVaultPermissionWrappers((RegisteredServiceProvider<PermissionController>) registered);
-            loadVaultUnlockedPermissionWrappers((RegisteredServiceProvider<PermissionController>) registered);
-        } else if (provider instanceof net.milkbowl.vault2.permission.Permission) {
-            loadVaultUnlockedServicePermissionWrapper((RegisteredServiceProvider<net.milkbowl.vault2.permission.Permission>) registered);
-        } else if (provider instanceof net.milkbowl.vault.permission.Permission) {
-            loadServicePermissionWrapper((RegisteredServiceProvider<net.milkbowl.vault.permission.Permission>) registered);
-        } else if (provider instanceof EconomyController) {
-            loadVaultEconomyWrapper((RegisteredServiceProvider<EconomyController>) registered);
-            loadVaultUnlockedEconomyWrapper((RegisteredServiceProvider<EconomyController>) registered);
-        } else if (provider instanceof net.milkbowl.vault2.economy.Economy) {
-            loadVaultUnlockedServiceEconomyWrapper((RegisteredServiceProvider<net.milkbowl.vault2.economy.Economy>) registered);
-        } else if (provider instanceof net.milkbowl.vault.economy.Economy) {
-            loadServiceEconomyWrapper((RegisteredServiceProvider<net.milkbowl.vault.economy.Economy>) registered);
-            loadVaultUnlockedVaultEconomyWrapper((RegisteredServiceProvider<net.milkbowl.vault.economy.Economy>) registered);
-        } else if (provider instanceof net.milkbowl.vault2.chat.Chat) {
-            loadVaultUnlockedServiceChatWrapper((RegisteredServiceProvider<net.milkbowl.vault2.chat.Chat>) registered);
-        } else if (provider instanceof net.milkbowl.vault.chat.Chat) {
-            loadServiceChatWrapper((RegisteredServiceProvider<net.milkbowl.vault.chat.Chat>) registered);
-        }
-    }
-
-    private void loadServicePermissionWrapper(final RegisteredServiceProvider<net.milkbowl.vault.permission.Permission> provider) {
-        dropChatOnlyWrappers(provider.getPlugin(), net.milkbowl.vault.chat.Chat.class);
-        final var service = new PermissionServiceWrapper(provider.getProvider().getName(), provider::getProvider,
-                remember(() -> provided(provider.getPlugin(), net.milkbowl.vault.chat.Chat.class)), provider.getPlugin());
-        final var priority = getWrapperPriority(provider);
-        register(provider, PermissionController.class, service, priority);
-        register(provider, net.milkbowl.vault2.permission.Permission.class,
-                new VaultUnlockedPermissionServiceWrapper(service, provider.getPlugin()), priority);
-        plugin.getComponentLogger().info("Registered permission service and vault unlocked permission wrappers for {} - {} ({})",
-                provider.getPlugin().getName(), provider.getProvider().getName(), priority.name());
-    }
-
-
-    private void loadServiceEconomyWrapper(final RegisteredServiceProvider<net.milkbowl.vault.economy.Economy> provider) {
-        final var wrapper = new EconomyServiceWrapper(provider.getProvider(), provider.getPlugin());
-        final var priority = getWrapperPriority(provider);
-        register(provider, EconomyController.class, wrapper, priority);
-        plugin.getComponentLogger().info("Registered economy service wrapper for {} - {} ({})",
-                provider.getPlugin().getName(), provider.getProvider().getName(), priority.name());
-
-        if (!provider.getProvider().hasBankSupport()) return;
-        final var banks = new BankServiceWrapper(provider.getProvider(), provider.getPlugin());
-        register(provider, BankController.class, banks, priority);
-        plugin.getComponentLogger().info("Registered bank service wrapper for {} - {} ({})",
-                provider.getPlugin().getName(), provider.getProvider().getName(), priority.name());
+        update(event.getProvider(), true);
     }
 
     /**
-     * Makes the chat of a plugin available. It belongs to the permission provider of the same plugin, which looks it up
-     * on its own. The chat of a plugin without one is combined with the permissions of the best provider on Vault.
+     * Updates the wrappers of a plugin after one of its services changed.
+     *
+     * @param add whether to add missing wrappers, which a plugin that is being disabled must not get
      */
-    private void loadServiceChatWrapper(final RegisteredServiceProvider<net.milkbowl.vault.chat.Chat> provider) {
-        final var priority = getWrapperPriority(provider);
-        final var service = new PermissionServiceWrapper(provider.getProvider().getName(),
-                remember(() -> permissions(provider.getPlugin(), net.milkbowl.vault.permission.Permission.class)),
-                provider::getProvider, provider.getPlugin());
-        if (provided(provider.getPlugin(), net.milkbowl.vault.permission.Permission.class) == null)
-            register(provider, PermissionController.class, service, priority);
-        register(provider, net.milkbowl.vault2.chat.Chat.class, new VaultUnlockedChatServiceWrapper(
-                permissions(provider.getPlugin(), net.milkbowl.vault2.permission.Permission.class), service, provider.getPlugin()), priority);
-        plugin.getComponentLogger().info("Registered chat service and vault unlocked chat wrappers for {} - {} ({})",
-                provider.getPlugin().getName(), provider.getProvider().getName(), priority.name());
+    private void update(final RegisteredServiceProvider<?> changed, final boolean add) {
+        if (changed.getProvider() instanceof Wrapper) return;
+        final var provider = owner(changed, plugin);
+        try {
+            if (ECONOMY.contains(changed.getService())) apply(provider, economies, planEconomy(provider), add);
+            if (PERMISSIONS.contains(changed.getService()))
+                apply(provider, permissions, planPermissions(provider), add);
+        } catch (final Throwable t) {
+            plugin.getComponentLogger().error("Failed to register wrapper for {}", provider.getName(), t);
+        }
     }
 
-
-    private void loadVaultPermissionWrappers(final RegisteredServiceProvider<PermissionController> provider) {
-        final var controller = provider.getProvider();
-        final var permission = new VaultPermissionServiceWrapper(controller, provider.getPlugin());
-        final var priority = getWrapperPriority(provider);
-        register(provider, net.milkbowl.vault.permission.Permission.class, permission, priority);
-        if (Holders.hasPrefixes(controller)) register(provider, net.milkbowl.vault.chat.Chat.class,
-                new VaultChatServiceWrapper(permission, controller, provider.getPlugin()), priority);
-        plugin.getComponentLogger().info("Registered vault permission wrappers for {} - {} ({})",
-                provider.getPlugin().getName(), provider.getProvider().getName(), priority.name());
+    private void apply(final Plugin provider, final Map<Plugin, List<Registered>> wrappers, final List<Planned<?>> planned, final boolean add) {
+        final var outdated = new ArrayList<Registered>();
+        final var missing = new ArrayList<>(planned);
+        synchronized (this) {
+            final var current = wrappers.computeIfAbsent(provider, ignored -> new ArrayList<>());
+            current.removeIf(registered -> {
+                if (missing.removeIf(registered.plan()::matches)) return false;
+                return outdated.add(registered);
+            });
+            if (current.isEmpty()) wrappers.remove(provider);
+        }
+        outdated.forEach(registered -> getServicesManager().unregister(registered.wrapper()));
+        if (add) missing.forEach(plan -> register(provider, wrappers, plan));
     }
 
-
-    private void loadVaultEconomyWrapper(final RegisteredServiceProvider<EconomyController> provider) {
-        final var wrapper = new VaultEconomyServiceWrapper(provider.getProvider(), provider.getPlugin());
-        final var priority = getWrapperPriority(provider);
-        register(provider, net.milkbowl.vault.economy.Economy.class, wrapper, priority);
-        plugin.getComponentLogger().info("Registered vault economy wrapper for {} - {} ({})",
-                provider.getPlugin().getName(), provider.getProvider().getName(), priority.name());
+    private <T> void register(final Plugin provider, final Map<Plugin, List<Registered>> wrappers, final Planned<T> plan) {
+        final var wrapper = plan.wrapper().get();
+        synchronized (this) {
+            wrappers.computeIfAbsent(provider, ignored -> new ArrayList<>()).add(new Registered(plan, wrapper));
+        }
+        getServicesManager().register(plan.type(), wrapper, provider, plan.priority());
+        plugin.getComponentLogger().info("Registered {} wrapper for {} - {} ({})",
+                plan.description(), provider.getName(), plan.name(), plan.priority().name());
     }
 
+    private List<Planned<?>> planEconomy(final Plugin provider) {
+        final var controllers = own(provider, EconomyController.class);
+        final var banks = own(provider, BankController.class);
+        final var vault = own(provider, Economy.class);
+        final var unlocked = own(provider, net.milkbowl.vault2.economy.Economy.class);
+        final var hooks = vault.stream().filter(ServiceListener::isWrapped).toList();
+        final var planned = new ArrayList<Planned<?>>();
 
-    private void loadVaultUnlockedPermissionWrappers(final RegisteredServiceProvider<PermissionController> provider) {
-        final var controller = provider.getProvider();
-        final var permission = new VaultUnlockedPermissionServiceWrapper(controller, provider.getPlugin());
-        final var priority = getWrapperPriority(provider);
-        register(provider, net.milkbowl.vault2.permission.Permission.class, permission, priority);
-        if (Holders.hasPrefixes(controller)) register(provider, net.milkbowl.vault2.chat.Chat.class,
-                new VaultUnlockedChatServiceWrapper(permission, controller, provider.getPlugin()), priority);
-        plugin.getComponentLogger().info("Registered vault unlocked permission wrappers for {} - {} ({})",
-                provider.getPlugin().getName(), provider.getProvider().getName(), priority.name());
+        controllers.forEach(registration -> {
+            final var controller = registration.getProvider();
+            if (vault.isEmpty() && isWrapped(registration))
+                planned.add(plan(Economy.class, "vault economy", registration, controller.getName(),
+                        () -> new VaultEconomyServiceWrapper(controller, provider)));
+            if (!unlocked.isEmpty()) return;
+            if (!hooks.isEmpty()) {
+                final var hook = hooks.getFirst().getProvider();
+                planned.add(plan(net.milkbowl.vault2.economy.Economy.class, "vault unlocked economy", registration, controller.getName(),
+                        () -> new VaultUnlockedEconomyServiceWrapper(controller, new EconomyServiceWrapper(hook, provider), provider), hook));
+            } else if (isWrapped(registration)) {
+                planned.add(plan(net.milkbowl.vault2.economy.Economy.class, "vault unlocked economy", registration, controller.getName(),
+                        () -> new VaultUnlockedEconomyServiceWrapper(controller, provider)));
+            }
+        });
+        hooks.forEach(registration -> {
+            final var economy = registration.getProvider();
+            if (controllers.isEmpty()) {
+                planned.add(plan(EconomyController.class, "economy service", registration, economy.getName(),
+                        () -> new EconomyServiceWrapper(economy, provider)));
+                if (unlocked.isEmpty())
+                    planned.add(plan(net.milkbowl.vault2.economy.Economy.class, "vault to vault unlocked economy", registration, economy.getName(),
+                            () -> new VaultUnlockedEconomyServiceWrapper(new EconomyServiceWrapper(economy, provider), provider)));
+            }
+            if (banks.isEmpty() && economy.hasBankSupport())
+                planned.add(plan(BankController.class, "bank service", registration, economy.getName(),
+                        () -> new BankServiceWrapper(economy, provider)));
+        });
+        if (controllers.isEmpty()) unlocked.stream().filter(ServiceListener::isWrapped).forEach(registration ->
+                planned.add(plan(EconomyController.class, "vault unlocked economy service", registration, registration.getProvider().getName(),
+                        () -> new net.thenextlvl.service.plugin.wrapper.service.VaultUnlockedEconomyServiceWrapper(registration.getProvider(), provider))));
+        return planned;
     }
 
+    /**
+     * Plans the wrappers for permissions and chats. A chat belongs to the permissions of the same plugin, which look it up on
+     * their own. The chat of a plugin without permissions is combined with the best ones on the same API.
+     */
+    private List<Planned<?>> planPermissions(final Plugin provider) {
+        final var controllers = own(provider, PermissionController.class);
+        final var vault = own(provider, Permission.class);
+        final var vaultChat = own(provider, Chat.class);
+        final var unlocked = own(provider, net.milkbowl.vault2.permission.Permission.class);
+        final var unlockedChat = own(provider, net.milkbowl.vault2.chat.Chat.class);
+        final var planned = new ArrayList<Planned<?>>();
 
-    private void loadVaultUnlockedEconomyWrapper(final RegisteredServiceProvider<EconomyController> provider) {
-        final var wrapper = new VaultUnlockedEconomyServiceWrapper(provider.getProvider(), provider.getPlugin());
-        final var priority = getWrapperPriority(provider);
-        register(provider, net.milkbowl.vault2.economy.Economy.class, wrapper, priority);
-        plugin.getComponentLogger().info("Registered vault unlocked economy wrapper for {} - {} ({})",
-                provider.getPlugin().getName(), provider.getProvider().getName(), priority.name());
+        controllers.forEach(registration -> {
+            final var controller = registration.getProvider();
+            final var prefixes = Holders.hasPrefixes(controller);
+            final var name = controller.getName();
+            if (vault.isEmpty() && isWrapped(registration))
+                planned.add(plan(Permission.class, "vault permission", registration, name,
+                        () -> new VaultPermissionServiceWrapper(controller, provider)));
+            if (prefixes && vaultChat.isEmpty() && isWrapped(registration))
+                planned.add(plan(Chat.class, "vault chat", registration, name, () -> new VaultChatServiceWrapper(
+                        first(vault, () -> new VaultPermissionServiceWrapper(controller, provider)), controller, provider)));
+            if (unlocked.isEmpty() && (isWrapped(registration) || vault.stream().anyMatch(ServiceListener::isWrapped)))
+                planned.add(plan(net.milkbowl.vault2.permission.Permission.class, "vault unlocked permission", registration, name,
+                        () -> new VaultUnlockedPermissionServiceWrapper(controller, provider)));
+            if (prefixes && unlockedChat.isEmpty() && (isWrapped(registration) || vaultChat.stream().anyMatch(ServiceListener::isWrapped)))
+                planned.add(plan(net.milkbowl.vault2.chat.Chat.class, "vault unlocked chat", registration, name, () -> new VaultUnlockedChatServiceWrapper(
+                        first(unlocked, () -> new VaultUnlockedPermissionServiceWrapper(controller, provider)), controller, provider)));
+        });
+        vault.stream().filter(ServiceListener::isWrapped).filter(ignored -> controllers.isEmpty()).forEach(registration -> {
+            final var name = registration.getProvider().getName();
+            final Supplier<PermissionServiceWrapper> service = () -> new PermissionServiceWrapper(name, registration::getProvider,
+                    remember(() -> provided(provider, Chat.class)), provider);
+            planned.add(plan(PermissionController.class, "permission service", registration, name, service));
+            if (unlocked.isEmpty())
+                planned.add(plan(net.milkbowl.vault2.permission.Permission.class, "vault to vault unlocked permission", registration, name,
+                        () -> new VaultUnlockedPermissionServiceWrapper(service.get(), provider)));
+        });
+        vaultChat.stream().filter(ServiceListener::isWrapped).forEach(registration -> {
+            final var name = registration.getProvider().getName();
+            final Supplier<PermissionServiceWrapper> service = () -> new PermissionServiceWrapper(name,
+                    remember(() -> permissions(provider, Permission.class)),
+                    registration::getProvider, provider);
+            if (controllers.isEmpty() && vault.stream().noneMatch(ServiceListener::isWrapped))
+                planned.add(plan(PermissionController.class, "chat service", registration, name, service));
+            if (unlockedChat.isEmpty() && controllers.stream().map(RegisteredServiceProvider::getProvider).noneMatch(Holders::hasPrefixes))
+                planned.add(plan(net.milkbowl.vault2.chat.Chat.class, "vault to vault unlocked chat", registration, name,
+                        () -> new VaultUnlockedChatServiceWrapper(permissions(provider, net.milkbowl.vault2.permission.Permission.class), service.get(), provider)));
+        });
+        if (!controllers.isEmpty()) return planned;
+        unlocked.stream().filter(ServiceListener::isWrapped).forEach(registration -> {
+            final var name = registration.getProvider().getName();
+            planned.add(plan(PermissionController.class, "vault unlocked permission service", registration, name,
+                    () -> new net.thenextlvl.service.plugin.wrapper.service.VaultUnlockedPermissionServiceWrapper(name, registration::getProvider,
+                            remember(() -> provided(provider, net.milkbowl.vault2.chat.Chat.class)), provider)));
+        });
+        if (unlocked.stream().noneMatch(ServiceListener::isWrapped))
+            unlockedChat.stream().filter(ServiceListener::isWrapped).forEach(registration -> {
+                final var name = registration.getProvider().getName();
+                planned.add(plan(PermissionController.class, "vault unlocked chat service", registration, name,
+                        () -> new net.thenextlvl.service.plugin.wrapper.service.VaultUnlockedPermissionServiceWrapper(name,
+                                remember(() -> permissions(provider, net.milkbowl.vault2.permission.Permission.class)),
+                                registration::getProvider, provider)));
+            });
+        return planned;
     }
 
-
-    private void loadVaultUnlockedServicePermissionWrapper(final RegisteredServiceProvider<net.milkbowl.vault2.permission.Permission> provider) {
-        dropChatOnlyWrappers(provider.getPlugin(), net.milkbowl.vault2.chat.Chat.class);
-        final var service = new net.thenextlvl.service.plugin.wrapper.service.VaultUnlockedPermissionServiceWrapper(
-                provider.getProvider().getName(), provider::getProvider,
-                remember(() -> provided(provider.getPlugin(), net.milkbowl.vault2.chat.Chat.class)), provider.getPlugin());
-        final var priority = getWrapperPriority(provider);
-        register(provider, PermissionController.class, service, priority);
-        plugin.getComponentLogger().info("Registered vault unlocked permission service wrapper for {} - {} ({})",
-                provider.getPlugin().getName(), provider.getProvider().getName(), priority.name());
+    private static <T> T first(final List<RegisteredServiceProvider<T>> own, final Supplier<T> fallback) {
+        return own.isEmpty() ? fallback.get() : own.getFirst().getProvider();
     }
 
-
-    private void loadVaultUnlockedServiceEconomyWrapper(final RegisteredServiceProvider<net.milkbowl.vault2.economy.Economy> provider) {
-        final var wrapper = new net.thenextlvl.service.plugin.wrapper.service.VaultUnlockedEconomyServiceWrapper(provider.getProvider(), provider.getPlugin());
-        final var priority = getWrapperPriority(provider);
-        register(provider, EconomyController.class, wrapper, priority);
-        plugin.getComponentLogger().info("Registered vault unlocked economy service wrapper for {} - {} ({})",
-                provider.getPlugin().getName(), provider.getProvider().getName(), priority.name());
+    private static boolean isWrapped(final RegisteredServiceProvider<?> registration) {
+        return !registration.getProvider().getClass().isAnnotationPresent(DoNotWrap.class);
     }
 
-    private void loadVaultUnlockedVaultEconomyWrapper(final RegisteredServiceProvider<net.milkbowl.vault.economy.Economy> provider) {
-        final var service = new EconomyServiceWrapper(provider.getProvider(), provider.getPlugin());
-        final var wrapper = new VaultUnlockedEconomyServiceWrapper(service, provider.getPlugin());
-        final var priority = getWrapperPriority(provider);
-        register(provider, net.milkbowl.vault2.economy.Economy.class, wrapper, priority);
-        plugin.getComponentLogger().info("Registered vault to vault unlocked economy wrapper for {} - {} ({})",
-                provider.getPlugin().getName(), provider.getProvider().getName(), priority.name());
+    private <T> Planned<T> plan(final Class<T> type, final String description, final RegisteredServiceProvider<?> source, final String name,
+                                final Supplier<? extends T> wrapper, final Object... others) {
+        final var sources = new ArrayList<>(List.of(others));
+        sources.addFirst(source.getProvider());
+        return new Planned<>(type, description, name, sources, getWrapperPriority(source), wrapper);
     }
 
-    private void loadVaultUnlockedServiceChatWrapper(final RegisteredServiceProvider<net.milkbowl.vault2.chat.Chat> provider) {
-        if (provided(provider.getPlugin(), net.milkbowl.vault2.permission.Permission.class) != null) return;
-        final var service = new net.thenextlvl.service.plugin.wrapper.service.VaultUnlockedPermissionServiceWrapper(
-                provider.getProvider().getName(), remember(() -> permissions(provider.getPlugin(), net.milkbowl.vault2.permission.Permission.class)),
-                provider::getProvider, provider.getPlugin());
-        final var priority = getWrapperPriority(provider);
-        register(provider, PermissionController.class, service, priority);
-        plugin.getComponentLogger().info("Registered vault unlocked chat service wrapper for {} - {} ({})",
-                provider.getPlugin().getName(), provider.getProvider().getName(), priority.name());
+    /**
+     * A wrapper a plugin should have.
+     *
+     * @param sources the services of the plugin that the wrapper asks
+     */
+    private record Planned<T>(Class<T> type, String description, String name, List<Object> sources,
+                              ServicePriority priority,
+                              Supplier<? extends T> wrapper) {
+        private boolean matches(final Planned<?> other) {
+            if (type != other.type || priority != other.priority || sources.size() != other.sources.size())
+                return false;
+            for (var i = 0; i < sources.size(); i++) if (sources.get(i) != other.sources.get(i)) return false;
+            return true;
+        }
     }
 
+    private record Registered(Planned<?> plan, Object wrapper) {
+    }
+
+    /**
+     * Returns the plugin a service belongs to. Some plugins, such as RedisEconomy, register their Vault hook in the name of
+     * the plugin Vault, which is ServiceIO.
+     *
+     * @param registration the service
+     * @param plugin       ServiceIO
+     * @return the plugin that made the service
+     */
+    static Plugin owner(final RegisteredServiceProvider<?> registration, final Plugin plugin) {
+        if (!registration.getPlugin().equals(plugin)) return registration.getPlugin();
+        try {
+            return JavaPlugin.getProvidingPlugin(registration.getProvider().getClass());
+        } catch (final IllegalArgumentException | IllegalStateException ignored) {
+            return plugin;
+        }
+    }
+
+    /**
+     * Returns the services a plugin registered itself, those with the highest priority first.
+     */
+    private <T> List<RegisteredServiceProvider<T>> own(final Plugin provider, final Class<T> type) {
+        return getServicesManager().getRegistrations(type).stream()
+                .filter(registration -> owner(registration, plugin).equals(provider))
+                .filter(registration -> !(registration.getProvider() instanceof Wrapper))
+                .toList();
+    }
 
     /**
      * Remembers what a lookup found until a service is registered or unregistered. Wrappers look up their provider on
@@ -255,11 +318,8 @@ public final class ServiceListener implements Listener {
      * Returns the service that a plugin itself registered with the highest priority.
      */
     private <T> @Nullable T provided(final Plugin provider, final Class<T> type) {
-        return getServicesManager().getRegistrations(type).stream()
-                .filter(registration -> registration.getPlugin().equals(provider))
-                .map(RegisteredServiceProvider::getProvider)
-                .filter(service -> !(service instanceof Wrapper) && !service.getClass().isAnnotationPresent(DoNotWrap.class))
-                .findFirst().orElse(null);
+        return own(provider, type).stream().filter(ServiceListener::isWrapped)
+                .map(RegisteredServiceProvider::getProvider).findFirst().orElse(null);
     }
 
     /**
@@ -268,25 +328,6 @@ public final class ServiceListener implements Listener {
     private <T> @Nullable T permissions(final Plugin provider, final Class<T> type) {
         final var own = provided(provider, type);
         return own != null ? own : getServicesManager().load(type);
-    }
-
-    /**
-     * Unregisters the permission controllers made for the chat of a plugin before it registered its permissions.
-     */
-    private void dropChatOnlyWrappers(final Plugin provider, final Class<?> chat) {
-        final var service = provided(provider, chat);
-        if (service == null) return;
-        final var registered = wrappers.get(service);
-        if (registered == null) return;
-        registered.stream().filter(PermissionController.class::isInstance).toList().forEach(wrapper -> {
-            registered.remove(wrapper);
-            getServicesManager().unregister(PermissionController.class, wrapper);
-        });
-    }
-
-    private <T> void register(final RegisteredServiceProvider<?> original, final Class<T> type, final T wrapper, final ServicePriority priority) {
-        getServicesManager().register(type, wrapper, original.getPlugin(), priority);
-        wrappers.computeIfAbsent(original.getProvider(), ignored -> new ArrayList<>()).add(wrapper);
     }
 
     private ServicesManager getServicesManager() {

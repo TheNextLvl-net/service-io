@@ -7,6 +7,7 @@ import org.bukkit.World;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -67,10 +68,16 @@ final class LuckPermsUser extends LuckPermsHolder<User> implements net.thenextlv
         return read(this::groups).map(groups -> groups.orElseGet(Set::of));
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * LuckPerms keeps all inherited groups among the resolved permissions, which is much faster than collecting them. They
+     * are not checked like a permission, because a wildcard would grant every group.
+     */
     @Override
     public Effect<Boolean> inGroup(final String group) {
-        return read(user -> user.getInheritedGroups(options(user)).stream()
-                .anyMatch(inherited -> inherited.getName().equalsIgnoreCase(group)))
+        final var key = "group." + group.toLowerCase(Locale.ROOT);
+        return read(user -> user.getCachedData().getPermissionData(options(user)).getPermissionMap().getOrDefault(key, false))
                 .map(inGroup -> inGroup.orElse(false));
     }
 
