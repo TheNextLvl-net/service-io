@@ -38,6 +38,7 @@
     "workspace:hawkeye": "*",
     "workspace:lwcx": "*",
     "workspace:player-names": { "version": "*", "runtimeOnly": true },
+    "workspace:plot-squared": "*",
     "workspace:prism": "*",
     "workspace:red-protect": "*",
     "workspace:towny": "*",

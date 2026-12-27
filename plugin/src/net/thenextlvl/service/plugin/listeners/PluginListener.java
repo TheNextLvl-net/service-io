@@ -41,6 +41,7 @@ import net.thenextlvl.service.providers.npcplugin.NpcPluginController;
 import net.thenextlvl.service.providers.npcplugin.NpcPluginListener;
 import net.thenextlvl.service.providers.openeco.OpenEcoEconomyController;
 import net.thenextlvl.service.providers.playerpoints.PlayerPointsEconomyController;
+import net.thenextlvl.service.providers.plotsquared.PlotSquaredController;
 import net.thenextlvl.service.providers.prism.PrismBlockLog;
 import net.thenextlvl.service.providers.rediseconomy.RedisEconomyController;
 import net.thenextlvl.service.providers.redprotect.RedProtectController;
@@ -149,6 +150,9 @@ public final class PluginListener implements Listener {
                 }),
                 Map.entry("Towny", plugin -> {
                     hookService(plugin, ProtectionController.class, () -> new TownyProtectionController(plugin), ServicePriority.High);
+                }),
+                Map.entry("PlotSquared", plugin -> {
+                    hookService(plugin, ProtectionController.class, () -> new PlotSquaredController(plugin), ServicePriority.High);
                 }),
                 Map.entry("RedProtect", plugin -> {
                     hookService(plugin, ProtectionController.class, () -> new RedProtectController(plugin), ServicePriority.Normal);

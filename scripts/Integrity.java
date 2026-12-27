@@ -83,7 +83,7 @@ import java.util.zip.ZipFile;
  *         Vault economy</li>
  *         <li>{@code banks}: MultiBank and BankAccounts</li>
  *         <li>{@code vaultunlocked-2.15}: iConomyRevamped, an economy that only uses the VaultUnlocked API of 2.15</li>
- *         <li>{@code protection}: WorldGuard, GriefPrevention, Towny, RedProtect and LWCX on one server</li>
+ *         <li>{@code protection}: WorldGuard, GriefPrevention, PlotSquared, Towny, RedProtect and LWCX on one server</li>
  *         <li>{@code block-logs}: CoreProtect, Prism and Hawkeye, on Paper 26.3 and without the bot, because CoreProtect
  *         does not start on 26.4 yet</li>
  *         <li>{@code open-eco}: OpenEco, a natively supported economy that uses the VaultUnlocked API of 2.21</li>
@@ -216,6 +216,8 @@ public final class Integrity {
     private static final Plugin GRIEF_PREVENTION = new Plugin("GriefPrevention", "GriefPrevention-16.18.8.jar",
             "https://cdn.modrinth.com/data/O4o4mKaq/versions/MtwPHMAS/GriefPrevention.jar", "SHA-512",
             "248edc681e94fe333aa4262b4e8858e9e8f79e7e4872a76348ff6df213cc56e6069eea9916c5c4e6476b1513575f0d45db76c91526f5dc032e02b8806341b9e9");
+    private static final Plugin PLOT_SQUARED = new Plugin("PlotSquared", "PlotSquared-7.7.0.jar",
+            "https://github.com/IntellectualSites/PlotSquared.git", "git", "3558dd0431a7cc675896ec505ee59048a5a83727");
     private static final Plugin TOWNY = new Plugin("Towny", "towny-0.103.3.1.jar",
             "https://github.com/TownyAdvanced/Towny/releases/download/0.103.3.1/towny-0.103.3.1.jar", "SHA-512",
             "575bd14d6f2a727186bcdbb3bc0fb7822d26164133ce20903e96b6bfd041fe4c748ee193ca13a2da9b730dc08880dff4a0a165661199c521c55b48d5ccf5ede9");
@@ -340,7 +342,7 @@ public final class Integrity {
         profiles.put("banks", List.of(MULTI_BANK, BANK_ACCOUNTS));
         profiles.put("vaultunlocked-2.15", List.of(ICONOMY_REVAMPED));
         profiles.put("open-eco", List.of(OPEN_ECO));
-        profiles.put("protection", List.of(WORLD_EDIT, WORLD_GUARD, GRIEF_PREVENTION, TOWNY, RED_PROTECT, LWC));
+        profiles.put("protection", List.of(WORLD_EDIT, WORLD_GUARD, GRIEF_PREVENTION, PLOT_SQUARED, TOWNY, RED_PROTECT, LWC));
         profiles.put("block-logs", List.of(CORE_PROTECT, NBT_API, PRISM, HAWKEYE));
         profiles.put("bare", List.of());
         return profiles;
@@ -460,6 +462,7 @@ public final class Integrity {
     }
 
     private Path download(final Plugin plugin) throws IOException, InterruptedException {
+        if (plugin.algorithm().equals("git")) return buildPlotSquared(plugin);
         final var folder = Files.createDirectories(work.resolve("downloads"));
         final var target = folder.resolve(plugin.file());
         if (Files.isRegularFile(target) && hash(target, plugin.algorithm()).equalsIgnoreCase(plugin.hash()))
@@ -481,6 +484,46 @@ public final class Integrity {
         }
         Files.move(partial, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         return target;
+    }
+
+    /**
+     * Builds PlotSquared with its own Gradle build, because it is open source but has no free download.
+     */
+    private Path buildPlotSquared(final Plugin plugin) throws IOException, InterruptedException {
+        final var target = Files.createDirectories(work.resolve("downloads"))
+                .resolve(plugin.file().replace(".jar", "-" + plugin.hash().substring(0, 7) + ".jar"));
+        if (Files.isRegularFile(target)) return target;
+
+        step("Building", plugin.name() + " from " + plugin.url() + " (needs git and Java 21)");
+        final var source = work.resolve("sources").resolve(plugin.name());
+        final var log = work.resolve("source-build.log");
+        delete(source);
+        Files.createDirectories(source);
+        Files.deleteIfExists(log);
+        execute(source, log, "git", "init", "--quiet");
+        execute(source, log, "git", "fetch", "--quiet", "--depth", "1", plugin.url(), plugin.hash());
+        execute(source, log, "git", "checkout", "--quiet", "FETCH_HEAD");
+        execute(source, log, source.resolve("gradlew").toString(), "--no-daemon", "--console=plain", ":plotsquared-bukkit:shadowJar");
+        try (final var jars = Files.list(source.resolve("Bukkit/build/libs"))) {
+            final var jar = jars.filter(path -> path.toString().endsWith(".jar")).findFirst()
+                    .orElseThrow(() -> new Failure("building " + plugin.name() + " made no jar, see " + log));
+            Files.copy(jar, target, StandardCopyOption.REPLACE_EXISTING);
+        }
+        delete(source);
+        return target;
+    }
+
+    private void execute(final Path folder, final Path log, final String... command) throws IOException, InterruptedException {
+        final var builder = new ProcessBuilder(command).directory(folder.toFile()).redirectErrorStream(true)
+                .redirectOutput(ProcessBuilder.Redirect.appendTo(log.toFile()));
+        builder.environment().put("GRADLE_USER_HOME", work.resolve("gradle").toString());
+        builder.environment().put("JAVA_HOME", System.getProperty("java.home"));
+        final var process = builder.start();
+        if (!process.waitFor(10, TimeUnit.MINUTES)) {
+            process.destroy();
+            throw new Failure(command[0] + " took too long, see " + log);
+        }
+        if (process.exitValue() != 0) throw new Failure(command[0] + " failed, see " + log);
     }
 
     private Path resolveExtra(final String source) throws IOException, InterruptedException {

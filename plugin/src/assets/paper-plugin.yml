@@ -95,6 +95,10 @@ dependencies:
       load: "AFTER"
       required: false
       join-classpath: true
+    PlotSquared:
+      load: "AFTER"
+      required: false
+      join-classpath: true
     prism:
       load: "AFTER"
       required: false

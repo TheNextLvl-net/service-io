@@ -16,6 +16,7 @@ We compared the protection plugins that have an API and are free. TheNextLvl's P
 | WorldGuard      | yes   | yes                     | yes             | yes             | yes                           | yes, by the region they are in |
 | GriefPrevention | yes   | yes, by trust           | yes             |                 | yes                           | like players nobody trusts     |
 | Towny           | yes   | yes                     | yes             |                 | yes                           | like outsiders                 |
+| PlotSquared     | yes   | yes                     | yes             | yes             | yes                           | like strangers                 |
 | RedProtect      | yes   | yes                     | yes             | yes             | yes                           | by the flags of the region     |
 | LWCX            | break | yes, locked ones        | locked entities |                 |                               | only what is public            |
 
@@ -45,5 +46,7 @@ We compared the protection plugins that have an API and are free. TheNextLvl's P
 - LWCX only knows what is locked, so everything can be placed. A block can only be destroyed by someone who administrates its protection.
 - LWCX looks up protections in its cache and falls back to its database.
 - RedProtect stores names instead of UUIDs in offline mode, and its own name for regions of the server. Those owners and members are left out.
-- PlotSquared is not supported yet. It is open source, but its author sells the jar, and paid plugins are not part of version 3.
+- PlotSquared is open source, and only its jar and support are sold. The integrity check builds it from a fixed commit, which needs git and Java 21.
+- The checks of PlotSquared send messages to the player, so the provider repeats its rules. They were compared with its listeners on a server for plots, unclaimed plots, roads and other worlds, and have to be compared again when its rules change.
+- Only claimed plots are areas.
 - The integrity check only covers land without protections. The answers inside of regions, claims, towns and locks were checked by hand with one of each, for nobody, a stranger, a creeper and a trusted player. Attacks between players were not, because the check only has one.

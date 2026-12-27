@@ -37,6 +37,7 @@
     "providers/open-eco",
     "providers/player-names",
     "providers/player-points",
+    "providers/plot-squared",
     "providers/prism",
     "providers/red-protect",
     "providers/redis-economy",
