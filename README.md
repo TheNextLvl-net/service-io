@@ -14,7 +14,7 @@ better performance, and seamless integration across plugins.
 - Faster, more scalable performance through async data loading.
 - Seamless migration path: use Vault interfaces and ServiceIO together without extra integration work.
 - Data conversion for Economy, Permissions, Holograms, NPCs, and more, so plugin switching is easy.
-- One question for all protection plugins (WorldGuard, GriefPrevention, PlotSquared, Towny, RedProtect, SuperiorSkyblock2, Bolt, Skyllia, BentoBox, Residence, SimpleClaimSystem, LandClaimPlugin, LWCX) and the spawn
+- One question for all protection plugins (WorldGuard, GriefPrevention, PlotSquared, Towny, RedProtect, SuperiorSkyblock2, Bolt, Skyllia, BentoBox, Residence, SimpleClaimSystem, LandClaimPlugin, Dominion, LWCX) and the spawn
   protection of the server, and one API for block loggers (CoreProtect, Prism, Hawkeye).
 
 ### Incompatible Plugins

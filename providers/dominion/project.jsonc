@@ -1,0 +1,8 @@
+{
+  "$schema": "https://github.com/java-package-manager/jpm/releases/latest/download/project.schema.json",
+  "name": "dominion",
+  "dev": {
+    "cn.lunadeer:DominionAPI": "4.9.7",
+    "workspace:providers": "*"
+  }
+}

@@ -23,6 +23,7 @@ import net.thenextlvl.service.providers.citizens.CitizensCharacterController;
 import net.thenextlvl.service.providers.citizens.CitizensListener;
 import net.thenextlvl.service.providers.coreprotect.CoreProtectBlockLog;
 import net.thenextlvl.service.providers.decentholograms.DecentHologramController;
+import net.thenextlvl.service.providers.dominion.DominionController;
 import net.thenextlvl.service.providers.essentials.EssentialsEconomyController;
 import net.thenextlvl.service.providers.excellenteconomy.ExcellentEconomyController;
 import net.thenextlvl.service.providers.ezeconomy.EzBankController;
@@ -181,6 +182,9 @@ public final class PluginListener implements Listener {
                 }),
                 Map.entry("LandClaimPlugin", plugin -> {
                     hookService(plugin, ProtectionController.class, () -> new LandClaimPluginController(plugin), ServicePriority.High);
+                }),
+                Map.entry("Dominion", plugin -> {
+                    hookService(plugin, ProtectionController.class, () -> new DominionController(plugin), ServicePriority.High);
                 }),
                 Map.entry("RedProtect", plugin -> {
                     hookService(plugin, ProtectionController.class, () -> new RedProtectController(plugin), ServicePriority.Normal);
