@@ -17,6 +17,7 @@ import net.thenextlvl.service.plugin.placeholder.permission.ServicePermissionPla
 import net.thenextlvl.service.plugin.wrapper.Wrapper;
 import net.thenextlvl.service.protection.ProtectionController;
 import net.thenextlvl.service.providers.bankaccounts.BankAccountsController;
+import net.thenextlvl.service.providers.bolt.BoltProtectionController;
 import net.thenextlvl.service.providers.citizens.CitizensCharacterController;
 import net.thenextlvl.service.providers.citizens.CitizensListener;
 import net.thenextlvl.service.providers.coreprotect.CoreProtectBlockLog;
@@ -157,6 +158,9 @@ public final class PluginListener implements Listener {
                 }),
                 Map.entry("SuperiorSkyblock2", plugin -> {
                     hookService(plugin, ProtectionController.class, () -> new SuperiorSkyblockController(plugin), ServicePriority.High);
+                }),
+                Map.entry("Bolt", plugin -> {
+                    hookService(plugin, ProtectionController.class, () -> new BoltProtectionController(plugin), ServicePriority.Low);
                 }),
                 Map.entry("RedProtect", plugin -> {
                     hookService(plugin, ProtectionController.class, () -> new RedProtectController(plugin), ServicePriority.Normal);

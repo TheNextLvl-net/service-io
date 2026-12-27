@@ -111,6 +111,10 @@ dependencies:
       load: "AFTER"
       required: false
       join-classpath: true
+    Bolt:
+      load: "AFTER"
+      required: false
+      join-classpath: true
     RedProtect:
       load: "AFTER"
       required: false

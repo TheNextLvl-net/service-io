@@ -16,6 +16,7 @@
     "plugin",
     "providers",
     "providers/bank-accounts",
+    "providers/bolt",
     "providers/citizens",
     "providers/core-protect",
     "providers/decent-holograms",
