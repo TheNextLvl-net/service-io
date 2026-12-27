@@ -20,6 +20,7 @@ We compared the protection plugins that have an API and are free. TheNextLvl's P
 | RedProtect        | yes   | yes                     | yes             | yes             | yes                           | by the flags of the region     |
 | SuperiorSkyblock2 | yes   | yes                     | yes             | yes             | yes                           | like guests                    |
 | Bolt              | break | yes, locked ones        | locked entities |                 |                               | only what is public            |
+| Skyllia           | yes   | yes                     | yes             | enter           | yes                           | like visitors                  |
 | LWCX              | break | yes, locked ones        | locked entities |                 |                               | only what is public            |
 | The server        | yes   | blocks                  | decorations     |                 | without owners                | like players without operator  |
 
@@ -56,5 +57,6 @@ We compared the protection plugins that have an API and are free. TheNextLvl's P
 - SuperiorSkyblock2 has a service that answers without messages and is used by its own listeners. When it refuses to let a player use a villager or a horse, it closes the inventory that the player has open.
 - SuperiorSkyblock2 only protects entities other than players from players.
 - Bolt only knows what is locked, like LWCX. Using a locked container needs its permission to interact and the one to open it.
+- Skyllia only protects entities from players, and does not protect boats and minecarts at all. Shearing is using an entity.
 - The spawn protection does nothing as long as the server has no operators. Paper can allow signs in it, but does not tell plugins, so signs are refused.
 - The integrity check only covers land without protections. The answers inside of regions, claims, towns and locks were checked by hand with one of each, for nobody, a stranger, a creeper and a trusted player. Attacks between players were not, because the check only has one.
