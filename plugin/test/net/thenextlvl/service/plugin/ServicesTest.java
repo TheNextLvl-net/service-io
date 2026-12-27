@@ -53,6 +53,16 @@ class ServicesTest {
     }
 
     @Test
+    void returnsAllProvidersByPriority() {
+        assertEquals(List.of(), Services.all(First.class));
+        final var low = new Both(plugin);
+        final var high = new Both(plugin);
+        Services.install(low, ServicePriority.Low);
+        Services.install(high, ServicePriority.High);
+        assertEquals(List.of(high, low), Services.all(First.class));
+    }
+
+    @Test
     void refusesControllersWithoutService() {
         assertThrows(IllegalArgumentException.class, () -> Services.install(new Base(plugin), ServicePriority.Normal));
     }

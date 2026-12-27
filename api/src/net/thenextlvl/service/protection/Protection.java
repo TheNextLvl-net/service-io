@@ -1,7 +1,7 @@
 package net.thenextlvl.service.protection;
 
+import net.thenextlvl.service.Services;
 import net.thenextlvl.service.protection.feature.Movement;
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.jetbrains.annotations.Contract;
@@ -195,8 +195,6 @@ public final class Protection {
     }
 
     private static boolean all(final Predicate<ProtectionController> allows) {
-        for (final var registration : Bukkit.getServicesManager().getRegistrations(ProtectionController.class))
-            if (!allows.test(registration.getProvider())) return false;
-        return true;
+        return Services.all(ProtectionController.class).stream().allMatch(allows);
     }
 }

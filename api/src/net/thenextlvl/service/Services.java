@@ -1,9 +1,12 @@
 package net.thenextlvl.service;
 
 import org.bukkit.Bukkit;
+import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.ServicePriority;
+import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.Set;
@@ -46,6 +49,19 @@ public final class Services {
      */
     public static <T extends Controller> T require(final Class<T> type) {
         return find(type).orElseThrow(() -> new NoSuchElementException("No plugin provides " + type.getSimpleName()));
+    }
+
+    /**
+     * Returns all providers of a service, for services where several plugins count at the same time, such as protection.
+     *
+     * @param type the controller interface of the service
+     * @param <T>  the type of the controller
+     * @return the providers, the one with the highest priority first
+     * @since 3.0.0
+     */
+    public static <T extends Controller> @Unmodifiable List<T> all(final Class<T> type) {
+        return Bukkit.getServicesManager().getRegistrations(type).stream()
+                .map(RegisteredServiceProvider::getProvider).toList();
     }
 
     /**

@@ -3,7 +3,7 @@ package net.thenextlvl.service.placeholder;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
-import org.bukkit.Bukkit;
+import net.thenextlvl.service.Services;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.Contract;
@@ -100,8 +100,8 @@ public final class Placeholders {
 
     private static String prepare(final String text, @Nullable final OfflinePlayer player, @Nullable final Player other, final TagResolver.Builder tags) {
         var prepared = text;
-        for (final var registration : Bukkit.getServicesManager().getRegistrations(PlaceholderController.class))
-            prepared = registration.getProvider().prepare(prepared, player, other, tags);
+        for (final var controller : Services.all(PlaceholderController.class))
+            prepared = controller.prepare(prepared, player, other, tags);
         return prepared;
     }
 }
