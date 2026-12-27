@@ -6,6 +6,7 @@ import org.bukkit.OfflinePlayer;
 import org.bukkit.Server;
 import org.bukkit.World;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.ServicesManager;
@@ -18,12 +19,18 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;
 
 /**
  * Stand-ins for the parts of a server that tests need.
  */
 public final class Fakes {
+    /**
+     * Keeps the worlds, since a location forgets its world once nothing else refers to it.
+     */
+    private static final List<World> WORLDS = new CopyOnWriteArrayList<>();
+
     private Fakes() {
     }
 
@@ -33,7 +40,9 @@ public final class Fakes {
     }
 
     public static World world(final String name) {
-        return fake(World.class, name, Map.of("key", arguments -> Key.key(name)));
+        final var world = fake(World.class, name, Map.of("key", arguments -> Key.key(name)));
+        WORLDS.add(world);
+        return world;
     }
 
     public static OfflinePlayer player(final String name) {
@@ -45,11 +54,13 @@ public final class Fakes {
     public static Server server(final List<World> worlds, final OfflinePlayer... players) {
         final var services = services();
         return fake(Server.class, "server", Map.of(
+                "isPrimaryThread", arguments -> true,
                 "getWorlds", arguments -> worlds,
                 "getWorld", arguments -> worlds.stream().filter(world -> world.getName().equals(arguments[0])).findFirst().orElse(null),
                 "getOfflinePlayers", arguments -> players,
                 "getOfflinePlayer", arguments -> List.of(players).stream().filter(player -> player.getUniqueId().equals(arguments[0])).findFirst().orElseThrow(),
                 "getOfflinePlayerIfCached", arguments -> List.of(players).stream().filter(player -> player.getName().equals(arguments[0])).findFirst().orElse(null),
+                "getPluginManager", arguments -> fake(PluginManager.class, "plugins", Map.of("registerEvents", ignored -> null)),
                 "getServicesManager", arguments -> services));
     }
 
