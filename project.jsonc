@@ -43,6 +43,7 @@
     "providers/prism",
     "providers/red-protect",
     "providers/redis-economy",
+    "providers/residence",
     "providers/skyllia",
     "providers/spawn-protection",
     "providers/superior-skyblock",

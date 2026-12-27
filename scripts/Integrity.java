@@ -85,6 +85,7 @@ import java.util.zip.ZipFile;
  *         <li>{@code vaultunlocked-2.15}: iConomyRevamped, an economy that only uses the VaultUnlocked API of 2.15</li>
  *         <li>{@code protection}: WorldGuard, GriefPrevention, PlotSquared, Towny, RedProtect, Bolt and LWCX on one server</li>
  *         <li>{@code islands}: SuperiorSkyblock2, Skyllia and BentoBox</li>
+ *         <li>{@code claims}: Residence</li>
  *         <li>{@code block-logs}: CoreProtect, Prism and Hawkeye, on Paper 26.3 and without the bot, because CoreProtect
  *         does not start on 26.4 yet</li>
  *         <li>{@code open-eco}: OpenEco, a natively supported economy that uses the VaultUnlocked API of 2.21</li>
@@ -237,6 +238,12 @@ public final class Integrity {
     private static final Plugin BENTO_BOX = new Plugin("BentoBox", "BentoBox-3.27.0.jar",
             "https://cdn.modrinth.com/data/aBVLHiAW/versions/AdofcqMI/BentoBox-3.27.0.jar", "SHA-512",
             "9f2ca91d8ba1a607b03efe44f9c56ce40fde220229463f7561c2cc0a7f9185ea38e9075f787407929df823cfa7824db6bc2c5cdad915713f36a523fe39204ec0");
+    private static final Plugin CMI_LIB = new Plugin("CMILib", "CMILib1.6.1.6.jar",
+            "https://www.zrips.net/CMILib/CMILib1.6.1.6.jar", "SHA-512",
+            "af23dde5816b93ed5009e27754445142711021faf6b2524bef64098d15f6ba5f86fed6def3541cccba3bde7290bb07c9005aaa5c761cf6454c014782ccab9dec");
+    private static final Plugin RESIDENCE = new Plugin("Residence", "Residence6.0.4.2.jar",
+            "https://www.zrips.net/Residence/download.php?file=Residence6.0.4.2.jar", "SHA-512",
+            "9f720194b57d467fbcdd9266a62b30191eb340a3bfddb6d330fc156852a905e790ffa4dc8ca842cbc05eb2eeb4d57b9f249a4372b1fe128a4463400514677857");
     private static final Plugin LWC = new Plugin("LWC", "lwc-2.5.0.jar",
             "https://repo.codemc.org/repository/maven-public/com/griefcraft/lwc/2.5.0/lwc-2.5.0.jar", "SHA-512",
             "d1e90292392e9a4033bb8f788bee3c11bc0b766ff6b2fd7bd9982a88219e66fed68f46a15eeb95f436de23bdde02fc02b271b07b0840b22b0f297701efbba2e1");
@@ -255,7 +262,7 @@ public final class Integrity {
 
     private static final Map<String, List<Plugin>> PROFILES = profiles();
     private static final List<String> DEFAULT_PROFILES = List.of("default", "legacy", "holograms", "packet-holograms",
-            "protection", "islands", "block-logs",
+            "protection", "islands", "claims", "block-logs",
             "essentials", "excellent-economy", "player-points", "ez-economy", "z-essentials", "open-eco", "banks",
             "redis-economy", "total-economy", "vaultunlocked-2.15");
     private static final Map<String, Backend> BACKENDS = Map.of("redis-economy", Backend.REDIS, "total-economy", Backend.MARIADB);
@@ -357,6 +364,7 @@ public final class Integrity {
         profiles.put("open-eco", List.of(OPEN_ECO));
         profiles.put("protection", List.of(WORLD_EDIT, WORLD_GUARD, GRIEF_PREVENTION, PLOT_SQUARED, TOWNY, RED_PROTECT, BOLT, LWC));
         profiles.put("islands", List.of(SUPERIOR_SKYBLOCK, SKYLLIA, BENTO_BOX));
+        profiles.put("claims", List.of(CMI_LIB, RESIDENCE));
         profiles.put("block-logs", List.of(CORE_PROTECT, NBT_API, PRISM, HAWKEYE));
         profiles.put("bare", List.of());
         return profiles;

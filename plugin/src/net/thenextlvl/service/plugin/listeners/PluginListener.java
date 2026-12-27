@@ -47,6 +47,7 @@ import net.thenextlvl.service.providers.plotsquared.PlotSquaredController;
 import net.thenextlvl.service.providers.prism.PrismBlockLog;
 import net.thenextlvl.service.providers.rediseconomy.RedisEconomyController;
 import net.thenextlvl.service.providers.redprotect.RedProtectController;
+import net.thenextlvl.service.providers.residence.ResidenceController;
 import net.thenextlvl.service.providers.skyllia.SkylliaController;
 import net.thenextlvl.service.providers.superiorskyblock.SuperiorSkyblockController;
 import net.thenextlvl.service.providers.theneweconomy.TNEBankController;
@@ -169,6 +170,9 @@ public final class PluginListener implements Listener {
                 }),
                 Map.entry("BentoBox", plugin -> {
                     hookService(plugin, ProtectionController.class, () -> new BentoBoxController(plugin), ServicePriority.High);
+                }),
+                Map.entry("Residence", plugin -> {
+                    hookService(plugin, ProtectionController.class, () -> new ResidenceController(plugin), ServicePriority.High);
                 }),
                 Map.entry("RedProtect", plugin -> {
                     hookService(plugin, ProtectionController.class, () -> new RedProtectController(plugin), ServicePriority.Normal);
