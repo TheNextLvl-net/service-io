@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted. [ADR 30](0030-wrapper-selection.md) replaces how it is decided which wrappers exist.
 
 ## Context
 
@@ -10,10 +10,9 @@ For every registered service, ServiceIO registers wrappers in the other API fami
 
 ## Decision
 
-`ServiceListener` records the wrappers it registers per original provider object (identity). When that provider is unregistered, its wrappers are unregistered too. Paper fires unregister events after releasing its lock, so unregistering from the event handler is safe.
+`ServiceListener` records the wrappers it registers for each plugin. When a service they ask is unregistered, they are unregistered too. Paper fires unregister events after releasing its lock, so unregistering from the event handler is safe.
 
 ## Consequences and known problems
 
-- If the same provider object is registered under several service types, unregistering one of them removes the wrappers for all of them.
-- The wrapper of a plugin's Vault permissions looks its chat up on each call. The chat of a plugin without permissions uses the best Vault permissions at the time of the call. Only the VaultUnlocked chat bridge of such a plugin keeps the permission service it was created with, for `Chat`'s deprecated permission methods.
+- The wrapper of a plugin's Vault permissions finds its chat whenever it was registered, and the chat of a plugin without permissions uses the best Vault permissions there are. Both remember what they found until a service changes ([ADR 29](0029-fast-paths.md)). Only the VaultUnlocked chat bridge of such a plugin keeps the permission service it was created with, for `Chat`'s deprecated permission methods.
 - Wrappers for a provider registered again later are created anew; the old ones are not reused.

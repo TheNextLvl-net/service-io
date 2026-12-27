@@ -57,7 +57,7 @@ Removed because the plugins do not share it: renaming, interpolation and rotatio
 - HologramLib 2.1.1 swaps red and blue of a glow color. The provider checks what was stored and swaps them before if necessary.
 - GHolo stores the block light but not the sky light, which is always 15. It writes to its database on the thread that owns the hologram.
 - HologramLib does not save holograms created with ServiceIO. It saves those from its commands, but not what ServiceIO changes about them. Its view permission can only be set, not read, so there is no `ViewPermission`.
-- DecentHolograms 2.10.2 does not enable on Minecraft 26.4, so the integrity check covers it with `--paper 26.3`, where its bot cannot join and the scenario with a player is skipped.
+- DecentHolograms 2.10.2 does not enable on Minecraft 26.4, so the integrity check covers it on Paper 26.3.
 - AdvancedDisplays 1.7.3 gives every plugin the displays of the first one that asks for its API, and the saved ones of the others never load. ServiceIO does not ask, but registers its own displays, so it is never the first. It finds the displays of all plugins and those from commands.
 - AdvancedDisplays decides whether a display is saved when it is created, so holograms created with ServiceIO are gone after a restart, as with HologramLib. Changes to those from commands are saved. A display cannot move to another world or change from text to an item. All players see the same page of a paged line. They always have a brightness.
 - AdvancedDisplays has one click handler for each display, which replaces the actions from its file. The provider runs both.

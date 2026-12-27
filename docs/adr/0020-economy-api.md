@@ -27,7 +27,7 @@ Removed because at most two of the nine economies could implement them: balances
 
 ## Alternatives considered
 
-- **Keeping capabilities next to the interfaces:** two sources of truth. The other services keep them until they are refactored.
+- **Keeping capabilities next to the interfaces:** two sources of truth. They were later removed from all services ([ADR 24](0024-character-api.md)).
 - **Returning `Optional<Account>` from `getAccount`:** needs IO to answer, or a cache that lies, and forces every caller through a lookup that most follow with the same transaction.
 - **Failing effects for refused transactions:** a player without enough money is ordinary, and callers would have to tell exceptions apart.
 - **Synchronous transactions with asynchronous variants:** doubles every method, and the synchronous ones would block the server thread for database economies.

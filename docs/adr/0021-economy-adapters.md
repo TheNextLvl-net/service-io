@@ -34,7 +34,7 @@ We chose plugins that are free, maintained and have an API that can be compiled 
 
 ## Consequences and known problems
 
-- `jpm run integrity` tests every adapter against the real plugin. RedisEconomy and TotalEconomy get an empty Redis and MariaDB server that is stopped afterwards; the binaries come from Maven Central and only run on Linux with x86-64, elsewhere these profiles are skipped. TheNewEconomy does not start on Paper 26.4 yet. Its profile needs `--paper 26.3`, where the bot cannot join, so scenarios that need a player are skipped there. Folia is not tested.
+- `jpm run integrity` tests every adapter against the real plugin. RedisEconomy and TotalEconomy get an empty Redis and MariaDB server that is stopped afterwards; the binaries come from Maven Central and only run on Linux with x86-64, elsewhere these profiles are skipped. TheNewEconomy does not start on Paper 26.4 yet. Its profile needs `--paper 26.3`. For Folia, see [ADR 32](0032-folia.md).
 - ExcellentEconomy and TotalEconomy are compiled for Java 25. On an older Java version the plugins do not start, and ServiceIO does not load their adapters.
 - RedisEconomy has no license file. zEssentials is CC BY-NC-ND. ServiceIO only compiles against them and ships none of their code.
 - PlayerPoints saves with a delay. A withdrawal in that window can take more than the player has, which its own API shares.
@@ -42,7 +42,7 @@ We chose plugins that are free, maintained and have an API that can be compiled 
 - EzEconomy and BankAccounts log database errors and answer with nothing, so an outage can look like a missing account.
 - EzEconomy, PlayerPoints and zEssentials create accounts on demand, so `exists()` is always `true`.
 - Transactions of offline zEssentials players take about a quarter of a second each, and those of one player run one after another.
-- RedisEconomy writes to Redis after it answered and does not report failures.
+- RedisEconomy writes to Redis after it answered and does not report failures. For a moment, it does not know the owner of a new bank, and asking for it fails with an error inside the plugin.
 - openeco runs database statements on the server thread if it is configured to treat the database as authoritative.
 - EssentialsX's ranking has no timeout of its own; use `Effect.timeout`.
 - TheNewEconomy's YAML storage forgets the owners of shared accounts. The adapter falls back to who has the ownership permission.

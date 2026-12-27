@@ -125,11 +125,14 @@ abstract class LuckPermsHolder<H extends net.luckperms.api.model.PermissionHolde
 
     /**
      * Returns the holder's own nodes of a type that apply on this server in the selected world, or in every world,
-     * those with the most specific contexts first.
+     * those with the most specific contexts first. Transient nodes are left out, because they are never saved: LuckPerms
+     * adds one for each permission another plugin gives a player while they are online.
      */
     protected final <T extends Node> Stream<T> own(final H holder, final NodeType<T> type) {
         final var scope = scope();
-        return holder.getNodes(type).stream()
+        return holder.data().toCollection().stream()
+                .filter(type::matches)
+                .map(type::cast)
                 .filter(node -> !node.hasExpired() && node.getContexts().isSatisfiedBy(scope))
                 .sorted(Comparator.comparingInt((T node) -> node.getContexts().size()).reversed());
     }

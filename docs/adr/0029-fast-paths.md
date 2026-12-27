@@ -53,8 +53,8 @@ These were weighed, not measured.
 
 ## Consequences
 
-- A wrapper adds 5 to 20 ns to a permission or prefix lookup and 5 to 70 ns to a balance.
-- An effect of several steps still needs a fiber, which costs 100 to 150 ns. Group checks of LuckPerms are one, see [ADR 30](0030-wrapper-selection.md).
+- A wrapper adds 5 to 20 ns to a permission or prefix lookup and 5 to 70 ns to a balance, if the provider answers with an effect of one step.
+- An effect of several steps still needs a fiber, which costs 100 to 150 ns and about 500 bytes. Group checks of LuckPerms are one, see [ADR 30](0030-wrapper-selection.md).
 - There are two ways to run an awaited effect, with and without a fiber, that have to behave the same. Tests cover both.
 - `EffectRuntime#running` does not count an awaited effect before it waits.
 - Asking by name still costs the lookup of the name on the server. Plugins should pass the player.

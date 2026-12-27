@@ -57,10 +57,10 @@ We looked at Adyeshach as well. Its API is written in Kotlin on top of the Taboo
 - NPC-Plugin cannot move an NPC to another world, and shows an NPC that is not spawned to administrators.
 - NPC-Plugin only has a build of its API on JitPack. JPM cannot build it from Git, because it needs Minecraft's own classes.
 - ZNPCsPlus shows the text of a hologram as the name. The display name are its lines without items. Skins that it looks up for each player who sees the NPC are not returned.
-- ZNPCsPlus 2.0.0 does not enable on Minecraft 26.4, and the tested snapshot of 2.1 neither on 26.4 nor on 26.3. It is therefore not part of the default profiles of the integrity check. It was tested with a snapshot and `--paper 26.1.2`, where the bot cannot join.
+- ZNPCsPlus 2.0.0 does not enable on Minecraft 26.4, and the tested snapshot of 2.1 neither on 26.4 nor on 26.3. It is therefore not part of the default profiles of the integrity check. It was tested with a snapshot and `--paper 26.1.2`, before the bot could join there.
 - Real clicks are not covered by the integrity check, only that ServiceIO listens to them.
 - CustomNPCs writes its file on another thread and does not wait for the previous write. Two changes in a row can mix in the file, and it then loads no NPC at all. The provider saves one after the other, and a change completes when it is written. Commands of the plugin can still interfere.
 - CustomNPCs reports clicks with an event the server finds no listeners for, so the provider adds its listener itself. Only right clicks on interactive NPCs are reported, and new characters are interactive. Administrators who sneak open the editor instead.
 - CustomNPCs keeps skins differently in 1.8 and 1.9, so the provider reads the skin of the entity, which it gets by reflection.
 - CustomNPCs shows changes only after the NPC is spawned again, which the provider does. It spawns all NPCs after a restart and cannot move one to another world. Its lines are one display name with line breaks.
-- CustomNPCs is resolved from Modrinth, because JPM cannot build it from Git. 1.8.2 supports Minecraft up to 26.2 and 1.9.0-pre1 up to 26.3, so the integrity check covers it on Paper 26.3 without the bot.
+- CustomNPCs is resolved from Modrinth, because JPM cannot build it from Git. 1.8.2 supports Minecraft up to 26.2 and 1.9.0-pre1 up to 26.3, so the integrity check covers it on Paper 26.3.

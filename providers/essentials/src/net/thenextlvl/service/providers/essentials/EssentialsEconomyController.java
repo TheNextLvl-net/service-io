@@ -62,7 +62,7 @@ public final class EssentialsEconomyController implements EconomyController, Lea
 
     @Override
     public String getName() {
-        return "Essentials Economy";
+        return "Essentials";
     }
 
     @Override

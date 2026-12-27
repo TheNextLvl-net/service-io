@@ -3,6 +3,7 @@ package net.thenextlvl.service.providers.citizens;
 import net.citizensnpcs.api.CitizensAPI;
 import net.citizensnpcs.api.npc.NPC;
 import net.citizensnpcs.api.npc.NPCRegistry;
+import net.citizensnpcs.api.trait.trait.MobType;
 import net.thenextlvl.effect.Effect;
 import net.thenextlvl.effect.paper.PaperEffects;
 import net.thenextlvl.service.character.Character;
@@ -70,6 +71,7 @@ public final class CitizensCharacterController implements CharacterController {
         return Effect.on(PaperEffects.region(target), () -> {
             if (!canCreate(type)) throw new UnsupportedOperationException("Citizens cannot create " + type);
             final var npc = CitizensAPI.getNPCRegistry().createNPC(type, name);
+            npc.getOrAddTrait(MobType.class).setType(type);
             npc.data().set(NPC.Metadata.SHOULD_SAVE, false);
             npc.spawn(target);
             return new CitizensCharacter(npc);
@@ -96,7 +98,7 @@ public final class CitizensCharacterController implements CharacterController {
      * Checks whether an NPC was ever spawned and its world is loaded.
      */
     private static boolean isPlaced(final NPC npc) {
-        final var location = npc.getStoredLocation();
+        final var location = CitizensCharacter.location(npc);
         return location != null && location.isWorldLoaded();
     }
 }

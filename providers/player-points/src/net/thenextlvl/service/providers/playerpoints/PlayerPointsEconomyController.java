@@ -43,7 +43,7 @@ public final class PlayerPointsEconomyController implements EconomyController, L
 
     @Override
     public String getName() {
-        return "PlayerPoints Economy";
+        return "PlayerPoints";
     }
 
     @Override

@@ -111,7 +111,18 @@ record CitizensCharacter(NPC npc) implements Character, Persistence, Viewers, Vi
 
     @Override
     public Location getLocation() {
-        return npc.getStoredLocation().clone();
+        return Objects.requireNonNull(location(npc), "The NPC was never spawned or its world is not loaded");
+    }
+
+    /**
+     * Returns the location Citizens keeps for the NPC, which is up to a tick old. The entity itself is only asked on
+     * the thread that owns it, because Folia refuses it anywhere else.
+     */
+    static @Nullable Location location(final NPC npc) {
+        final var entity = npc.getEntity();
+        if (entity != null && Bukkit.isOwnedByCurrentRegion(entity)) return npc.getStoredLocation();
+        final var location = npc.getTraitNullable(CurrentLocation.class);
+        return location != null ? location.getLocation() : null;
     }
 
     @Override
@@ -125,7 +136,10 @@ record CitizensCharacter(NPC npc) implements Character, Persistence, Viewers, Vi
                 return true;
             });
             return Effect.on(PaperEffects.entity(entity), () -> entity.teleportAsync(target))
-                    .flatMap(teleport -> Effect.fromFuture(() -> teleport));
+                    .flatMap(teleport -> Effect.fromFuture(() -> teleport))
+                    .tap(teleported -> {
+                        if (teleported) npc.getOrAddTrait(CurrentLocation.class).setLocation(target.clone());
+                    });
         });
     }
 
@@ -136,7 +150,9 @@ record CitizensCharacter(NPC npc) implements Character, Persistence, Viewers, Vi
      */
     @Override
     public boolean isSpawned() {
-        return npc.isSpawned() || trait(Spawned.class).map(Spawned::shouldSpawn).orElse(false);
+        if (trait(Spawned.class).map(Spawned::shouldSpawn).orElse(false)) return true;
+        final var entity = npc.getEntity();
+        return entity != null && Bukkit.isOwnedByCurrentRegion(entity) && npc.isSpawned();
     }
 
     @Override

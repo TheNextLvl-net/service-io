@@ -51,6 +51,6 @@ Not supported:
 - An `EntityActor` that is logged comes back as a `NamedActor` with its type.
 - A plugin that is not installed anymore, or a player whose name changed and is not in the cache of the server, is a `NamedActor` too.
 - Entries of blocks and items that no longer exist in this version of Minecraft are left out.
-- CoreProtect 25.0 does not start on Minecraft 26.4. The integrity check uses Paper 26.3 for block logs, without a player.
+- CoreProtect 25.0 does not start on Minecraft 26.4. The integrity check uses Paper 26.3 for block logs.
 - Prism needs the plugin NBTAPI.
 - The diagnostics leave a few entries behind, since no plugin can delete them. They only run with `--mutating`.

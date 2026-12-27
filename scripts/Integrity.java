@@ -77,9 +77,9 @@ import java.util.zip.ZipFile;
  *         <li>{@code default}: LuckPerms, PlaceholderAPI, MiniPlaceholders, Citizens, FancyNpcs, NPC-Plugin, FancyHolograms 3</li>
  *         <li>{@code legacy}: GroupManager and FancyHolograms 2, which cannot share a server with the above</li>
  *         <li>{@code holograms}: TheNextLvl's Holograms, which implements ServiceIO's hologram service itself</li>
- *         <li>{@code decent-holograms}: DecentHolograms, on Paper 26.3 and without the bot, because it does not start on
+ *         <li>{@code decent-holograms}: DecentHolograms, on Paper 26.3 because it does not start on
  *         26.4 yet</li>
- *         <li>{@code custom-npcs}: CustomNPCs and Illusion, on Paper 26.3 and without the bot, because they do not start
+ *         <li>{@code custom-npcs}: CustomNPCs and Illusion, on Paper 26.3 because they do not start
  *         on 26.4 yet</li>
  *         <li>{@code packet-holograms}: GHolo, AdvancedDisplays and HologramLib, the latter with packetevents</li>
  *         <li>{@code essentials}, {@code excellent-economy}, {@code player-points}, {@code ez-economy},
@@ -90,9 +90,9 @@ import java.util.zip.ZipFile;
  *         <li>{@code islands}: SuperiorSkyblock2, Skyllia and BentoBox</li>
  *         <li>{@code claims}: Residence, SimpleClaimSystem, LandClaimPlugin, Dominion, HuskClaims and HuskTowns, which
  *         does not start without an economy (Essentials)</li>
- *         <li>{@code iridium-skyblock}: IridiumSkyblock, on Paper 26.3 and without the bot, because it does not start on
+ *         <li>{@code iridium-skyblock}: IridiumSkyblock, on Paper 26.3 because it does not start on
  *         26.4 yet</li>
- *         <li>{@code block-logs}: CoreProtect, Prism and Hawkeye, on Paper 26.3 and without the bot, because CoreProtect
+ *         <li>{@code block-logs}: CoreProtect, Prism and Hawkeye, on Paper 26.3 because CoreProtect
  *         does not start on 26.4 yet</li>
  *         <li>{@code open-eco}: OpenEco, a natively supported economy that uses the VaultUnlocked API of 2.21</li>
  *         <li>{@code the-new-economy}: TheNewEconomy, not run by default because its latest release does not start on
@@ -106,6 +106,8 @@ import java.util.zip.ZipFile;
  *     plugin; repeatable</li>
  *     <li>{@code --paper <version>[@<build>]}: the Paper version to run; by default the version and build of the
  *     {@code paper-api} locked in {@code project.lock}</li>
+ *     <li>{@code --folia}: run Folia instead of Paper, by default its latest version. Plugins that do not support Folia
+ *     are left out, and so are profiles without any that do</li>
  *     <li>{@code --allow-empty}: do not fail when no scenario ran</li>
  *     <li>{@code --no-build}: use the jars already in {@code plugin/dist} and
  *     {@code diagnostics-plugin/dist} instead of running {@code jpm build}</li>
@@ -126,9 +128,13 @@ import java.util.zip.ZipFile;
  */
 public final class Integrity {
     private static final String USER_AGENT = "service-io-integrity (https://github.com/TheNextLvl-net/service-io)";
-    private static final String FILL = "https://fill.papermc.io/v3/projects/paper/versions/";
+    private static final String FILL = "https://fill.papermc.io/v3/projects/%s/versions/%s/builds/%s";
+    private static final String FOLIA = "26.3@31";
     private static final List<String> SERVICES = List.of("economy", "bank", "permission", "character", "hologram", "protection", "block-log", "placeholder");
 
+    private static final Plugin VIA_VERSION = new Plugin("ViaVersion", "ViaVersion-5.13.3-SNAPSHOT-1185.jar",
+            "https://cdn.modrinth.com/data/P1OZGk5p/versions/1pHnnvih/ViaVersion-5.13.3-SNAPSHOT.jar", "SHA-512",
+            "a1f8adf96c9a162c86cd3af9ddf116e176500f824bfa6985fe3b9114f2eff8749666c42df925d6d5865000a6e4007ea8cfcb65972988d3da279925edb163e042");
     private static final Plugin LUCKPERMS = new Plugin("LuckPerms", "LuckPerms-Bukkit-5.5.95.jar",
             "https://cdn.modrinth.com/data/Vebnzrzj/versions/kDV5uNjT/LuckPerms-Bukkit-5.5.95.jar", "SHA-512",
             "4d9fab157dafa710fb3277b2b5ade1d01590e14cef17e0210acc36360aa3d5a0987d5878424c8c4f643ea1922870c63e2026180092a49cf33d6eaa0db111648f");
@@ -314,6 +320,7 @@ public final class Integrity {
     private static final Duration BOT_TIMEOUT = Duration.ofSeconds(60);
     private static final Pattern BOT_JOINED = Pattern.compile("\\b" + BOT_NAME + " joined the game");
     private static final Pattern BOT_LEFT = Pattern.compile("\\b" + BOT_NAME + " lost connection: (.*)");
+    private static final Pattern FOLIA_SUPPORTED = Pattern.compile("(?m)^folia-supported:\\s*[\"']?true");
     private static final Pattern DONE = Pattern.compile("Done \\(\\d+(?:[.,]\\d+)?s\\)!");
     private static final Pattern ENABLING = Pattern.compile("\\[[^\\]]+\\] Enabling (.+) v");
     private static final Pattern DISABLING = Pattern.compile("\\[[^\\]]+\\] Disabling (.+) v");
@@ -344,6 +351,7 @@ public final class Integrity {
     private final List<String> commands = new ArrayList<>();
     private final Set<String> selectedProfiles = new LinkedHashSet<>();
     private String paper = "";
+    private boolean folia;
     private boolean build = true;
     private boolean allowEmpty;
     private boolean bot = true;
@@ -421,6 +429,7 @@ public final class Integrity {
                 }
                 case "--plugin" -> extraPlugins.add(value(args, ++i, "--plugin"));
                 case "--paper" -> paper = value(args, ++i, "--paper");
+                case "--folia" -> folia = true;
                 case "--allow-empty" -> allowEmpty = true;
                 case "--no-build" -> build = false;
                 case "--no-bot" -> bot = false;
@@ -471,15 +480,31 @@ public final class Integrity {
         final var diagnostics = bundle("diagnostics-plugin");
         final var results = new ArrayList<ProfileResult>();
         for (final var profile : selectedProfiles) {
-            final var jar = downloadPaper(paper.isBlank() ? PAPER.getOrDefault(profile, "") : paper);
+            final var version = !paper.isBlank() ? paper : folia ? FOLIA : PAPER.getOrDefault(profile, "");
             final var plugins = new ArrayList<Path>();
-            for (final var entry : PROFILES.get(profile)) plugins.add(download(entry));
+            final var expected = new LinkedHashSet<String>();
+            for (final var entry : PROFILES.get(profile)) {
+                final var file = download(entry);
+                if (folia && !supportsFolia(file)) {
+                    Log.warn("leaving out " + entry.name() + ", it does not support Folia");
+                    continue;
+                }
+                plugins.add(file);
+                expected.add(entry.name());
+            }
+            if (plugins.isEmpty() && !PROFILES.get(profile).isEmpty()) {
+                Log.warn("skipping the profile " + profile + ", none of its plugins support Folia");
+                continue;
+            }
+            final var jar = downloadServer(version);
+            if (bot && !version.isBlank()) {
+                plugins.add(download(VIA_VERSION));
+                expected.add(VIA_VERSION.name());
+            }
             for (final var extra : extraPlugins) plugins.add(resolveExtra(extra));
             step("Profile", profile + ": " + (plugins.isEmpty() ? "ServiceIO only"
                     : plugins.stream().map(path -> path.getFileName().toString()).collect(Collectors.joining(", "))));
             prepareServer(plugin, diagnostics, plugins);
-            final var expected = new LinkedHashSet<String>();
-            PROFILES.get(profile).forEach(entry -> expected.add(entry.name()));
             try (final var ignored = BACKENDS.containsKey(profile) ? startBackend(BACKENDS.get(profile)) : null) {
                 results.add(new Run(profile, expected).execute(jar));
             }
@@ -505,7 +530,15 @@ public final class Integrity {
         }
     }
 
-    private Path downloadPaper(final String paper) throws IOException, InterruptedException {
+    private static boolean supportsFolia(final Path plugin) throws IOException {
+        try (final var zip = new ZipFile(plugin.toFile())) {
+            final var entry = Optional.ofNullable(zip.getEntry("paper-plugin.yml")).orElseGet(() -> zip.getEntry("plugin.yml"));
+            if (entry == null) return false;
+            return FOLIA_SUPPORTED.matcher(new String(zip.getInputStream(entry).readAllBytes(), StandardCharsets.UTF_8)).find();
+        }
+    }
+
+    private Path downloadServer(final String paper) throws IOException, InterruptedException {
         final String version;
         final String build;
         if (paper.isBlank()) {
@@ -520,10 +553,11 @@ public final class Integrity {
             build = parts.length > 1 ? parts[1] : "latest";
         }
 
-        step("Resolving", "Paper " + version + " build " + build);
-        final var metadata = get(FILL + version + "/builds/" + build);
+        final var name = folia ? "Folia" : "Paper";
+        step("Resolving", name + " " + version + " build " + build);
+        final var metadata = get(FILL.formatted(name.toLowerCase(Locale.ROOT), version, build));
         final var download = downloadSection(metadata);
-        return download(new Plugin("Paper", field(download, "name"), field(download, "url"), "SHA-256", field(download, "sha256")));
+        return download(new Plugin(name, field(download, "name"), field(download, "url"), "SHA-256", field(download, "sha256")));
     }
 
     private Path download(final Plugin plugin) throws IOException, InterruptedException {
@@ -651,7 +685,7 @@ public final class Integrity {
                 "level-type=minecraft\\:flat",
                 "generate-structures=false",
                 "spawn-protection=0",
-                "max-players=1",
+                "max-players=5",
                 "view-distance=2",
                 "simulation-distance=2",
                 "enable-query=false",
@@ -970,8 +1004,8 @@ public final class Integrity {
                     "-Dterminal.ansi=false",
                     "-jar", jar.toString(), "--nogui");
 
-            final var logFile = work.resolve("integrity-" + profile + ".log");
-            step("Starting", "Paper for profile " + profile + " (log: " + project.relativize(logFile) + ")");
+            final var logFile = work.resolve("integrity-" + (folia ? "folia-" : "") + profile + ".log");
+            step("Starting", (folia ? "Folia" : "Paper") + " for profile " + profile + " (log: " + project.relativize(logFile) + ")");
             final var startedAt = Instant.now();
             final var process = new ProcessBuilder(command).directory(server.toFile()).redirectErrorStream(true).start();
             final var cleanup = Thread.ofPlatform().unstarted(() -> {
@@ -997,7 +1031,7 @@ public final class Integrity {
                     await(started, startupTimeout, "the server did not start within " + startupTimeout.toSeconds() + " seconds");
                     final var test = ("service-test " + String.join(" ", testArguments)).strip();
                     step("Started", "in " + Duration.between(startedAt, Instant.now()).toSeconds() + "s");
-                    if (bot && !PAPER.containsKey(profile)) {
+                    if (bot) {
                         step("Joining", "as " + BOT_NAME);
                         try {
                             player = Bot.join(port);

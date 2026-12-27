@@ -201,7 +201,7 @@ dependencies:
       join-classpath: true
 permissions:
   service.admin:
-    description: "Grants access to all /services commands"
+    description: "Grants access to all /service commands"
     default: "op"
     children: ["service.info", "service.convert"]
   service.convert:
