@@ -3,6 +3,7 @@
   "name": "core-protect",
   "dev": {
     "net.coreprotect:coreprotect": "25.0",
+    "workspace:player-names": "*",
     "workspace:providers": "*"
   },
   "repositories": [

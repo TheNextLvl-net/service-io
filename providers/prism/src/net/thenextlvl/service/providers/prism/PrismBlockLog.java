@@ -3,12 +3,17 @@ package net.thenextlvl.service.providers.prism;
 import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.blocklog.Actor;
 import net.thenextlvl.service.blocklog.BlockLogController;
+import net.thenextlvl.service.blocklog.EntityActor;
 import net.thenextlvl.service.blocklog.LogAction;
 import net.thenextlvl.service.blocklog.LogEntry;
 import net.thenextlvl.service.blocklog.LogQuery;
+import net.thenextlvl.service.blocklog.NamedActor;
+import net.thenextlvl.service.blocklog.PlayerActor;
+import net.thenextlvl.service.blocklog.PluginActor;
 import net.thenextlvl.service.blocklog.feature.ContainerRecording;
 import net.thenextlvl.service.blocklog.feature.Recording;
 import net.thenextlvl.service.blocklog.feature.Rollback;
+import net.thenextlvl.service.providers.playernames.PlayerNames;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -24,14 +29,17 @@ import org.prism_mc.prism.api.actions.types.ActionType;
 import org.prism_mc.prism.api.activities.Activity;
 import org.prism_mc.prism.api.activities.Cause;
 import org.prism_mc.prism.api.containers.BlockContainer;
+import org.prism_mc.prism.api.containers.Container;
 import org.prism_mc.prism.api.containers.EntityContainer;
 import org.prism_mc.prism.api.containers.PlayerContainer;
 import org.prism_mc.prism.api.containers.StringContainer;
+import org.prism_mc.prism.api.containers.TranslatableContainer;
 import org.prism_mc.prism.api.services.modifications.ModificationQueueResult;
 import org.prism_mc.prism.api.util.Coordinate;
 import org.prism_mc.prism.paper.api.PrismPaperApi;
 import org.prism_mc.prism.paper.api.activities.PaperActivity;
 import org.prism_mc.prism.paper.api.activities.PaperActivityQuery;
+import org.prism_mc.prism.paper.api.containers.PaperEntityContainer;
 
 import java.time.Instant;
 import java.util.Collection;
@@ -89,7 +97,7 @@ public final class PrismBlockLog implements BlockLogController, Recording, Conta
     private static PaperActivityQuery.PaperActivityQueryBuilder<?, ?> toQuery(final LogQuery query, final List<String> keys) {
         final var builder = PaperActivityQuery.builder();
         builder.actionTypeKeys(keys).after(Instant.now().minus(query.age()).getEpochSecond());
-        if (query.player() != null) builder.causePlayerNames(List.of(Actor.of(query.player()).name()));
+        if (query.player() != null) builder.causePlayerNames(List.of(PlayerNames.of(query.player())));
         final var center = query.center();
         if (center == null) return builder;
         if (query.radius() == 0) return builder.location(center);
@@ -139,18 +147,34 @@ public final class PrismBlockLog implements BlockLogController, Recording, Conta
 
     private static Actor toActor(final Cause cause) {
         return switch (cause.container()) {
-            case final PlayerContainer player -> new Actor(player.name(), player.uuid());
-            case final StringContainer string -> new Actor(string.value(), null);
-            case final BlockContainer block -> new Actor(block.blockName(), null);
-            case final EntityContainer entity -> new Actor(entity.serializeEntityType(), null);
-            default -> new Actor("unknown", null);
+            case final PlayerContainer player -> new PlayerActor(player.uuid());
+            case final StringContainer string -> Actor.named(string.value());
+            case final BlockContainer block -> new NamedActor(block.blockName());
+            case final EntityContainer entity -> new NamedActor(entity.serializeEntityType());
+            case final TranslatableContainer translatable -> new NamedActor(name(translatable.translationKey()));
+            default -> new NamedActor("unknown");
+        };
+    }
+
+    /**
+     * Prism only returns the translation keys of entities and blocks, such as {@code entity.minecraft.creeper}.
+     */
+    private static String name(final String translationKey) {
+        return translationKey.substring(translationKey.lastIndexOf('.') + 1);
+    }
+
+    private static Container toContainer(final Actor actor) {
+        return switch (actor) {
+            case final PlayerActor player -> new PlayerContainer(PlayerNames.of(player.uniqueId()), player.uniqueId());
+            case final EntityActor entity -> new PaperEntityContainer(entity.type());
+            case final PluginActor plugin -> new StringContainer(plugin.plugin().getName());
+            case final NamedActor named -> new StringContainer(named.name());
         };
     }
 
     private boolean log(final Actor actor, final Location location, final Action action) {
         return api.recordingService().addToQueue(PaperActivity.builder().action(action).location(location)
-                .cause(new Cause(actor.uniqueId() != null
-                        ? new PlayerContainer(actor.name(), actor.uniqueId()) : new StringContainer(actor.name())))
+                .cause(new Cause(toContainer(actor)))
                 .build());
     }
 

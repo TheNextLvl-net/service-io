@@ -11,12 +11,13 @@ import net.thenextlvl.service.blocklog.BlockLogController;
 import net.thenextlvl.service.blocklog.LogAction;
 import net.thenextlvl.service.blocklog.LogEntry;
 import net.thenextlvl.service.blocklog.LogQuery;
+import net.thenextlvl.service.blocklog.NamedActor;
+import net.thenextlvl.service.blocklog.PluginActor;
 import net.thenextlvl.service.blocklog.feature.ContainerRecording;
 import net.thenextlvl.service.blocklog.feature.Recording;
 import net.thenextlvl.service.blocklog.feature.Rollback;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.OfflinePlayer;
 import org.bukkit.World;
 import org.bukkit.block.BlockState;
 import org.bukkit.inventory.ItemStack;
@@ -31,11 +32,12 @@ import java.util.function.Supplier;
 
 final class BlockLogScenarios {
     private static final Key<BlockState> BEFORE = Key.of("block before the test");
-    private static final Key<OfflinePlayer> PLAYER = Key.of("player");
+    private static final Key<Location> LOCATION = Key.of("location");
     private static final int ABOVE_BEDROCK = 8;
+    private static final int ROLLBACK_DISTANCE = 4;
     private static final Duration AGE = Duration.ofSeconds(30);
     private static final Duration POLL = Duration.ofMillis(250);
-    private static final Actor ACTOR = new Actor(Checks.VALUE, null);
+    private static final Actor ACTOR = new NamedActor(Checks.VALUE);
 
     private BlockLogScenarios() {
     }
@@ -110,39 +112,42 @@ final class BlockLogScenarios {
             final String subject, final BlockLogController controller, final Recording recording, final Rollback rollback,
             final Requirement<Location> hidden
     ) {
+        final var actor = new PluginActor(controller.getPlugin());
         return Scenario.builder(subject, "rollback")
-                .description("Places a block in the name of a player who does not exist below the spawn point of the first world, "
-                        + "and rolls back and restores what they placed")
+                .description("Places a block below the spawn point of the first world, and rolls back and restores it "
+                        + "if nobody else changed something around it in the last " + AGE.toSeconds() + " seconds")
                 .mutating()
                 .requires(hidden)
-                .setup("invent a player", PLAYER, scope -> Effect.async(() ->
-                        controller.getPlugin().getServer().getOfflinePlayer("sio_" + Checks.disposableName(""))))
-                .setup("remember the block", BEFORE, scope -> Effect.on(PaperEffects.region(scope.get(hidden)),
-                        () -> scope.get(hidden).getBlock().getState()))
-                .step("place and log a block", scope -> Effect.on(PaperEffects.region(scope.get(hidden)), () -> {
-                    final var block = scope.get(hidden).getBlock();
+                .setup("find a location", LOCATION, scope -> Effect.succeed(scope.get(hidden).clone().add(ROLLBACK_DISTANCE, 0, 0)))
+                .setup("remember the block", BEFORE, scope -> Effect.on(PaperEffects.region(scope.get(LOCATION)),
+                        () -> scope.get(LOCATION).getBlock().getState()))
+                .step("place and log a block", scope -> Effect.on(PaperEffects.region(scope.get(LOCATION)), () -> {
+                    final var block = scope.get(LOCATION).getBlock();
                     block.setType(Material.STONE, false);
                     final var replaced = block.getState();
                     block.setType(Material.GOLD_BLOCK, false);
-                    return recording.logPlace(Actor.of(scope.get(PLAYER)), block.getState(), replaced);
+                    return recording.logPlace(actor, block.getState(), replaced);
                 }))
-                .step("wait until it is logged", scope -> logged(controller, scope.get(hidden), LogAction.PLACE,
+                .step("wait until it is logged", scope -> logged(controller, scope.get(LOCATION), LogAction.PLACE,
                         entry -> isBlock(entry, Material.GOLD_BLOCK) && !entry.rolledBack()))
-                .step("rollback", scope -> rollback.rollback(query(scope.get(hidden), scope.get(PLAYER)))
+                .step("nobody else changed something", scope -> controller.lookup(query(scope.get(LOCATION)))
+                        .tap(entries -> Expect.that(entries.stream().allMatch(entry -> entry.actor().equals(actor)),
+                                "a rollback would undo changes of others")))
+                .step("rollback", scope -> rollback.rollback(query(scope.get(LOCATION)))
                         .tap(changes -> Expect.that(changes > 0, "nothing was rolled back"))
-                        .andThen(type(scope.get(hidden), Material.STONE)))
-                .step("entry is rolled back", scope -> logged(controller, scope.get(hidden), LogAction.PLACE,
+                        .andThen(type(scope.get(LOCATION), Material.STONE)))
+                .step("entry is rolled back", scope -> logged(controller, scope.get(LOCATION), LogAction.PLACE,
                         entry -> isBlock(entry, Material.GOLD_BLOCK) && entry.rolledBack()))
-                .step("restore", scope -> rollback.restore(query(scope.get(hidden), scope.get(PLAYER)))
+                .step("restore", scope -> rollback.restore(query(scope.get(LOCATION)))
                         .tap(changes -> Expect.that(changes > 0, "nothing was restored"))
-                        .andThen(type(scope.get(hidden), Material.GOLD_BLOCK)))
+                        .andThen(type(scope.get(LOCATION), Material.GOLD_BLOCK)))
                 .cleanup("put the block back", BEFORE, before -> Effect.on(PaperEffects.region(before.getLocation()),
                         () -> before.update(true, false)))
                 .build();
     }
 
-    private static LogQuery query(final Location location, final OfflinePlayer player) {
-        return LogQuery.around(location, 1, AGE).withPlayer(player).withActions(LogAction.PLACE, LogAction.DESTROY);
+    private static LogQuery query(final Location location) {
+        return LogQuery.around(location, 1, AGE).withActions(LogAction.PLACE, LogAction.DESTROY);
     }
 
     private static BlockState state(final Location location, final Material type) {
@@ -155,7 +160,7 @@ final class BlockLogScenarios {
 
     private static boolean isItem(final LogEntry entry) {
         return entry instanceof final LogEntry.Item item && item.item() == Material.DIAMOND && item.amount() == 3
-                && entry.actor().name().equals(ACTOR.name());
+                && entry.actor().equals(ACTOR);
     }
 
     /**

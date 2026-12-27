@@ -3,6 +3,7 @@
   "name": "prism",
   "dev": {
     "maven.modrinth:prism": "K6DsX6Ko",
+    "workspace:player-names": "*",
     "workspace:providers": "*"
   },
   "repositories": [

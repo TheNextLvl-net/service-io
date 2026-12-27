@@ -11,11 +11,16 @@ import gg.moonrise.hawkeye.entity.query.TimeWindow;
 import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.blocklog.Actor;
 import net.thenextlvl.service.blocklog.BlockLogController;
+import net.thenextlvl.service.blocklog.EntityActor;
 import net.thenextlvl.service.blocklog.LogAction;
 import net.thenextlvl.service.blocklog.LogEntry;
 import net.thenextlvl.service.blocklog.LogQuery;
+import net.thenextlvl.service.blocklog.NamedActor;
+import net.thenextlvl.service.blocklog.PlayerActor;
+import net.thenextlvl.service.blocklog.PluginActor;
 import net.thenextlvl.service.blocklog.feature.ContainerRecording;
 import net.thenextlvl.service.blocklog.feature.Recording;
+import net.thenextlvl.service.providers.playernames.PlayerNames;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -70,7 +75,7 @@ public final class HawkeyeBlockLog implements BlockLogController, Recording, Con
 
     private static LookupQuery toQuery(final LogQuery query) {
         final var players = query.player() != null
-                ? Set.of(Actor.of(query.player()).name().toLowerCase(Locale.ROOT)) : Set.<String>of();
+                ? Set.of(PlayerNames.of(query.player()).toLowerCase(Locale.ROOT)) : Set.<String>of();
         return new LookupQuery(new ServerScope.Local(), toArea(query),
                 TimeWindow.last(System.currentTimeMillis(), query.age().toMillis()), players, Set.of(),
                 query.actions().stream().map(HawkeyeBlockLog::toAction).collect(Collectors.toSet()),
@@ -129,14 +134,20 @@ public final class HawkeyeBlockLog implements BlockLogController, Recording, Con
     }
 
     private static Actor toActor(final gg.moonrise.hawkeye.entity.actor.Actor actor) {
-        final var name = actor.name();
-        return new Actor(name.startsWith("#") ? name.substring(1) : name, actor.uuid().orElse(null));
+        final var player = actor.uuid();
+        if (player.isPresent()) return new PlayerActor(player.get());
+        return Actor.named(actor.name().startsWith("#") ? actor.name().substring(1) : actor.name());
     }
 
     private static gg.moonrise.hawkeye.entity.actor.Actor toActor(final Actor actor) {
-        return actor.uniqueId() != null
-                ? gg.moonrise.hawkeye.entity.actor.Actor.player(actor.uniqueId(), actor.name())
-                : gg.moonrise.hawkeye.entity.actor.Actor.source(actor.name());
+        return switch (actor) {
+            case final PlayerActor player ->
+                    gg.moonrise.hawkeye.entity.actor.Actor.player(player.uniqueId(), PlayerNames.of(player.uniqueId()));
+            case final EntityActor entity ->
+                    gg.moonrise.hawkeye.entity.actor.Actor.source(entity.type().getKey().value());
+            case final PluginActor plugin -> gg.moonrise.hawkeye.entity.actor.Actor.source(plugin.plugin().getName());
+            case final NamedActor named -> gg.moonrise.hawkeye.entity.actor.Actor.source(named.name());
+        };
     }
 
     @Override

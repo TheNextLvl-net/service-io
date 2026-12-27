@@ -35,6 +35,7 @@
     "providers/multi-bank",
     "providers/npc-plugin",
     "providers/open-eco",
+    "providers/player-names",
     "providers/player-points",
     "providers/prism",
     "providers/red-protect",

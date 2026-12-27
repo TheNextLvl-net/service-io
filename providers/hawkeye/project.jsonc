@@ -3,6 +3,7 @@
   "name": "hawkeye",
   "dev": {
     "com.github.ericlmao:hawkeye": "26.4",
+    "workspace:player-names": "*",
     "workspace:providers": "*"
   },
   "repositories": [

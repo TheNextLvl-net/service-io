@@ -37,6 +37,7 @@
     "workspace:grief-prevention": "*",
     "workspace:hawkeye": "*",
     "workspace:lwcx": "*",
+    "workspace:player-names": { "version": "*", "runtimeOnly": true },
     "workspace:prism": "*",
     "workspace:red-protect": "*",
     "workspace:towny": "*",

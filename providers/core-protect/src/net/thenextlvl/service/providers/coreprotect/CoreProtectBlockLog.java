@@ -11,11 +11,16 @@ import net.coreprotect.api.result.CoreProtectResult;
 import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.blocklog.Actor;
 import net.thenextlvl.service.blocklog.BlockLogController;
+import net.thenextlvl.service.blocklog.EntityActor;
 import net.thenextlvl.service.blocklog.LogAction;
 import net.thenextlvl.service.blocklog.LogEntry;
 import net.thenextlvl.service.blocklog.LogQuery;
+import net.thenextlvl.service.blocklog.NamedActor;
+import net.thenextlvl.service.blocklog.PlayerActor;
+import net.thenextlvl.service.blocklog.PluginActor;
 import net.thenextlvl.service.blocklog.feature.Recording;
 import net.thenextlvl.service.blocklog.feature.Rollback;
+import net.thenextlvl.service.providers.playernames.PlayerNames;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.block.BlockState;
@@ -66,11 +71,11 @@ public final class CoreProtectBlockLog implements BlockLogController, Recording,
             final var blocks = blockActions(query);
             if (!blocks.isEmpty())
                 for (final var result : api().blockLookup(options(query).blockActions(blocks).build()))
-                    toEntry(result).ifPresent(entries::add);
+                    toEntry(result, query).ifPresent(entries::add);
             final var containers = containerActions(query);
             if (!containers.isEmpty())
                 for (final var result : api().containerLookup(options(query).containerActions(containers).build()))
-                    toEntry(result).ifPresent(entries::add);
+                    toEntry(result, query).ifPresent(entries::add);
             return entries.stream().sorted(Comparator.comparing(LogEntry::time).reversed()).limit(query.limit()).toList();
         });
     }
@@ -93,7 +98,7 @@ public final class CoreProtectBlockLog implements BlockLogController, Recording,
         final var options = LookupOptions.builder().time(seconds(query)).limit(0, query.limit());
         final var center = query.center();
         if (center != null) options.radius(center, query.radius());
-        if (query.player() != null) options.user(Actor.of(query.player()).name());
+        if (query.player() != null) options.user(PlayerNames.of(query.player()));
         return options;
     }
 
@@ -101,36 +106,42 @@ public final class CoreProtectBlockLog implements BlockLogController, Recording,
         return (int) Math.clamp(query.age().toSeconds(), 1, Integer.MAX_VALUE);
     }
 
-    private static Optional<LogEntry> toEntry(final BlockResult result) {
+    private static Optional<LogEntry> toEntry(final BlockResult result, final LogQuery query) {
         final var world = Bukkit.getWorld(result.worldName());
         final var block = result.getBlockData();
         if (world == null || block == null) return Optional.empty();
         final var action = result.getActionId() == BlockAction.PLACE.id() ? LogAction.PLACE : LogAction.DESTROY;
-        return Optional.of(new LogEntry.Block(Instant.ofEpochMilli(result.getTimestamp()), actor(result), action,
+        return Optional.of(new LogEntry.Block(Instant.ofEpochMilli(result.getTimestamp()), actor(result, query), action,
                 new Location(world, result.getX(), result.getY(), result.getZ()), result.isRolledBack(), block));
     }
 
-    private static Optional<LogEntry> toEntry(final ContainerResult result) {
+    private static Optional<LogEntry> toEntry(final ContainerResult result, final LogQuery query) {
         final var world = Bukkit.getWorld(result.worldName());
         final var item = result.getType();
         if (world == null || item == null) return Optional.empty();
         final var action = result.getActionId() == ContainerAction.ADD.id() ? LogAction.DEPOSIT : LogAction.WITHDRAW;
-        return Optional.of(new LogEntry.Item(Instant.ofEpochMilli(result.getTimestamp()), actor(result), action,
+        return Optional.of(new LogEntry.Item(Instant.ofEpochMilli(result.getTimestamp()), actor(result, query), action,
                 new Location(world, result.getX(), result.getY(), result.getZ()), result.isRolledBack(), item, result.getAmount()));
     }
 
-    private static Actor actor(final CoreProtectResult result) {
+    private static Actor actor(final CoreProtectResult result, final LogQuery query) {
+        if (query.player() != null) return Actor.of(query.player());
         final var name = result.getPlayer();
-        if (name.startsWith("#")) return new Actor(name.substring(1), null);
+        if (name.startsWith("#")) return Actor.named(name.substring(1));
         final var player = Bukkit.getOfflinePlayerIfCached(name);
-        return new Actor(name, player != null ? player.getUniqueId() : null);
+        return player != null ? Actor.of(player) : new NamedActor(name);
     }
 
     /**
      * CoreProtect marks everything that is not a player with a hash.
      */
     private static String user(final Actor actor) {
-        return actor.uniqueId() != null ? actor.name() : "#" + actor.name();
+        return switch (actor) {
+            case final PlayerActor player -> PlayerNames.of(player.uniqueId());
+            case final EntityActor entity -> "#" + entity.type().getKey().value();
+            case final PluginActor plugin -> "#" + plugin.plugin().getName();
+            case final NamedActor named -> "#" + named.name();
+        };
     }
 
     /**
@@ -171,7 +182,7 @@ public final class CoreProtectBlockLog implements BlockLogController, Recording,
         final var actions = blockActions(query).stream().map(BlockAction::id).toList();
         if (actions.isEmpty()) return Effect.succeed(0);
         return Effect.async(() -> {
-            final var users = query.player() != null ? List.of(Actor.of(query.player()).name()) : List.<String>of();
+            final var users = query.player() != null ? List.of(PlayerNames.of(query.player())) : List.<String>of();
             final var changes = change.apply(api(), seconds(query), users, List.of(), List.of(), List.of(), actions,
                     query.radius(), query.center());
             if (changes == null) throw new IllegalStateException("CoreProtect refused the query");

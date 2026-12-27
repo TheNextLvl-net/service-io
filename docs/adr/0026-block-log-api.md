@@ -30,7 +30,8 @@ Not supported:
 - **Four actions:** place, destroy, deposit and withdraw. Every plugin has them, and they are what other plugins cause. Chat, sessions, commands and kills differ too much.
 - **One `LogQuery` for lookups and rollbacks,** with an area, an age, a player and actions. A query needs an area or a player, so nobody looks up or undoes a whole server by accident.
 - **An area is a square column over the whole height of the world,** because that is how CoreProtect looks at a radius.
-- **An `Actor` has a name and maybe a UUID.** Loggers store names for everything that is not a player, such as `creeper` or a plugin.
+- **An `Actor` is identified by what it is:** a `PlayerActor` and an `EntityActor` by their UUID and a `PluginActor` by its plugin. Names change and are not unique, and a logger that stores UUIDs should not need them. An `EntityActor` also has a type, because the entity is often gone when somebody looks.
+- **`NamedActor` is for what has no identity,** such as fire and water, and for loggers that do not store one. All three only store the type of an entity, and CoreProtect returns the names of players. Providers turn a name into a player or a plugin if the server knows it.
 - **`Recording`, `ContainerRecording` and `Rollback` are features.** Items are separate from blocks because CoreProtect only logs whole containers for other plugins, and not a single item. Its development version has a method for that, so it can become a feature of CoreProtect with the next release.
 - **`Rollback.getActions` tells what can be undone.** Other actions of a query are left out.
 - **Lookups and rollbacks are effects,** because all of them read a database. Logging returns immediately and is written later.
@@ -46,6 +47,9 @@ Not supported:
 - CoreProtect logs a replaced block as destroyed, right before the placed one, and the provider does the same. A rollback of only `PLACE` leaves air there; ask for `DESTROY` as well.
 - CoreProtect applies a rollback with a location but without a radius to the whole world, so the provider refuses a radius of zero.
 - Prism replaces blocks that it must not place, such as bedrock, with air and counts them as partial. They are part of the number of changes.
+- CoreProtect, Prism and Hawkeye need the name of a player to log or look up something. The provider takes it from the server, and refuses players that never joined.
+- An `EntityActor` that is logged comes back as a `NamedActor` with its type.
+- A plugin that is not installed anymore, or a player whose name changed and is not in the cache of the server, is a `NamedActor` too.
 - Entries of blocks and items that no longer exist in this version of Minecraft are left out.
 - CoreProtect 25.0 does not start on Minecraft 26.4. The integrity check uses Paper 26.3 for block logs, without a player.
 - Prism needs the plugin NBTAPI.
