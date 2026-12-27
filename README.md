@@ -28,7 +28,6 @@ reports what could not be copied. The source is not changed.
 | Command            | What it does                                                                                                                  |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
 | `/service info`    | Lists the plugins that were found, by category                                                                                |
-| `/service test`    | Asks them real questions and tells which answers are wrong. It only changes data if you add `--mutating`                      |
 | `/service convert` | Copies data between two plugins of the same category: `economy`, `banks`, `permissions`, `holograms`, `characters` (the NPCs) |
 
 **Plugins respect your claims and regions.** A plugin made for ServiceIO asks all your protection plugins at once, along with
@@ -92,7 +91,9 @@ Need something only one plugin has? `unwrap` returns its own object. Nullability
 
 **Little work to be supported.** If your plugin is an economy, a protection plugin or any of the others, implement the
 controller of its category and register it with Bukkit's `ServicesManager`. An economy or permission plugin then also works
-with everything that uses Vault. `/service test` checks your implementation on a running server.
+with everything that uses Vault. Install
+[ServiceIO-Diagnostics](diagnostics/README.md) next to ServiceIO to check your implementation on a running server with
+`/service-test`.
 
 **You do not have to switch at once.** The interfaces of Vault and VaultUnlocked are included and lead to the same data, so
 old and new code can live next to each other.

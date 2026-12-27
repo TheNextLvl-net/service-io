@@ -10,4 +10,4 @@ Add an API for placeholders that works with PlaceholderAPI and MiniPlaceholders 
 - `Placeholders.resolver` returns the placeholders as tags for texts that something else parses, such as translations. Those of PlaceholderAPI are available as `<papi:player_name>`
 - The placeholders of ServiceIO are now available in MiniPlaceholders as well, such as `<serviceio_balance>` and `<serviceio_prefix>`, and `serviceio_version` is new
 - `%serviceio_displayname%` and the formatted balances keep their colors in PlaceholderAPI
-- `/service info placeholders` and `/service test placeholder`
+- `/service info placeholders`

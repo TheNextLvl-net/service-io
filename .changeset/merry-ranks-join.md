@@ -10,6 +10,6 @@ Merge the permission, group and chat API into one `PermissionController`
 - Changes complete once they are saved, and fail if they cannot be saved
 - Groups, prefixes, metadata, inheritance and weights are features; `require` returns a feature or throws, `getFeature` returns an `Optional`
 - Removed `GroupController`, `ChatController` and display names; `%serviceio_displayname%` shows Bukkit's display name
-- `/service info`, `/service test` and `/service convert` have `permissions` or `permission` instead of `chat` and `groups` as well
+- `/service info` and `/service convert` have `permissions` or `permission` instead of `chat` and `groups` as well
 - `/service convert permissions` converts groups, their inheritance, memberships, prefixes and suffixes, and what is set for single worlds
 - GroupManager is registered with priority Normal instead of Low

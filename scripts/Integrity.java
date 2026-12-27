@@ -62,14 +62,14 @@ import java.util.zip.ZipFile;
 
 /**
  * Integrity check: builds ServiceIO, starts real Paper servers with the plugins ServiceIO supports natively and runs
- * {@code /service test} on each from the console.
+ * {@code /service-test} on each from the console.
  * <p>
  * A bot named {@value #BOT_NAME} joins each server before the diagnostics start, so the scenarios that need an online
  * player run too. The servers are disposable, so {@code --mutating} is passed by default and the scenarios that change
  * real data run as well.
  * <p>
  * Run it with {@code jpm run integrity [options] [test arguments]}. The test arguments are appended to
- * {@code service test}, for example {@code economy}. Options:
+ * {@code service-test}, for example {@code economy}. Options:
  * <ul>
  *     <li>{@code --profile <name>}: run only this profile; repeatable. The profiles that run by
  *     default need nothing but a download:
@@ -108,7 +108,8 @@ import java.util.zip.ZipFile;
  *     <li>{@code --paper <version>[@<build>]}: the Paper version to run; by default the version and build of the
  *     {@code paper-api} locked in {@code project.lock}</li>
  *     <li>{@code --allow-empty}: do not fail when no scenario ran</li>
- *     <li>{@code --no-build}: use the jar already in {@code plugin/dist} instead of running {@code jpm build}</li>
+ *     <li>{@code --no-build}: use the jars already in {@code plugin/dist} and
+ *     {@code diagnostics-plugin/dist} instead of running {@code jpm build}</li>
  *     <li>{@code --no-bot}: do not let a bot join; the scenarios that need an online player are skipped</li>
  *     <li>{@code --no-mutating}: do not pass {@code --mutating}; the scenarios that change real data are skipped</li>
  *     <li>{@code --command <command>}: a console command to run after the diagnostics, before the server stops, for
@@ -328,7 +329,7 @@ public final class Integrity {
     private static final Pattern NONE = Pattern.compile("No diagnostics are registered for (.*)");
     private static final Pattern SERVICE_IO_ERROR = Pattern.compile(
             "(?:ERROR\\]:? .*(?:ServiceIO|net\\.thenextlvl))|(?:Error occurred while enabling ServiceIO)");
-    private static final Pattern SERVICE_IO_WARNING = Pattern.compile("WARN\\]:? \\[ServiceIO\\]");
+    private static final Pattern SERVICE_IO_WARNING = Pattern.compile("WARN\\]:? \\[ServiceIO(?:-Diagnostics)?\\]");
     private static final Set<String> KEPT = Set.of("cache", "libraries", "versions");
 
     private final HttpClient http = HttpClient.newBuilder()
@@ -466,7 +467,9 @@ public final class Integrity {
     }
 
     private int runLocked() throws Exception {
-        final var plugin = buildPlugin();
+        if (build) build();
+        final var plugin = bundle("plugin");
+        final var diagnostics = bundle("diagnostics-plugin");
         final var results = new ArrayList<ProfileResult>();
         for (final var profile : selectedProfiles) {
             final var jar = downloadPaper(paper.isBlank() ? PAPER.getOrDefault(profile, "") : paper);
@@ -475,7 +478,7 @@ public final class Integrity {
             for (final var extra : extraPlugins) plugins.add(resolveExtra(extra));
             step("Profile", profile + ": " + (plugins.isEmpty() ? "ServiceIO only"
                     : plugins.stream().map(path -> path.getFileName().toString()).collect(Collectors.joining(", "))));
-            prepareServer(plugin, plugins);
+            prepareServer(plugin, diagnostics, plugins);
             final var expected = new LinkedHashSet<String>();
             PROFILES.get(profile).forEach(entry -> expected.add(entry.name()));
             try (final var ignored = BACKENDS.containsKey(profile) ? startBackend(BACKENDS.get(profile)) : null) {
@@ -485,14 +488,15 @@ public final class Integrity {
         return summarize(results);
     }
 
-    private Path buildPlugin() throws IOException, InterruptedException {
-        if (build) {
-            step("Building", "ServiceIO");
-            final var jpm = Optional.ofNullable(System.getenv("JPM_EXE")).orElse("jpm");
-            final var process = new ProcessBuilder(jpm, "build").directory(project.toFile()).inheritIO().start();
-            if (process.waitFor() != 0) throw new Failure("jpm build failed");
-        }
-        final var dist = project.resolve("plugin").resolve("dist");
+    private void build() throws IOException, InterruptedException {
+        step("Building", "ServiceIO");
+        final var jpm = Optional.ofNullable(System.getenv("JPM_EXE")).orElse("jpm");
+        final var process = new ProcessBuilder(jpm, "build").directory(project.toFile()).inheritIO().start();
+        if (process.waitFor() != 0) throw new Failure("jpm build failed");
+    }
+
+    private Path bundle(final String module) throws IOException {
+        final var dist = project.resolve(module).resolve("dist");
         try (final var files = Files.list(dist)) {
             return files.filter(file -> file.getFileName().toString().endsWith("-bundle.jar"))
                     .max(Comparator.comparing(Integrity::modified))
@@ -627,7 +631,7 @@ public final class Integrity {
         return response.body();
     }
 
-    private void prepareServer(final Path plugin, final List<Path> extra) throws IOException {
+    private void prepareServer(final Path plugin, final Path diagnostics, final List<Path> extra) throws IOException {
         Files.createDirectories(server);
         try (final var entries = Files.list(server)) {
             for (final var entry : entries.toList()) {
@@ -636,6 +640,7 @@ public final class Integrity {
         }
         final var plugins = Files.createDirectories(server.resolve("plugins"));
         Files.copy(plugin, plugins.resolve("ServiceIO.jar"));
+        Files.copy(diagnostics, plugins.resolve("ServiceIO-Diagnostics.jar"));
         for (final var jar : extra)
             Files.copy(jar, plugins.resolve(jar.getFileName()), StandardCopyOption.REPLACE_EXISTING);
 
@@ -964,7 +969,6 @@ public final class Integrity {
                     "-Xms1G", "-Xmx2G",
                     "-Dterminal.jline=false",
                     "-Dterminal.ansi=false",
-                    "-Dserviceio.diagnostics.enabled=false",
                     "-jar", jar.toString(), "--nogui");
 
             final var logFile = work.resolve("integrity-" + profile + ".log");
@@ -992,7 +996,7 @@ public final class Integrity {
                 });
                 try {
                     await(started, startupTimeout, "the server did not start within " + startupTimeout.toSeconds() + " seconds");
-                    final var test = ("service test " + String.join(" ", testArguments)).strip();
+                    final var test = ("service-test " + String.join(" ", testArguments)).strip();
                     step("Started", "in " + Duration.between(startedAt, Instant.now()).toSeconds() + "s");
                     if (bot && !PAPER.containsKey(profile)) {
                         step("Joining", "as " + BOT_NAME);
@@ -1213,7 +1217,7 @@ public final class Integrity {
     }
 
     /**
-     * One scenario as {@code /service test} reported it.
+     * One scenario as {@code /service-test} reported it.
      *
      * @param status   passed, failed, timed out, skipped or cleanup failed
      * @param service  the service, such as economy

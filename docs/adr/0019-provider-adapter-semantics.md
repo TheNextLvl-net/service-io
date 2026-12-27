@@ -6,7 +6,7 @@ Accepted
 
 ## Context
 
-`jpm run integrity` starts a real Paper server with the natively supported plugins and with economies on Vault and VaultUnlocked, and runs `service test` on it. Its first runs found failures in ServiceIO's adapters, not in the plugins. Several fixes had to settle what a ServiceIO call means for a plugin whose model differs from ServiceIO's.
+`jpm run integrity` starts a real Paper server with the natively supported plugins and with economies on Vault and VaultUnlocked, and runs `service-test` on it. Its first runs found failures in ServiceIO's adapters, not in the plugins. Several fixes had to settle what a ServiceIO call means for a plugin whose model differs from ServiceIO's.
 
 ## Decision
 

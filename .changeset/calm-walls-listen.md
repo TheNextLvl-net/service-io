@@ -12,4 +12,4 @@ Add an API for protection plugins and one for block logs
 - `BlockLogController` looks up who placed, destroyed, deposited or withdrew what; logging blocks (`Recording`) and items (`ContainerRecording`) and undoing changes (`Rollback`) are features
 - An `Actor` is a player or an entity with a UUID, a plugin, or a name for everything else, such as fire
 - Support for CoreProtect, Prism and Hawkeye
-- `/service info protections`, `/service info block-logs`, `/service test protection` and `/service test block-log`
+- `/service info protections` and `/service info block-logs`

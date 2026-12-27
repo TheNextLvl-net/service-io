@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted. The scenarios are a plugin of their own and only run on request since [ADR 28](0028-separate-diagnostics.md), which replaces what this decision says about background runs, schedules, settings and the integration into ServiceIO.
 
 ## Context
 
