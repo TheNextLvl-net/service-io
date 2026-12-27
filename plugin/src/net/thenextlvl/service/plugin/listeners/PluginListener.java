@@ -36,6 +36,7 @@ import net.thenextlvl.service.providers.groupmanager.GroupManagerPermissionContr
 import net.thenextlvl.service.providers.hawkeye.HawkeyeBlockLog;
 import net.thenextlvl.service.providers.hologramlib.HologramLibController;
 import net.thenextlvl.service.providers.hologramlib.HologramLibListener;
+import net.thenextlvl.service.providers.landclaimplugin.LandClaimPluginController;
 import net.thenextlvl.service.providers.luckperms.LuckPermsPermissionController;
 import net.thenextlvl.service.providers.lwcx.LwcProtectionController;
 import net.thenextlvl.service.providers.multibank.MultiBankController;
@@ -177,6 +178,9 @@ public final class PluginListener implements Listener {
                 }),
                 Map.entry("SimpleClaimSystem", plugin -> {
                     hookService(plugin, ProtectionController.class, () -> new SimpleClaimSystemController(plugin), ServicePriority.High);
+                }),
+                Map.entry("LandClaimPlugin", plugin -> {
+                    hookService(plugin, ProtectionController.class, () -> new LandClaimPluginController(plugin), ServicePriority.High);
                 }),
                 Map.entry("RedProtect", plugin -> {
                     hookService(plugin, ProtectionController.class, () -> new RedProtectController(plugin), ServicePriority.Normal);

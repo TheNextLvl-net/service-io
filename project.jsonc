@@ -32,6 +32,7 @@
     "providers/group-manager",
     "providers/hawkeye",
     "providers/hologram-lib",
+    "providers/land-claim-plugin",
     "providers/luckperms",
     "providers/lwcx",
     "providers/multi-bank",

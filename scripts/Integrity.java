@@ -85,7 +85,7 @@ import java.util.zip.ZipFile;
  *         <li>{@code vaultunlocked-2.15}: iConomyRevamped, an economy that only uses the VaultUnlocked API of 2.15</li>
  *         <li>{@code protection}: WorldGuard, GriefPrevention, PlotSquared, Towny, RedProtect, Bolt and LWCX on one server</li>
  *         <li>{@code islands}: SuperiorSkyblock2, Skyllia and BentoBox</li>
- *         <li>{@code claims}: Residence and SimpleClaimSystem</li>
+ *         <li>{@code claims}: Residence, SimpleClaimSystem and LandClaimPlugin</li>
  *         <li>{@code block-logs}: CoreProtect, Prism and Hawkeye, on Paper 26.3 and without the bot, because CoreProtect
  *         does not start on 26.4 yet</li>
  *         <li>{@code open-eco}: OpenEco, a natively supported economy that uses the VaultUnlocked API of 2.21</li>
@@ -247,6 +247,9 @@ public final class Integrity {
     private static final Plugin SIMPLE_CLAIM_SYSTEM = new Plugin("SimpleClaimSystem", "SimpleClaimSystem-1.13.6.jar",
             "https://cdn.modrinth.com/data/80Ke0mYG/versions/j2z9socb/SimpleClaimSystem.jar", "SHA-512",
             "e80655feeaed8e1eb9f04ec20c45d15d12c94ceddd4eca6c8e1ee4d93b77d7a4210d31d7f3e2ea0ba54c2a51d51967ea61b107e28f38d10dc3c004da2a2c1562");
+    private static final Plugin LAND_CLAIM_PLUGIN = new Plugin("LandClaimPlugin", "LandClaimPlugin-4.0.2.jar",
+            "https://cdn.modrinth.com/data/PAlDTriF/versions/myVqkpRB/LandClaimPlugin-4.0.2.jar", "SHA-512",
+            "f87ca07c27e89ab07802838b28e5f27bb21b1e5f460950132439fb3981e478f0c11b97d807f8d729b62e5c965030b2e6a03347107381ff9aa8200c8917d73637");
     private static final Plugin LWC = new Plugin("LWC", "lwc-2.5.0.jar",
             "https://repo.codemc.org/repository/maven-public/com/griefcraft/lwc/2.5.0/lwc-2.5.0.jar", "SHA-512",
             "d1e90292392e9a4033bb8f788bee3c11bc0b766ff6b2fd7bd9982a88219e66fed68f46a15eeb95f436de23bdde02fc02b271b07b0840b22b0f297701efbba2e1");
@@ -367,7 +370,7 @@ public final class Integrity {
         profiles.put("open-eco", List.of(OPEN_ECO));
         profiles.put("protection", List.of(WORLD_EDIT, WORLD_GUARD, GRIEF_PREVENTION, PLOT_SQUARED, TOWNY, RED_PROTECT, BOLT, LWC));
         profiles.put("islands", List.of(SUPERIOR_SKYBLOCK, SKYLLIA, BENTO_BOX));
-        profiles.put("claims", List.of(CMI_LIB, RESIDENCE, SIMPLE_CLAIM_SYSTEM));
+        profiles.put("claims", List.of(CMI_LIB, RESIDENCE, SIMPLE_CLAIM_SYSTEM, LAND_CLAIM_PLUGIN));
         profiles.put("block-logs", List.of(CORE_PROTECT, NBT_API, PRISM, HAWKEYE));
         profiles.put("bare", List.of());
         return profiles;

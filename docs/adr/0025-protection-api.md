@@ -24,6 +24,7 @@ We compared the protection plugins that have an API and are free. TheNextLvl's P
 | BentoBox          | yes   | yes                     | yes             | enter           | yes                           | like visitors                  |
 | Residence         | yes   | yes                     | yes             | enter           | yes                           | yes                            |
 | SimpleClaimSystem | yes   | yes                     | yes             | enter           | yes                           | like visitors                  |
+| LandClaimPlugin   | yes   | yes                     | yes             | enter           | yes                           | like visitors                  |
 | LWCX              | break | yes, locked ones        | locked entities |                 |                               | only what is public            |
 | The server        | yes   | blocks                  | decorations     |                 | without owners                | like players without operator  |
 
@@ -64,5 +65,6 @@ We compared the protection plugins that have an API and are free. TheNextLvl's P
 - BentoBox protects the islands of all its game modes, such as BSkyBlock, AOneBlock, AcidIsland and CaveBlock, so they need no provider of their own.
 - The checks of BentoBox need an event and send messages, so the provider repeats which flag belongs to which block and entity.
 - Residence asks the flags of the world when a mob attacks a decoration itself, even inside of a residence.
+- LandClaimPlugin asks for the permission of animals depending on what is held. The provider answers for an empty hand.
 - The spawn protection does nothing as long as the server has no operators. Paper can allow signs in it, but does not tell plugins, so signs are refused.
 - The integrity check only covers land without protections. The answers inside of regions, claims, towns and locks were checked by hand with one of each, for nobody, a stranger, a creeper and a trusted player. Attacks between players were not, because the check only has one.

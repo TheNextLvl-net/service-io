@@ -46,6 +46,7 @@
     "workspace:bento-box": "*",
     "workspace:residence": "*",
     "workspace:simple-claim-system": "*",
+    "workspace:land-claim-plugin": "*",
     "workspace:red-protect": "*",
     "workspace:spawn-protection": "*",
     "workspace:towny": "*",
