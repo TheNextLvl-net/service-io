@@ -37,6 +37,7 @@ import net.thenextlvl.service.providers.groupmanager.GroupManagerPermissionContr
 import net.thenextlvl.service.providers.hawkeye.HawkeyeBlockLog;
 import net.thenextlvl.service.providers.hologramlib.HologramLibController;
 import net.thenextlvl.service.providers.hologramlib.HologramLibListener;
+import net.thenextlvl.service.providers.iridiumskyblock.IridiumSkyblockController;
 import net.thenextlvl.service.providers.landclaimplugin.LandClaimPluginController;
 import net.thenextlvl.service.providers.luckperms.LuckPermsPermissionController;
 import net.thenextlvl.service.providers.lwcx.LwcProtectionController;
@@ -185,6 +186,9 @@ public final class PluginListener implements Listener {
                 }),
                 Map.entry("Dominion", plugin -> {
                     hookService(plugin, ProtectionController.class, () -> new DominionController(plugin), ServicePriority.High);
+                }),
+                Map.entry("IridiumSkyblock", plugin -> {
+                    hookService(plugin, ProtectionController.class, () -> new IridiumSkyblockController(plugin), ServicePriority.High);
                 }),
                 Map.entry("RedProtect", plugin -> {
                     hookService(plugin, ProtectionController.class, () -> new RedProtectController(plugin), ServicePriority.Normal);

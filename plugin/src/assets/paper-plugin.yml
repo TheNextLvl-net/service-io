@@ -139,6 +139,10 @@ dependencies:
       load: "AFTER"
       required: false
       join-classpath: true
+    IridiumSkyblock:
+      load: "AFTER"
+      required: false
+      join-classpath: true
     RedProtect:
       load: "AFTER"
       required: false

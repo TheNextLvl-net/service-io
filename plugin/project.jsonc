@@ -48,6 +48,7 @@
     "workspace:simple-claim-system": "*",
     "workspace:land-claim-plugin": "*",
     "workspace:dominion": "*",
+    "workspace:iridium-skyblock": "*",
     "workspace:red-protect": "*",
     "workspace:spawn-protection": "*",
     "workspace:towny": "*",

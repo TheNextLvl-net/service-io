@@ -33,6 +33,7 @@
     "providers/group-manager",
     "providers/hawkeye",
     "providers/hologram-lib",
+    "providers/iridium-skyblock",
     "providers/land-claim-plugin",
     "providers/luckperms",
     "providers/lwcx",

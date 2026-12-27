@@ -86,6 +86,8 @@ import java.util.zip.ZipFile;
  *         <li>{@code protection}: WorldGuard, GriefPrevention, PlotSquared, Towny, RedProtect, Bolt and LWCX on one server</li>
  *         <li>{@code islands}: SuperiorSkyblock2, Skyllia and BentoBox</li>
  *         <li>{@code claims}: Residence, SimpleClaimSystem, LandClaimPlugin and Dominion</li>
+ *         <li>{@code iridium-skyblock}: IridiumSkyblock, on Paper 26.3 and without the bot, because it does not start on
+ *         26.4 yet</li>
  *         <li>{@code block-logs}: CoreProtect, Prism and Hawkeye, on Paper 26.3 and without the bot, because CoreProtect
  *         does not start on 26.4 yet</li>
  *         <li>{@code open-eco}: OpenEco, a natively supported economy that uses the VaultUnlocked API of 2.21</li>
@@ -253,6 +255,9 @@ public final class Integrity {
     private static final Plugin DOMINION = new Plugin("Dominion", "Dominion-4.9.11.jar",
             "https://cdn.modrinth.com/data/vVZc7jAV/versions/b1Alqbnr/Dominion-4.9.11-release-lite.jar", "SHA-512",
             "54a590d172daa5fe9d69968c3e5b8b479acac6338b62af0a0f1b8bf2d19ff3e2b3d59422243e656d35e6962e799cb710a1b45f929fd765129540f858a23df30d");
+    private static final Plugin IRIDIUM_SKYBLOCK = new Plugin("IridiumSkyblock", "IridiumSkyblock-4.1.10-Beta2.jar",
+            "https://cdn.modrinth.com/data/uVMG0MzO/versions/zHaZGHXh/IridiumSkyblock-4.1.10%20Beta2.jar", "SHA-512",
+            "f5ee29cd7e755cfc246a0f08a62fdce71318e804b4864cd600601112616ac837f724892b8909d711d086d70a49932bf54e7c1d70cfe556fd109d5b73ed2eb856");
     private static final Plugin LWC = new Plugin("LWC", "lwc-2.5.0.jar",
             "https://repo.codemc.org/repository/maven-public/com/griefcraft/lwc/2.5.0/lwc-2.5.0.jar", "SHA-512",
             "d1e90292392e9a4033bb8f788bee3c11bc0b766ff6b2fd7bd9982a88219e66fed68f46a15eeb95f436de23bdde02fc02b271b07b0840b22b0f297701efbba2e1");
@@ -271,11 +276,11 @@ public final class Integrity {
 
     private static final Map<String, List<Plugin>> PROFILES = profiles();
     private static final List<String> DEFAULT_PROFILES = List.of("default", "legacy", "holograms", "packet-holograms",
-            "protection", "islands", "claims", "block-logs",
+            "protection", "islands", "claims", "iridium-skyblock", "block-logs",
             "essentials", "excellent-economy", "player-points", "ez-economy", "z-essentials", "open-eco", "banks",
             "redis-economy", "total-economy", "vaultunlocked-2.15");
     private static final Map<String, Backend> BACKENDS = Map.of("redis-economy", Backend.REDIS, "total-economy", Backend.MARIADB);
-    private static final Map<String, String> PAPER = Map.of("block-logs", "26.3@278");
+    private static final Map<String, String> PAPER = Map.of("block-logs", "26.3@278", "iridium-skyblock", "26.3@278");
     private static final Duration DATABASE_TIMEOUT = Duration.ofSeconds(30);
 
     private static final Pattern LOCKED_PAPER = Pattern.compile(
@@ -374,6 +379,7 @@ public final class Integrity {
         profiles.put("protection", List.of(WORLD_EDIT, WORLD_GUARD, GRIEF_PREVENTION, PLOT_SQUARED, TOWNY, RED_PROTECT, BOLT, LWC));
         profiles.put("islands", List.of(SUPERIOR_SKYBLOCK, SKYLLIA, BENTO_BOX));
         profiles.put("claims", List.of(CMI_LIB, RESIDENCE, SIMPLE_CLAIM_SYSTEM, LAND_CLAIM_PLUGIN, DOMINION));
+        profiles.put("iridium-skyblock", List.of(IRIDIUM_SKYBLOCK));
         profiles.put("block-logs", List.of(CORE_PROTECT, NBT_API, PRISM, HAWKEYE));
         profiles.put("bare", List.of());
         return profiles;
