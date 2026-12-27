@@ -25,7 +25,7 @@ Plugins check permissions and balances through Vault thousands of times per tick
 
 ## Why this way
 
-- **Lookups cost what the provider costs.** Permission checks of LuckPerms and balances of EssentialsX take about 5 ns longer through a wrapper than through the plugin's own Vault hook (98 instead of 93 ns, and 124 instead of 118 ns).
+- **Lookups cost what the provider costs.** A permission check of LuckPerms takes 98 ns through the VaultUnlocked wrapper and 92 ns through the plugin's own Vault hook. For a balance of EssentialsX, there is no measurable difference.
 - **It is fast by default.** Providers and callers do not have to do anything. An effect of one step is fast because it is one step, not because someone chose a faster method.
 - **There is still one API.** `Effect` stays the only way to describe work. There is no second, synchronous API for callers in a hurry that providers would have to implement and keep consistent.
 - **Answers are never outdated.** Wrappers remember which provider to ask, but not what it said. A permission that was just revoked is gone with the next check, and there is no cache whose size or lifetime somebody has to configure.

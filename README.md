@@ -33,12 +33,12 @@ reports what could not be copied. The source is not changed.
 **Plugins respect your claims and regions.** A plugin made for ServiceIO asks all your protection plugins at once, along with
 the spawn protection of the server. Its author does not have to support yours in particular.
 
-**No slower than VaultUnlocked.** Through Vault, permission checks and balances take the same time. When ServiceIO
-translates between two APIs, it adds 5 to 120 nanoseconds, and lets plugins reach each other that could not before.
+**Does not freeze the server.** Vault makes the server wait until an economy or permission plugin has loaded its data.
+Plugins that use the API of ServiceIO go on, and get the answer when it is there. What is in memory is as fast as with Vault.
 
-[![Time per lookup: permission checks with LuckPerms and balances with EssentialsX take the same time with VaultUnlocked and ServiceIO](https://raw.githubusercontent.com/TheNextLvl-net/service-io/main/docs/performance.svg)](https://thenextlvl.net/docs/serviceio/performance)
+[![100 balances from an economy that needs 1 ms for each freeze the server for 105 ms with Vault and VaultUnlocked, and for less than half a millisecond with ServiceIO. A permission check in memory takes 90 ns with all three.](https://raw.githubusercontent.com/TheNextLvl-net/service-io/main/docs/performance.svg)](https://thenextlvl.net/docs/serviceio/performance)
 
-[All measurements, and how they were made](https://thenextlvl.net/docs/serviceio/performance)
+[All measurements, also where ServiceIO is not faster](https://thenextlvl.net/docs/serviceio/performance)
 
 **Nothing extra to look after.** ServiceIO stores no balances, groups or claims of its own. Everything stays in the plugin
 it came from, so you can remove ServiceIO again without losing data. It runs on Paper and Folia and brings placeholders for
