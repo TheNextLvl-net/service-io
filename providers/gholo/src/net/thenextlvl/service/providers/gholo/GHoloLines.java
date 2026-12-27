@@ -2,7 +2,6 @@ package net.thenextlvl.service.providers.gholo;
 
 import dev.geco.gholo.api.GHoloAPI;
 import dev.geco.gholo.object.holo.GHolo;
-import dev.geco.gholo.object.holo.GHoloData;
 import dev.geco.gholo.object.holo.GHoloRow;
 import dev.geco.gholo.object.holo.GHoloUpdateType;
 import dev.geco.gholo.object.simple.SimpleVector;
@@ -24,7 +23,6 @@ import org.joml.Vector3f;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -65,45 +63,14 @@ final class GHoloLines {
         for (var i = 0; i < content.size(); i++) apply(written.get(i), content.get(i).settings());
     }
 
-    /**
-     * Shows other lines like {@link GHoloAPI} does, but without writing them to the database.
-     */
-    static void show(final GHolo holo, final List<Row> content) {
-        final var rows = holo.getRows();
-        for (var i = 0; i < content.size(); i++) {
-            final var row = rows.get(i);
-            final var updates = new HashSet<GHoloUpdateType>();
-            if (!content.get(i).content().equals(row.getContent())) {
-                row.setContent(GHoloAPI.getInstance().getTextFormatUtil().replaceSymbols(content.get(i).content()));
-                GHoloAPI.getInstance().getHoloAnimationService().updateSubscriptionStatus(row);
-                updates.add(GHoloUpdateType.CONTENT);
-            }
-            final var settings = content.get(i).settings();
-            if (!settings.equals(settings(row))) {
-                row.setOffset(offset(settings)).setData(data(row, settings));
-                updates.addAll(GHoloStyles.UPDATES);
-                updates.add(GHoloUpdateType.LOCATION);
-                updates.add(GHoloUpdateType.PERMISSION);
-            }
-            final var shown = row.getHoloRowContent();
-            if (shown != null) updates.forEach(shown::publishUpdate);
-        }
-    }
-
-    private static SimpleVector offset(final LineSettings settings) {
-        return new SimpleVector(settings.offset().x(), settings.offset().y(), settings.offset().z());
-    }
-
-    private static GHoloData data(final GHoloRow row, final LineSettings settings) {
-        final var style = settings.style() != null ? settings.style() : HologramStyle.DEFAULT;
-        return GHoloStyles.write(row.getData(), style).setPermission(settings.viewPermission());
-    }
-
     private static void apply(final GHoloRow row, final LineSettings settings) {
         final var before = settings(row);
         if (settings.equals(before)) return;
-        if (!settings.offset().equals(before.offset())) GHoloAPI.updateHoloRowOffset(row, offset(settings));
-        GHoloAPI.updateHoloRowData(row, data(row, settings));
+        final var offset = settings.offset();
+        if (!offset.equals(before.offset()))
+            GHoloAPI.updateHoloRowOffset(row, new SimpleVector(offset.x(), offset.y(), offset.z()));
+        GHoloAPI.updateHoloRowData(row, GHoloStyles.write(row.getData(), settings.style() != null ? settings.style() : HologramStyle.DEFAULT)
+                .setPermission(settings.viewPermission()));
         final var content = row.getHoloRowContent();
         if (content == null) return;
         content.publishUpdate(GHoloUpdateType.LOCATION);
@@ -156,8 +123,7 @@ final class GHoloLines {
             case ItemLine(final var item, final var ignored) -> Stream.of("item:" + item.getType().key().asString());
             case BlockLine(final var block, final var ignored) ->
                     Stream.of("block:" + block.getMaterial().key().asString());
-            case final PagedLine ignored ->
-                    throw new IllegalStateException("The pages of a line are written one by one");
+            case final PagedLine paged -> throw new UnsupportedOperationException("GHolo cannot display " + paged);
             case EntityLine(final var type, final var ignored) -> Stream.of("entity:" + type.key().asString());
         };
     }

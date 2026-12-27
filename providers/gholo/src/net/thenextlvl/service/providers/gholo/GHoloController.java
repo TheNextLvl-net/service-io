@@ -7,6 +7,7 @@ import net.thenextlvl.effect.paper.PaperEffects;
 import net.thenextlvl.service.hologram.Hologram;
 import net.thenextlvl.service.hologram.HologramController;
 import net.thenextlvl.service.hologram.line.HologramLine;
+import net.thenextlvl.service.hologram.line.PagedLine;
 import org.bukkit.Location;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.NullMarked;
@@ -28,7 +29,7 @@ public final class GHoloController implements HologramController {
 
     @Override
     public boolean canDisplay(final List<? extends HologramLine> lines) {
-        return true;
+        return lines.stream().noneMatch(PagedLine.class::isInstance);
     }
 
     @Override
@@ -38,11 +39,11 @@ public final class GHoloController implements HologramController {
         return Effect.on(PaperEffects.region(position), () -> {
             if (GHoloAPI.getHolo(name) != null)
                 throw new IllegalArgumentException("There already is a hologram with the name " + name);
+            final var rows = GHoloLines.write(List.of(), content);
             final var holo = GHoloAPI.createHolo(name, SimpleLocation.fromBukkitLocation(position));
             if (holo == null) throw new IllegalStateException("GHolo could not save the hologram " + name);
-            final var hologram = new GHoloHologram(holo);
-            GHoloHologram.CYCLES.write(hologram, List.of(content));
-            return hologram;
+            GHoloLines.apply(holo, rows);
+            return new GHoloHologram(holo);
         });
     }
 
@@ -52,7 +53,6 @@ public final class GHoloController implements HologramController {
         return Effect.defer(() -> Effect.on(PaperEffects.region(holo.getLocation()), () -> {
             if (GHoloAPI.getHolo(holo.getId()) != holo) return false;
             GHoloAPI.removeHolo(holo);
-            GHoloHologram.CYCLES.forget(holo.getId());
             return true;
         }));
     }

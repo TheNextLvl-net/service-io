@@ -67,10 +67,9 @@ public final class DecentHologramController implements HologramController, Priva
                 hologram.setDefaultVisibleState(false);
                 viewers.forEach(hologram::setShowPlayer);
             }
-            final var created = new DecentHologram(hologram);
-            DecentHologram.CYCLES.write(created, List.of(content));
+            DecentLines.apply(hologram, 0, DecentLines.write(List.of(), content));
             hologram.showAll();
-            return created;
+            return new DecentHologram(hologram);
         });
     }
 
@@ -81,7 +80,6 @@ public final class DecentHologramController implements HologramController, Priva
             if (eu.decentsoftware.holograms.api.holograms.Hologram.getCachedHologram(decent.getName()) != decent)
                 return false;
             decent.delete();
-            DecentHologram.CYCLES.forget(decent.getName());
             DecentClicks.forget(decent.getName());
             return true;
         }));

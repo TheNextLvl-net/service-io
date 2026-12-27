@@ -4,7 +4,6 @@
   "dev": {
     "com.github.gecolay.GHolo:core": "^2.7.0",
     "workspace:effect-paper": "*",
-    "workspace:paged-lines": "*",
     "workspace:providers": "*"
   },
   "repositories": [

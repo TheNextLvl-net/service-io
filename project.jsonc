@@ -30,7 +30,6 @@
     "providers/luckperms",
     "providers/multi-bank",
     "providers/open-eco",
-    "providers/paged-lines",
     "providers/player-points",
     "providers/redis-economy",
     "providers/superperms",

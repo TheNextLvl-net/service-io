@@ -42,7 +42,6 @@
     "workspace:group-manager": "*",
     "workspace:hologram-lib": "*",
     "workspace:luckperms": "*",
-    "workspace:paged-lines": "*",
     "workspace:api": "*",
     "workspace:vault-unlocked-legacy": "*",
     "workspace:superperms": "*"

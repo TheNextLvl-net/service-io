@@ -52,7 +52,7 @@ final class HologramConverter extends Converter<HologramController> {
             report.warn("Hologram '" + hologram.getName() + "' already exists in the target and was not converted");
             return false;
         }).toList();
-        holograms.stream().filter(hologram -> !pages(hologram).stream().allMatch(page -> target.canDisplay(plain(page)))).forEach(hologram ->
+        holograms.stream().filter(hologram -> !pages(hologram).stream().allMatch(page -> target.canDisplay(plain(page)) || target.canDisplay(plain(firstPages(page))))).forEach(hologram ->
                 report.block("The target cannot display the lines of " + describe(hologram)));
         return report.isBlocked() ? List.of() : holograms;
     }
@@ -99,10 +99,19 @@ final class HologramConverter extends Converter<HologramController> {
         return withSettings(lines, ignored -> LineSettings.DEFAULT);
     }
 
+    private static List<HologramLine> firstPages(final List<HologramLine> lines) {
+        return lines.stream().map(line -> line instanceof final PagedLine paged ? paged.page(0) : line).toList();
+    }
+
     /**
-     * Leaves out the settings of the lines which the target does not have.
+     * Leaves out the pages and settings of the lines which the target does not have.
      */
-    private List<HologramLine> supported(final String what, final List<HologramLine> lines) {
+    private List<HologramLine> supported(final String what, final List<HologramLine> source) {
+        if (target.canDisplay(source)) return source;
+        final var paged = target.canDisplay(plain(source));
+        if (!paged)
+            report.warn(what + ": only the first page of paged lines was converted, the target has no such lines");
+        final var lines = paged ? source : firstPages(source);
         if (target.canDisplay(lines)) return lines;
         final var offset = supports(what, "offset", lines, settings -> LineSettings.DEFAULT.withOffset(settings.offset()));
         final var style = supports(what, "style", lines, settings -> LineSettings.DEFAULT.withStyle(settings.style()));

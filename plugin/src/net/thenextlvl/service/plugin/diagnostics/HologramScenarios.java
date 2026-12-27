@@ -124,7 +124,7 @@ final class HologramScenarios {
                             .andThen(unchanged(hologram.teleport(target), "teleport to the same location"));
                 })
                 .step("line settings", scope -> settings(scope, controller, scope.get(HOLOGRAM)))
-                .step("paged line", scope -> pagedLine(controller, scope.get(HOLOGRAM)))
+                .step("paged line", scope -> pagedLine(scope, controller, scope.get(HOLOGRAM)))
                 .step("click actions", scope -> feature(scope, ClickActions.class, HologramScenarios::clickActions))
                 .step("style", scope -> feature(scope, Styling.class, HologramScenarios::style))
                 .step("more styles", scope -> feature(scope, Styling.class, styling -> styles(scope, styling)))
@@ -271,12 +271,20 @@ final class HologramScenarios {
     }
 
     /**
-     * Waits until the pages of a line were turned a few times, which must not change what the line is.
+     * Waits until the plugin turned the pages of a line a few times, which must not change what the line is. A plugin
+     * without such lines has to refuse them.
      */
-    private static Effect<?> pagedLine(final HologramController controller, final Hologram hologram) {
+    private static Effect<?> pagedLine(final Scope scope, final HologramController controller, final Hologram hologram) {
         final var before = hologram.getLines();
         final var lines = List.of(HologramLine.paged(Duration.ofMillis(100), FIRST, SECOND, THIRD), SECOND);
-        Expect.that(controller.canDisplay(lines), "canDisplay() is false for a paged line");
+        if (!controller.canDisplay(lines)) {
+            scope.note("no paged lines");
+            return hologram.setLines(lines).map(ignored -> false).recover(UnsupportedOperationException.class, unsupported -> true)
+                    .tap(refused -> {
+                        Expect.that(refused, "a paged line that cannot be displayed was accepted");
+                        Expect.equal(before, hologram.getLines(), "getLines() after refusing a paged line");
+                    });
+        }
         return Checks.changes(hologram.setLines(lines), "setLines with a paged line")
                 .tap(ignored -> Expect.equal(lines, hologram.getLines(), "getLines() with a paged line"))
                 .andThen(Effect.sleep(Duration.ofMillis(350)))

@@ -20,7 +20,6 @@ import net.thenextlvl.service.plugin.diagnostics.PluginDiagnostics;
 import net.thenextlvl.service.plugin.listeners.PluginListener;
 import net.thenextlvl.service.plugin.listeners.ServiceListener;
 import net.thenextlvl.service.plugin.version.PluginVersionChecker;
-import net.thenextlvl.service.providers.paged.LineCycles;
 import net.thenextlvl.service.providers.superperms.SuperPermsPermission;
 import net.thenextlvl.service.providers.superperms.SuperPermsPermissionController;
 import net.thenextlvl.service.providers.superperms.SuperPermsPermissionUnlocked;
@@ -69,7 +68,6 @@ public final class ServicePlugin extends Vault {
     @Override
     public void onEnable() {
         PaperEffects.install(this);
-        LineCycles.install(this);
         final var diagnostics = new PluginDiagnostics(this);
         this.diagnostics = diagnostics;
         context.ready();
@@ -86,7 +84,6 @@ public final class ServicePlugin extends Vault {
             if (diagnostics != null) diagnostics.shutdown();
         } finally {
             try {
-                LineCycles.uninstall();
                 metrics.shutdown();
                 context.shutdown();
             } finally {

@@ -12,7 +12,6 @@ import net.thenextlvl.service.hologram.line.BlockLine;
 import net.thenextlvl.service.hologram.line.HologramLine;
 import net.thenextlvl.service.hologram.line.ItemLine;
 import net.thenextlvl.service.hologram.line.LineSettings;
-import net.thenextlvl.service.hologram.line.PagedLine;
 import net.thenextlvl.service.hologram.line.TextLine;
 import org.jspecify.annotations.NullMarked;
 
@@ -33,39 +32,16 @@ final class HologramLibLines {
 
     static boolean canDisplay(final List<? extends HologramLine> lines) {
         return lines.stream().allMatch(line -> line.settings().equals(LineSettings.DEFAULT))
-                && (allMatch(lines, TextLine.class)
-                || lines.size() == 1 && (allMatch(lines, ItemLine.class) || allMatch(lines, BlockLine.class)));
-    }
-
-    private static boolean allMatch(final List<? extends HologramLine> lines, final Class<? extends HologramLine> type) {
-        return lines.stream().allMatch(line -> line instanceof final PagedLine paged ? allMatch(paged.pages(), type)
-                && paged.pages().stream().allMatch(page -> page.settings().equals(LineSettings.DEFAULT)) : type.isInstance(line));
-    }
-
-    /**
-     * Checks that a hologram, which cannot change its type, can show the lines on all of their pages.
-     */
-    static void requireDisplayable(final com.maximde.hologramlib.hologram.Hologram<?> hologram, final List<HologramLine> lines) {
-        final var type = switch (hologram) {
-            case final TextHologram ignored -> TextLine.class;
-            case final ItemHologram ignored -> ItemLine.class;
-            default -> BlockLine.class;
-        };
-        if (!canDisplay(lines) || !allMatch(lines, type) || lines.isEmpty() && type != TextLine.class)
-            throw unsupported(hologram);
-    }
-
-    private static UnsupportedOperationException unsupported(final com.maximde.hologramlib.hologram.Hologram<?> hologram) {
-        return new UnsupportedOperationException("A HologramLib hologram shows either text or one item or block and cannot"
-                + " switch between them; this one is a " + hologram.getClass().getSimpleName());
+                && (lines.stream().allMatch(TextLine.class::isInstance)
+                || lines.size() == 1 && (lines.getFirst() instanceof ItemLine || lines.getFirst() instanceof BlockLine));
     }
 
     static com.maximde.hologramlib.hologram.Hologram<?> create(final String name, final RenderMode mode, final List<HologramLine> lines) {
-        final var first = lines.isEmpty() ? null : lines.getFirst() instanceof final PagedLine paged ? paged.page(0) : lines.getFirst();
-        return switch (first) {
-            case final ItemLine ignored -> new ItemHologram(name, mode);
-            case final BlockLine ignored -> new BlockHologram(name, mode);
-            case null, default -> new TextHologram(name, mode).setBackgroundColor(DEFAULT_BACKGROUND).setShadow(false);
+        return switch (lines.isEmpty() ? null : lines.getFirst()) {
+            case final ItemLine ignored -> write(new ItemHologram(name, mode), lines);
+            case final BlockLine ignored -> write(new BlockHologram(name, mode), lines);
+            case null, default ->
+                    write(new TextHologram(name, mode).setBackgroundColor(DEFAULT_BACKGROUND).setShadow(false), lines);
         };
     }
 
@@ -105,6 +81,7 @@ final class HologramLibLines {
             default -> {
             }
         }
-        throw unsupported(hologram);
+        throw new UnsupportedOperationException("A HologramLib hologram shows either text or one item or block and cannot"
+                + " switch between them; this one is a " + hologram.getClass().getSimpleName());
     }
 }

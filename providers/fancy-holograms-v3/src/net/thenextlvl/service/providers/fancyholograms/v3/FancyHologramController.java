@@ -53,7 +53,6 @@ public final class FancyHologramController implements HologramController, Privat
             if (getHologram(name).isPresent())
                 throw new IllegalArgumentException("There already is a hologram with the name " + name);
             final var data = FancyLines.create(name, position.clone(), content);
-            FancyLines.requireDisplayable(data, content);
             data.setPersistent(false);
             if (viewers != null) {
                 data.setVisibility(Visibility.MANUAL);
@@ -61,10 +60,8 @@ public final class FancyHologramController implements HologramController, Privat
                 viewers.forEach(viewer -> ManualVisibility.addDistantViewer(name, viewer.getUniqueId()));
             }
             final var hologram = FancyHolograms.get().getHologramFactory().apply(data);
-            final var created = new FancyHologram(hologram);
-            FancyHologram.CYCLES.write(created, List.of(content));
             FancyHolograms.get().getRegistry().register(hologram);
-            return created;
+            return new FancyHologram(hologram);
         });
     }
 
@@ -75,7 +72,6 @@ public final class FancyHologramController implements HologramController, Privat
             if (FancyHolograms.get().getRegistry().get(fancy.getData().getName()).orElse(null) != fancy) return false;
             if (!FancyHolograms.get().getRegistry().unregister(fancy)) return false;
             ManualVisibility.remove(fancy);
-            FancyHologram.CYCLES.forget(fancy.getData().getName());
             return true;
         }));
     }

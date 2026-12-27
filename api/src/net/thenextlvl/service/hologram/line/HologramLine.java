@@ -72,7 +72,8 @@ public sealed interface HologramLine permits TextLine, ItemLine, BlockLine, Enti
     }
 
     /**
-     * Creates a line that shows one line after the other.
+     * Creates a line that shows one line after the other, which not every plugin {@linkplain
+     * net.thenextlvl.service.hologram.HologramController#canDisplay(List) can display}.
      *
      * @param interval how long each line is shown, at least one tick
      * @param pages    the lines, at least one

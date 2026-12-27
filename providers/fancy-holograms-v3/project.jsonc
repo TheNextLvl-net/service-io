@@ -4,7 +4,6 @@
   "dev": {
     "com.fancyinnovations:FancyHolograms": "3.0.0-SNAPSHOT.101",
     "workspace:effect-paper": "*",
-    "workspace:paged-lines": "*",
     "workspace:providers": "*"
   },
   "repositories": [

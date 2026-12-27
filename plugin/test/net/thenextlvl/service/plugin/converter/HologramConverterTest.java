@@ -75,6 +75,18 @@ class HologramConverterTest {
     }
 
     @Test
+    void convertsTheFirstPageOfPagedLinesTheTargetDoesNotHave() {
+        final var first = HologramLine.text(Component.text("one"));
+        final var other = HologramLine.text(Component.text("two"));
+        await(source.createHologram("spawn", location, HologramLine.paged(Duration.ofSeconds(1), first, other).withViewPermission("staff"), other));
+
+        final var report = convert();
+        assertEquals(1, report.warnings().size(), "only the pages are worth a warning");
+        assertEquals(List.of(), report.failures());
+        assertEquals(List.of(first.withViewPermission("staff"), other), target.getHologram("spawn").orElseThrow().getLines());
+    }
+
+    @Test
     void warnsAboutClickActionsTheTargetDoesNotHave() {
         final var hologram = await(source.createHologram("spawn", location, HologramLine.text(Component.text("Hello"))));
         await(hologram.require(ClickActions.class).setClickActions(0, Map.of(ClickType.LEFT, List.of(new ClickAction.NextPage()))));

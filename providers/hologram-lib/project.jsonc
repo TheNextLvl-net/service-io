@@ -5,7 +5,6 @@
     "github:maximjsx/HologramLib": "2.0.3",
     "com.github.retrooper:packetevents-spigot": "^2.15.1",
     "workspace:effect-paper": "*",
-    "workspace:paged-lines": "*",
     "workspace:providers": "*"
   },
   "repositories": [

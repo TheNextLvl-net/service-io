@@ -12,8 +12,6 @@ import net.thenextlvl.service.hologram.feature.Clickable;
 import net.thenextlvl.service.hologram.feature.Styling;
 import net.thenextlvl.service.hologram.feature.Viewers;
 import net.thenextlvl.service.hologram.line.HologramLine;
-import net.thenextlvl.service.providers.paged.LineCycles;
-import net.thenextlvl.service.providers.paged.PagedHologram;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
@@ -36,8 +34,7 @@ import java.util.stream.Collectors;
 
 @NullMarked
 record HologramLibHologram(
-        com.maximde.hologramlib.hologram.Hologram<?> hologram) implements Hologram, Viewers, Styling, Clickable, PagedHologram {
-    static final LineCycles CYCLES = new LineCycles("HologramLib", name -> HologramLibController.manager().getHologram(name).map(HologramLibHologram::new));
+        com.maximde.hologramlib.hologram.Hologram<?> hologram) implements Hologram, Viewers, Styling, Clickable {
     static final ClickHandlers<String> CLICKS = new ClickHandlers<>();
     /**
      * How many blocks a view range of 1 is.
@@ -68,7 +65,7 @@ record HologramLibHologram(
 
     @Override
     public List<HologramLine> getLines() {
-        return CYCLES.read(this).getFirst();
+        return HologramLibLines.read(hologram);
     }
 
     @Override
@@ -78,26 +75,9 @@ record HologramLibHologram(
             final var lines = new ArrayList<>(before);
             change.accept(lines);
             if (lines.equals(before)) return false;
-            HologramLibLines.requireDisplayable(hologram, lines);
-            CYCLES.write(this, List.of(lines));
+            HologramLibLines.write(hologram, lines).update();
             return true;
         });
-    }
-
-    @Override
-    public List<List<HologramLine>> readLines() {
-        return List.of(HologramLibLines.read(hologram));
-    }
-
-    @Override
-    public void writeLines(final List<List<HologramLine>> lines) {
-        HologramLibLines.write(hologram, lines.getFirst());
-        if (hologram.getLocation() != null) hologram.update();
-    }
-
-    @Override
-    public boolean isSaved() {
-        return false;
     }
 
     /**

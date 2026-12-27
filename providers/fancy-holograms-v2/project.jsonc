@@ -4,7 +4,6 @@
   "dev": {
     "de.oliver:FancyHolograms": "^2.10.0",
     "workspace:effect-paper": "*",
-    "workspace:paged-lines": "*",
     "workspace:providers": "*"
   },
   "repositories": [

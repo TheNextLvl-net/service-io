@@ -7,8 +7,8 @@ import java.time.Duration;
 import java.util.List;
 
 /**
- * A line that shows one of its pages after the other and starts over after the last one. ServiceIO turns the pages for
- * plugins that have no such lines.
+ * A line that shows one of its pages after the other and starts over after the last one. Few plugins have such lines, so
+ * check {@link net.thenextlvl.service.hologram.HologramController#canDisplay(List)} first.
  * <p>
  * This is not related to the {@linkplain net.thenextlvl.service.hologram.feature.Pages pages of a hologram}, which
  * players turn themselves.

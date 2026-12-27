@@ -13,7 +13,6 @@ import net.thenextlvl.service.hologram.line.ItemLine;
 import net.thenextlvl.service.hologram.line.LineSettings;
 import net.thenextlvl.service.hologram.line.PagedLine;
 import net.thenextlvl.service.hologram.line.TextLine;
-import org.bukkit.entity.Player;
 import org.joml.Vector3f;
 import org.jspecify.annotations.NullMarked;
 
@@ -33,9 +32,7 @@ final class DecentLines {
     }
 
     static boolean canDisplay(final HologramLine line) {
-        if (line instanceof final PagedLine paged)
-            return paged.settings().style() == null && paged.pages().stream().allMatch(DecentLines::canDisplay);
-        return line.settings().style() == null && (!(line instanceof EntityLine(
+        return !(line instanceof PagedLine) && line.settings().style() == null && (!(line instanceof EntityLine(
                 final var type, final var ignored
         )) || type.isSpawnable());
     }
@@ -99,27 +96,6 @@ final class DecentLines {
     }
 
     /**
-     * Shows other lines like {@link DHAPI} does, but without saving them.
-     */
-    static void show(final eu.decentsoftware.holograms.api.holograms.Hologram hologram, final int page, final List<Row> rows) {
-        final var lines = hologram.getPage(page).getLines();
-        var changed = false;
-        for (var i = 0; i < rows.size(); i++) {
-            final var line = lines.get(i);
-            if (!line.getContent().equals(rows.get(i).content())) {
-                final var viewers = line.getViewerPlayers().toArray(Player[]::new);
-                line.setContent(rows.get(i).content());
-                line.show(viewers);
-                changed = true;
-            }
-            if (!apply(line, rows.get(i).settings())) continue;
-            DecentHologramsAPI.get().getHologramManager().updateVisibility(hologram);
-            changed = true;
-        }
-        if (changed) hologram.getPage(page).realignLines();
-    }
-
-    /**
      * How DecentHolograms describes a line.
      */
     record Row(String content, LineSettings settings) {
@@ -144,8 +120,8 @@ final class DecentLines {
             case ItemLine(final var item, final var ignored) ->
                     Stream.of("#ICON:" + HologramItem.fromItemStack(item).getContent());
             case BlockLine(final var block, final var ignored) -> Stream.of("#HEAD:" + block.getMaterial().name());
-            case final PagedLine ignored ->
-                    throw new IllegalStateException("The pages of a line are written one by one");
+            case final PagedLine paged ->
+                    throw new UnsupportedOperationException("DecentHolograms cannot display " + paged);
             case EntityLine(final var type, final var ignored) -> Stream.of("#ENTITY:" + type.name());
         };
     }

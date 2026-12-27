@@ -100,8 +100,6 @@ public final class HologramLibController implements HologramController, PrivateH
             if (manager().getHologram(name).isPresent())
                 throw new IllegalArgumentException("There already is a hologram with the name " + name);
             final var hologram = HologramLibLines.create(name, mode, content);
-            HologramLibLines.requireDisplayable(hologram, content);
-            HologramLibHologram.CYCLES.write(new HologramLibHologram(hologram), List.of(content));
             manager().spawn((com.maximde.hologramlib.hologram.Hologram) hologram, position.clone());
             return hologram;
         }).flatMap(hologram -> until(() -> hologram.getLocation() != null).map(ignored -> new HologramLibHologram(hologram)));
@@ -114,7 +112,6 @@ public final class HologramLibController implements HologramController, PrivateH
             if (manager().getHologram(lib.getId()).orElse(null) != lib) return false;
             HologramLib.getPersistentHolograms().ifPresent(persistent -> persistent.delete(lib.getId()));
             manager().remove(lib);
-            HologramLibHologram.CYCLES.forget(lib.getId());
             HologramLibHologram.CLICKS.remove(lib.getId());
             return true;
         }));

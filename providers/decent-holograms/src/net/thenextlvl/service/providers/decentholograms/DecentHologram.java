@@ -15,8 +15,6 @@ import net.thenextlvl.service.hologram.feature.Persistence;
 import net.thenextlvl.service.hologram.feature.ViewPermission;
 import net.thenextlvl.service.hologram.feature.Viewers;
 import net.thenextlvl.service.hologram.line.HologramLine;
-import net.thenextlvl.service.providers.paged.LineCycles;
-import net.thenextlvl.service.providers.paged.PagedHologram;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -37,10 +35,7 @@ import java.util.stream.IntStream;
 
 @NullMarked
 record DecentHologram(
-        eu.decentsoftware.holograms.api.holograms.Hologram hologram) implements Hologram, Persistence, Viewers, ViewPermission, Pages, Clickable, ClickActions, PagedHologram {
-    static final LineCycles CYCLES = new LineCycles("DecentHolograms", name -> Optional.ofNullable(
-            eu.decentsoftware.holograms.api.holograms.Hologram.getCachedHologram(name)).map(DecentHologram::new));
-
+        eu.decentsoftware.holograms.api.holograms.Hologram hologram) implements Hologram, Persistence, Viewers, ViewPermission, Pages, Clickable, ClickActions {
     @Override
     public String getName() {
         return hologram.getName();
@@ -66,7 +61,7 @@ record DecentHologram(
 
     @Override
     public List<HologramLine> getLines() {
-        return CYCLES.read(this).getFirst();
+        return DecentLines.read(hologram, 0);
     }
 
     @Override
@@ -77,36 +72,10 @@ record DecentHologram(
             change.accept(lines);
             if (lines.equals(before)) return false;
             DecentLines.requireDisplayable(lines);
-            final var pages = new ArrayList<>(getPages());
-            pages.set(0, lines);
-            CYCLES.write(this, pages);
+            if (hologram.size() == 0) hologram.addPage();
+            DecentLines.apply(hologram, 0, DecentLines.write(hologram.getPage(0).getLines(), lines));
             return true;
         });
-    }
-
-    @Override
-    public List<List<HologramLine>> readLines() {
-        return IntStream.range(0, Math.max(1, hologram.size())).mapToObj(page -> DecentLines.read(hologram, page)).toList();
-    }
-
-    @Override
-    public void writeLines(final List<List<HologramLine>> lines) {
-        final var existing = hologram.getPages().stream().flatMap(page -> page.getLines().stream()).toList();
-        final var written = lines.stream().map(page -> DecentLines.write(existing, page)).toList();
-        while (hologram.size() < written.size()) hologram.addPage();
-        while (hologram.size() > written.size()) hologram.removePage(hologram.size() - 1);
-        for (var page = 0; page < written.size(); page++) DecentLines.apply(hologram, page, written.get(page));
-    }
-
-    @Override
-    public void showLines(final List<List<HologramLine>> lines) {
-        for (var page = 0; page < lines.size(); page++)
-            DecentLines.show(hologram, page, DecentLines.write(hologram.getPage(page).getLines(), lines.get(page)));
-    }
-
-    @Override
-    public boolean isSaved() {
-        return isPersistent();
     }
 
     @Override
@@ -149,7 +118,7 @@ record DecentHologram(
 
     @Override
     public List<List<HologramLine>> getPages() {
-        return CYCLES.read(this);
+        return IntStream.range(0, Math.max(1, hologram.size())).mapToObj(page -> DecentLines.read(hologram, page)).toList();
     }
 
     @Override
@@ -158,7 +127,11 @@ record DecentHologram(
         return change(() -> {
             if (copy.equals(getPages())) return false;
             copy.forEach(DecentLines::requireDisplayable);
-            CYCLES.write(this, copy);
+            final var existing = hologram.getPages().stream().flatMap(page -> page.getLines().stream()).toList();
+            final var written = copy.stream().map(page -> DecentLines.write(existing, page)).toList();
+            while (hologram.size() < written.size()) hologram.addPage();
+            while (hologram.size() > written.size()) hologram.removePage(hologram.size() - 1);
+            for (var page = 0; page < written.size(); page++) DecentLines.apply(hologram, page, written.get(page));
             return true;
         });
     }
@@ -195,7 +168,6 @@ record DecentHologram(
             hologram.setSaveToFile(persistent);
             if (persistent) hologram.save();
             else hologram.getConfig().delete();
-            CYCLES.persistenceChanged(getName());
             return true;
         });
     }

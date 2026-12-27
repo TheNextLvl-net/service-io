@@ -9,7 +9,7 @@ Make the hologram API small enough for every plugin to support it
 - Changes are effects that can be run from any thread and tell whether something changed
 - Saving, viewers, view permissions, pages and styles are features; `require` returns a feature or throws
 - Lines can have an offset, a style and a view permission of their own (`withOffset`, `withStyle`, `withViewPermission`), which GHolo supports and DecentHolograms except for the style
-- `HologramLine.paged` is a line that shows one page after the other on every plugin; ServiceIO turns the pages for plugins without such lines
+- `HologramLine.paged` is a line that shows one page after the other, on plugins that have such lines; `canDisplay` tells whether they do
 - `Clickable` calls a handler when a player clicks a hologram (DecentHolograms, HologramLib), and `ClickActions` are saved along with it (DecentHolograms)
 - `PrivateHolograms` creates a hologram only certain players see (DecentHolograms, FancyHolograms, HologramLib)
 - Styles include text opacity, glow color, view distance, line width and the shadow on the ground
