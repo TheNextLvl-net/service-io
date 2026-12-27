@@ -111,8 +111,7 @@ public final class WrappedUser extends LegacyHolder implements User, GroupMember
      */
     @Override
     public Effect<TriState> checkPermission(final String permission) {
-        return Effect.defer(() -> getCachedPermission(permission).map(Effect::succeed)
-                .orElseGet(() -> super.checkPermission(permission)));
+        return Effect.of(() -> getCachedPermission(permission).orElseGet(() -> TriState.byBoolean(has(permission))));
     }
 
     @Override

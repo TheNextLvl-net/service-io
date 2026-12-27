@@ -11,6 +11,7 @@ import net.thenextlvl.service.permission.feature.Groups;
 import net.thenextlvl.service.plugin.wrapper.Blocking;
 import net.thenextlvl.service.plugin.wrapper.Holders;
 import net.thenextlvl.service.plugin.wrapper.Wrapper;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
 
@@ -47,16 +48,31 @@ public final class VaultPermissionServiceWrapper extends Permission implements W
 
     @Override
     public boolean playerHas(@Nullable final String world, final String player, final String permission) {
+        return playerHas(world, holders.player(player), permission);
+    }
+
+    @Override
+    public boolean playerHas(@Nullable final String world, @Nullable final OfflinePlayer player, final String permission) {
         return holders.user(player, world).map(user -> has(user, permission)).orElse(false);
     }
 
     @Override
     public boolean playerAdd(@Nullable final String world, final String player, final String permission) {
+        return playerAdd(world, holders.player(player), permission);
+    }
+
+    @Override
+    public boolean playerAdd(@Nullable final String world, @Nullable final OfflinePlayer player, final String permission) {
         return answer(holders.user(player, world), user -> user.addPermission(permission));
     }
 
     @Override
     public boolean playerRemove(@Nullable final String world, final String player, final String permission) {
+        return playerRemove(world, holders.player(player), permission);
+    }
+
+    @Override
+    public boolean playerRemove(@Nullable final String world, @Nullable final OfflinePlayer player, final String permission) {
         return answer(holders.user(player, world), user -> user.removePermission(permission));
     }
 
@@ -77,21 +93,41 @@ public final class VaultPermissionServiceWrapper extends Permission implements W
 
     @Override
     public boolean playerInGroup(@Nullable final String world, final String player, final String group) {
+        return playerInGroup(world, holders.player(player), group);
+    }
+
+    @Override
+    public boolean playerInGroup(@Nullable final String world, @Nullable final OfflinePlayer player, final String group) {
         return answer(member(world, player), member -> member.inGroup(group));
     }
 
     @Override
     public boolean playerAddGroup(@Nullable final String world, final String player, final String group) {
+        return playerAddGroup(world, holders.player(player), group);
+    }
+
+    @Override
+    public boolean playerAddGroup(@Nullable final String world, @Nullable final OfflinePlayer player, final String group) {
         return answer(member(world, player), member -> member.addGroup(group));
     }
 
     @Override
     public boolean playerRemoveGroup(@Nullable final String world, final String player, final String group) {
+        return playerRemoveGroup(world, holders.player(player), group);
+    }
+
+    @Override
+    public boolean playerRemoveGroup(@Nullable final String world, @Nullable final OfflinePlayer player, final String group) {
         return answer(member(world, player), member -> member.removeGroup(group));
     }
 
     @Override
     public String[] getPlayerGroups(@Nullable final String world, final String player) {
+        return getPlayerGroups(world, holders.player(player));
+    }
+
+    @Override
+    public String[] getPlayerGroups(@Nullable final String world, @Nullable final OfflinePlayer player) {
         return member(world, player)
                 .map(member -> Blocking.await(member.getGroups(), Set.<String>of(), controller.getName()))
                 .orElseGet(Set::of).toArray(String[]::new);
@@ -99,6 +135,11 @@ public final class VaultPermissionServiceWrapper extends Permission implements W
 
     @Override
     public String getPrimaryGroup(@Nullable final String world, final String player) {
+        return getPrimaryGroup(world, holders.player(player));
+    }
+
+    @Override
+    public String getPrimaryGroup(@Nullable final String world, @Nullable final OfflinePlayer player) {
         return member(world, player)
                 .flatMap(member -> Blocking.await(member.getPrimaryGroup(), Optional.<String>empty(), controller.getName()))
                 .orElse("");
@@ -117,7 +158,7 @@ public final class VaultPermissionServiceWrapper extends Permission implements W
         return controller.hasFeature(Groups.class);
     }
 
-    private Optional<GroupMember> member(@Nullable final String world, final String player) {
+    private Optional<GroupMember> member(@Nullable final String world, @Nullable final OfflinePlayer player) {
         return holders.user(player, world).map(user -> user.require(GroupMember.class));
     }
 

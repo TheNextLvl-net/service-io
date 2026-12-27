@@ -14,7 +14,7 @@ final class Awaiter {
     private static final Runnable WAKE = () -> {
     };
 
-    private final LinkedBlockingQueue<Runnable> queue = new LinkedBlockingQueue<>();
+    private volatile @Nullable LinkedBlockingQueue<Runnable> queue;
     private boolean open = true;
 
     /**
@@ -25,7 +25,7 @@ final class Awaiter {
     boolean offer(final Context context, final Runnable task, final Consumer<Throwable> rejected) {
         synchronized (this) {
             if (!open) return false;
-            queue.add(new Pending(context, task, rejected));
+            queue().add(new Pending(context, task, rejected));
             return true;
         }
     }
@@ -34,7 +34,7 @@ final class Awaiter {
      * Wakes the waiting thread, for example because the fiber completed.
      */
     void wake() {
-        queue.add(WAKE);
+        queue().add(WAKE);
     }
 
     /**
@@ -50,7 +50,7 @@ final class Awaiter {
                 if (exit != null) return exit;
                 final var remaining = deadline - System.nanoTime();
                 if (remaining <= 0) return null;
-                final var next = queue.poll(remaining, TimeUnit.NANOSECONDS);
+                final var next = queue().poll(remaining, TimeUnit.NANOSECONDS);
                 if (next instanceof Pending pending) {
                     if (pending.context.isCurrent()) pending.task.run();
                     else pending.context.dispatch(pending.task, pending.rejected);
@@ -61,12 +61,30 @@ final class Awaiter {
         }
     }
 
-    private void close() {
+    /**
+     * Returns the queue, which is only created once a thread has to wait or gets something to run.
+     */
+    private LinkedBlockingQueue<Runnable> queue() {
+        final var existing = queue;
+        if (existing != null) return existing;
+        synchronized (this) {
+            final var created = queue;
+            if (created != null) return created;
+            return queue = new LinkedBlockingQueue<>();
+        }
+    }
+
+    /**
+     * Hands what is left, and everything offered from now on, back to its context.
+     */
+    void close() {
         synchronized (this) {
             open = false;
         }
+        final var pendings = queue;
+        if (pendings == null) return;
         Runnable next;
-        while ((next = queue.poll()) != null) {
+        while ((next = pendings.poll()) != null) {
             if (next instanceof Pending pending) pending.context.dispatch(pending.task, pending.rejected);
         }
     }

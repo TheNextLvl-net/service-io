@@ -4,13 +4,16 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -79,6 +82,40 @@ class AwaitTest extends EffectTestBase {
         assertEquals(Cause.Kind.TIMEOUT, thrown.reason().kind());
         future.complete(7);
         assertEquals(7, handle.await(WAIT));
+    }
+
+    @Test
+    void aSingleStepFailsLikeAnyOtherEffect() {
+        final var error = new IllegalStateException("broken");
+        final Callable<Integer> broken = () -> {
+            throw error;
+        };
+        final var single = assertThrows(EffectException.class, () -> Effect.of(broken).await(WAIT)).reason();
+        final var several = assertThrows(EffectException.class, () -> Effect.of(broken).map(value -> value).await(WAIT)).reason();
+        assertEquals(several.kind(), single.kind());
+        assertSame(error, single.error());
+        assertSame(error, several.error());
+        assertTrue(reports.isEmpty());
+    }
+
+    @Test
+    void stopsBetweenStepsOnceTheRuntimeCloses() {
+        final var after = new AtomicBoolean();
+        final var thrown = assertThrows(EffectException.class, () -> Effect.run(runtime::close).map(ignored -> {
+            after.set(true);
+            return 1;
+        }).await(WAIT));
+        assertEquals(Cause.Kind.INTERRUPTION, thrown.reason().kind());
+        assertFalse(after.get());
+    }
+
+    @Test
+    void theRuntimeKnowsAnAwaitedEffectOnceItWaits() {
+        final var waiting = new AtomicInteger();
+        Effect.of(runtime::running).flatMap(before -> Effect.sleep(Duration.ofMillis(10))
+                .map(ignored -> waiting.addAndGet(runtime.running()))).await(WAIT);
+        assertEquals(1, waiting.get());
+        assertEquals(0, runtime.running());
     }
 
     @Test

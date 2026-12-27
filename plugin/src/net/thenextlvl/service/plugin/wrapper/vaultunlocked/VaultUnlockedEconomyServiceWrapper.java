@@ -222,7 +222,7 @@ public final class VaultUnlockedEconomyServiceWrapper implements Economy, Wrappe
     }
 
     private BigDecimal getBalance(final UUID accountID, final Currency currency) {
-        return tryResolve(economyController.getAccount(accountID).getBalance(currency), BigDecimal.ZERO);
+        return Blocking.balance(economyController.getAccount(accountID), currency, economyController.getName());
     }
 
     @Override

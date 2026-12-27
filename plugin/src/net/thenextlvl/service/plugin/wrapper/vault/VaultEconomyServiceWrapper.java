@@ -127,7 +127,7 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
     @Override
     public double getBalance(@Nullable final OfflinePlayer player, @Nullable final String worldName) {
         if (player == null) return 0;
-        return tryResolve(economyController.getAccount(player).getBalance(), BigDecimal.ZERO).doubleValue();
+        return Blocking.balance(economyController.getAccount(player), getCurrency(), economyController.getName()).doubleValue();
     }
 
     @Override
@@ -344,7 +344,7 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
         final var rounded = Amounts.round(BigDecimal.valueOf(amount), currency);
         final var result = Blocking.transact(transaction.apply(account, rounded, currency), economyController.getName());
         if (result == null) return new EconomyResponse(amount, 0, FAILURE, "The economy did not answer");
-        final var balance = result.balance().orElseGet(() -> tryResolve(account.getBalance(currency), BigDecimal.ZERO));
+        final var balance = result.balance().orElseGet(() -> Blocking.balance(account, currency, economyController.getName()));
         return new EconomyResponse(rounded.doubleValue(), balance.doubleValue(),
                 result.successful() ? SUCCESS : FAILURE, Messages.of(result));
     }

@@ -3,6 +3,7 @@ package net.thenextlvl.effect;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Duration;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 
@@ -40,6 +41,18 @@ final class Effects {
         return exit.getOrThrow();
     }
 
+
+    /**
+     * Awaits an effect that is only one step. The step runs on the calling thread and nothing can interrupt or time out
+     * a step, so there is nothing to wait for.
+     */
+    static <T extends @Nullable Object> T call(final Callable<? extends T> callable) {
+        try {
+            return callable.call();
+        } catch (final Throwable t) {
+            throw new EffectException(Cause.of(t));
+        }
+    }
 
     /**
      * Returns a future completed with a fiber's outcome; cancelling it cancels the fiber.

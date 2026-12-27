@@ -24,6 +24,7 @@ final class Fiber<T extends @Nullable Object> {
     private static final Object RUNNING = new Object();
     private static final Object DONE = new Object();
     private static final Object RESTORE = new Object();
+    private static final String CLOSED = "The effect runtime is closed";
     private static final Exit<@Nullable Void> ARRIVED = Exit.success(null);
 
     /**
@@ -47,7 +48,7 @@ final class Fiber<T extends @Nullable Object> {
     final EffectRuntime runtime;
     private final Mode mode;
     private final AtomicReference<Object> state = new AtomicReference<>(CREATED);
-    private final ArrayDeque<Object> stack = new ArrayDeque<>();
+    private final ArrayDeque<Object> stack = new ArrayDeque<>(6);
     private final Object lock = new Object();
 
     private @Nullable Effect<T> start;
@@ -62,7 +63,9 @@ final class Fiber<T extends @Nullable Object> {
     private final @Nullable Fiber<?> parent;
 
     private @Nullable Exit<T> exit;
-    private @Nullable List<Consumer<? super Exit<T>>> observers = new ArrayList<>();
+    private @Nullable List<Consumer<? super Exit<T>>> observers;
+    private boolean registered;
+    private boolean direct;
     private boolean observed;
     private boolean abandoned;
     private boolean reported;
@@ -118,13 +121,49 @@ final class Fiber<T extends @Nullable Object> {
      */
     void start() {
         if (!state.compareAndSet(CREATED, RUNNING)) throw new IllegalStateException("Fiber already started");
-        if (!runtime.register(this)) {
-            interruptDelivered = true;
-            stack.clear();
-            complete(Exit.failure(Cause.interruption("The effect runtime is closed")));
-            return;
-        }
-        run(null);
+        registered = runtime.register(this);
+        if (registered) run(null);
+        else reject();
+    }
+
+    /**
+     * Runs the fiber like {@link #start()} for a caller that waits for it. The runtime only gets to know the fiber once
+     * it waits for something or must not be interrupted, and only then looks up the current context, because most awaited effects do neither and end right here.
+     */
+    void startDirectly() {
+        if (!state.compareAndSet(CREATED, RUNNING)) throw new IllegalStateException("Fiber already started");
+        direct = !runtime.isClosed();
+        if (direct) run(null);
+        else reject();
+    }
+
+    private void reject() {
+        interruptDelivered = true;
+        complete(Exit.failure(Cause.interruption(CLOSED)));
+    }
+
+    /**
+     * Makes a fiber that was {@link #startDirectly() started directly} known to the runtime.
+     */
+    private void register() {
+        direct = false;
+        if (context == null) context = runtime.contextOfCurrentThread();
+        registered = runtime.register(this);
+        if (!registered) interruptByClosing();
+    }
+
+    private void interruptByClosing() {
+        direct = false;
+        interruptReason = CLOSED;
+        interruptRequested = true;
+    }
+
+    /**
+     * Returns whether the fiber has to stop before its next step.
+     */
+    private boolean isInterrupted() {
+        if (direct && runtime.isClosed()) interruptByClosing();
+        return interruptRequested && !interruptDelivered && !uninterruptible;
     }
 
     /**
@@ -146,7 +185,7 @@ final class Fiber<T extends @Nullable Object> {
         synchronized (lock) {
             observed = true;
             if (exit == null) {
-                Objects.requireNonNull(observers).add(observer);
+                addObserver(observer);
                 return;
             }
             done = exit;
@@ -160,11 +199,16 @@ final class Fiber<T extends @Nullable Object> {
     void onDone(final Runnable callback) {
         synchronized (lock) {
             if (exit == null) {
-                Objects.requireNonNull(observers).add(ignored -> callback.run());
+                addObserver(ignored -> callback.run());
                 return;
             }
         }
         callback.run();
+    }
+
+    private void addObserver(final Consumer<? super Exit<T>> observer) {
+        if (observers == null) observers = new ArrayList<>(2);
+        observers.add(observer);
     }
 
     /**
@@ -311,6 +355,7 @@ final class Fiber<T extends @Nullable Object> {
      * {@code null} if the fiber is parked and this thread must let go of it
      */
     private @Nullable Exit<?> suspend(final Suspension suspension, final Op.Registrar registrar) {
+        if (direct) register();
         suspension.registrant = Thread.currentThread();
         state.set(suspension.registering);
         try {
@@ -368,8 +413,7 @@ final class Fiber<T extends @Nullable Object> {
         }
         while (true) {
             if (current != null) {
-                if (interruptRequested && !interruptDelivered && !uninterruptible
-                        && !(current instanceof Op.Uninterruptible<?>)) {
+                if (!(current instanceof Op.Uninterruptible<?>) && isInterrupted()) {
                     interruptDelivered = true;
                     current = null;
                     value = null;
@@ -413,7 +457,7 @@ final class Fiber<T extends @Nullable Object> {
                     if (runtime.isClosed() && !isProtected()) {
                         interruptRequested = true;
                         interruptDelivered = true;
-                        failure = Cause.interruption("The effect runtime is closed");
+                        failure = Cause.interruption(CLOSED);
                     } else if (!target.isCurrent()) {
                         final var suspension = new Suspension(target, true, null, uninterruptible);
                         final var ready = suspend(suspension, dispatch(target));
@@ -435,6 +479,7 @@ final class Fiber<T extends @Nullable Object> {
                         failure = ((Exit.Failure<?>) ready).cause();
                     }
                 } else if (current instanceof Op.Uninterruptible<?> region) {
+                    if (direct) register();
                     uninterruptibleDepth++;
                     uninterruptible = true;
                     stack.push(RESTORE);
@@ -453,7 +498,7 @@ final class Fiber<T extends @Nullable Object> {
                     uninterruptible = --uninterruptibleDepth > 0;
                     continue;
                 }
-                if (failure == null && interruptRequested && !interruptDelivered && !uninterruptible) {
+                if (failure == null && isInterrupted()) {
                     interruptDelivered = true;
                     value = null;
                     failure = Cause.interruption(interruptReason);
@@ -482,12 +527,12 @@ final class Fiber<T extends @Nullable Object> {
 
     private void complete(final Exit<T> outcome) {
         state.set(DONE);
-        runtime.unregister(this);
+        if (registered) runtime.unregister(this);
         final List<Consumer<? super Exit<T>>> toNotify;
         final boolean report;
         synchronized (lock) {
             exit = outcome;
-            toNotify = Objects.requireNonNull(observers);
+            toNotify = observers != null ? observers : List.of();
             observers = null;
             report = !outcome.isSuccess() && !observed && (mode == Mode.FORK || (mode == Mode.HANDLE && abandoned));
             if (report) reported = true;

@@ -32,9 +32,13 @@ import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 
 public final class ServiceListener implements Listener {
     private final Map<Object, List<Object>> wrappers = Collections.synchronizedMap(new IdentityHashMap<>());
+    private final AtomicInteger changes = new AtomicInteger();
     private final Plugin plugin;
 
     public ServiceListener(final Plugin plugin) {
@@ -45,6 +49,7 @@ public final class ServiceListener implements Listener {
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onServiceUnregister(final ServiceUnregisterEvent event) {
+        changes.incrementAndGet();
         final var provider = event.getProvider().getProvider();
         final var registered = wrappers.remove(provider);
         if (registered != null) registered.forEach(getServicesManager()::unregister);
@@ -58,6 +63,7 @@ public final class ServiceListener implements Listener {
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onServiceRegister(final ServiceRegisterEvent event) {
+        changes.incrementAndGet();
         safeLoadWrapper(event.getProvider());
     }
 
@@ -101,7 +107,7 @@ public final class ServiceListener implements Listener {
     private void loadServicePermissionWrapper(final RegisteredServiceProvider<net.milkbowl.vault.permission.Permission> provider) {
         dropChatOnlyWrappers(provider.getPlugin(), net.milkbowl.vault.chat.Chat.class);
         final var service = new PermissionServiceWrapper(provider.getProvider().getName(), provider::getProvider,
-                () -> provided(provider.getPlugin(), net.milkbowl.vault.chat.Chat.class), provider.getPlugin());
+                remember(() -> provided(provider.getPlugin(), net.milkbowl.vault.chat.Chat.class)), provider.getPlugin());
         final var priority = getWrapperPriority(provider);
         register(provider, PermissionController.class, service, priority);
         register(provider, net.milkbowl.vault2.permission.Permission.class,
@@ -132,7 +138,7 @@ public final class ServiceListener implements Listener {
     private void loadServiceChatWrapper(final RegisteredServiceProvider<net.milkbowl.vault.chat.Chat> provider) {
         final var priority = getWrapperPriority(provider);
         final var service = new PermissionServiceWrapper(provider.getProvider().getName(),
-                () -> permissions(provider.getPlugin(), net.milkbowl.vault.permission.Permission.class),
+                remember(() -> permissions(provider.getPlugin(), net.milkbowl.vault.permission.Permission.class)),
                 provider::getProvider, provider.getPlugin());
         if (provided(provider.getPlugin(), net.milkbowl.vault.permission.Permission.class) == null)
             register(provider, PermissionController.class, service, priority);
@@ -189,7 +195,7 @@ public final class ServiceListener implements Listener {
         dropChatOnlyWrappers(provider.getPlugin(), net.milkbowl.vault2.chat.Chat.class);
         final var service = new net.thenextlvl.service.plugin.wrapper.service.VaultUnlockedPermissionServiceWrapper(
                 provider.getProvider().getName(), provider::getProvider,
-                () -> provided(provider.getPlugin(), net.milkbowl.vault2.chat.Chat.class), provider.getPlugin());
+                remember(() -> provided(provider.getPlugin(), net.milkbowl.vault2.chat.Chat.class)), provider.getPlugin());
         final var priority = getWrapperPriority(provider);
         register(provider, PermissionController.class, service, priority);
         plugin.getComponentLogger().info("Registered vault unlocked permission service wrapper for {} - {} ({})",
@@ -217,7 +223,7 @@ public final class ServiceListener implements Listener {
     private void loadVaultUnlockedServiceChatWrapper(final RegisteredServiceProvider<net.milkbowl.vault2.chat.Chat> provider) {
         if (provided(provider.getPlugin(), net.milkbowl.vault2.permission.Permission.class) != null) return;
         final var service = new net.thenextlvl.service.plugin.wrapper.service.VaultUnlockedPermissionServiceWrapper(
-                provider.getProvider().getName(), () -> permissions(provider.getPlugin(), net.milkbowl.vault2.permission.Permission.class),
+                provider.getProvider().getName(), remember(() -> permissions(provider.getPlugin(), net.milkbowl.vault2.permission.Permission.class)),
                 provider::getProvider, provider.getPlugin());
         final var priority = getWrapperPriority(provider);
         register(provider, PermissionController.class, service, priority);
@@ -225,6 +231,25 @@ public final class ServiceListener implements Listener {
                 provider.getPlugin().getName(), provider.getProvider().getName(), priority.name());
     }
 
+
+    /**
+     * Remembers what a lookup found until a service is registered or unregistered. Wrappers look up their provider on
+     * each permission check, and searching the services takes longer than the check itself.
+     */
+    private <T> Supplier<@Nullable T> remember(final Supplier<@Nullable T> lookup) {
+        final var remembered = new AtomicReference<@Nullable Found<T>>();
+        return () -> {
+            final var current = changes.get();
+            final var last = remembered.get();
+            if (last != null && last.change() == current) return last.service();
+            final var service = lookup.get();
+            remembered.set(new Found<>(service, current));
+            return service;
+        };
+    }
+
+    private record Found<T>(@Nullable T service, int change) {
+    }
 
     /**
      * Returns the service that a plugin itself registered with the highest priority.

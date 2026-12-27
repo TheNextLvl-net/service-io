@@ -156,7 +156,8 @@ public final class EffectRuntime implements AutoCloseable {
     }
 
     /**
-     * Returns how many effects are running on this runtime.
+     * Returns how many effects are running on this runtime. An {@link Effect#await(java.time.Duration) awaited} effect
+     * counts from the moment it has to wait for something.
      *
      * @return the number of running effects, including the parts {@link Effect#all} runs in parallel
      */

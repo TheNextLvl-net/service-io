@@ -2,6 +2,7 @@ package net.thenextlvl.service.providers.luckperms;
 
 import net.luckperms.api.LuckPerms;
 import net.luckperms.api.LuckPermsProvider;
+import net.luckperms.api.platform.PlayerAdapter;
 import net.thenextlvl.effect.Effect;
 import net.thenextlvl.effect.KeyedLock;
 import net.thenextlvl.service.DoNotWrap;
@@ -9,6 +10,7 @@ import net.thenextlvl.service.permission.Group;
 import net.thenextlvl.service.permission.PermissionController;
 import net.thenextlvl.service.permission.User;
 import net.thenextlvl.service.permission.feature.GroupManagement;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.NullMarked;
 
@@ -21,6 +23,7 @@ import java.util.stream.Collectors;
 @NullMarked
 public final class LuckPermsPermissionController implements PermissionController, GroupManagement {
     private final LuckPerms luckPerms = LuckPermsProvider.get();
+    private final PlayerAdapter<Player> players = luckPerms.getPlayerAdapter(Player.class);
     private final KeyedLock<Object> locks = new KeyedLock<>();
     private final Plugin plugin;
 
@@ -30,6 +33,10 @@ public final class LuckPermsPermissionController implements PermissionController
 
     LuckPerms luckPerms() {
         return luckPerms;
+    }
+
+    PlayerAdapter<Player> players() {
+        return players;
     }
 
     KeyedLock<Object> locks() {

@@ -3,10 +3,13 @@ package net.thenextlvl.service.plugin.wrapper;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import net.thenextlvl.effect.Effect;
 import net.thenextlvl.effect.EffectException;
+import net.thenextlvl.service.economy.Account;
 import net.thenextlvl.service.economy.TransactionResult;
+import net.thenextlvl.service.economy.currency.Currency;
 import org.jetbrains.annotations.Contract;
 import org.jspecify.annotations.Nullable;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -25,6 +28,21 @@ public final class Blocking {
     private static final ComponentLogger LOGGER = ComponentLogger.logger("ServiceIO");
 
     private Blocking() {
+    }
+
+    /**
+     * Returns a balance. A balance in memory is returned right away: plugins ask for the balance of online players on
+     * the server thread all the time, and some economies would load it on another thread.
+     *
+     * @param account  the account
+     * @param currency the currency
+     * @param service  the name of the service, for the log
+     * @return the balance, or zero if the economy did not answer
+     */
+    public static BigDecimal balance(final Account account, final Currency currency, final String service) {
+        final var cached = await(Effect.of(() -> account.getCachedBalance(currency)), null, service);
+        if (cached == null) return BigDecimal.ZERO;
+        return cached.orElseGet(() -> await(account.getBalance(currency), BigDecimal.ZERO, service));
     }
 
     /**

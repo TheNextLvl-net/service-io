@@ -25,8 +25,20 @@ final class LuckPermsUser extends LuckPermsHolder<User> implements net.thenextlv
         return uuid;
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * The user manager records each lookup to keep the user in memory, which threads that check permissions at the same
+     * time contend for. Users of online players stay in memory anyway, so they are looked up without it.
+     */
     @Override
     protected Optional<User> cached() {
+        final var player = controller.getPlugin().getServer().getPlayer(uuid);
+        if (player != null) try {
+            return Optional.of(controller.players().getUser(player));
+        } catch (final IllegalStateException ignored) {
+            return Optional.empty();
+        }
         return Optional.ofNullable(luckPerms.getUserManager().getUser(uuid));
     }
 

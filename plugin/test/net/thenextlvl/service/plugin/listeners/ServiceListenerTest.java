@@ -19,7 +19,9 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -62,6 +64,19 @@ class ServiceListenerTest {
         chat.setPlayerInfoInteger(null, alice, "homes", 3);
         assertEquals(3, chat.getPlayerInfoInteger(null, alice, "homes", 1));
         assertEquals(1, chat.getPlayerInfoInteger(null, alice, "warps", 1));
+    }
+
+    @Test
+    void answersForPlayersWithoutAName() {
+        final var uuid = UUID.randomUUID();
+        final var nameless = Fakes.fake(OfflinePlayer.class, "nameless", Map.of("getName", arguments -> null,
+                "getUniqueId", arguments -> uuid));
+        register(PermissionController.class, memory, ranks, ServicePriority.Normal);
+        listen();
+        final var permission = server.getServicesManager().load(Permission.class);
+        assertTrue(permission.playerAdd(null, nameless, "fly"));
+        assertTrue(permission.playerHas((String) null, nameless, "fly"));
+        assertTrue(await(memory.getUser(uuid).hasPermission("fly")));
     }
 
     @Test

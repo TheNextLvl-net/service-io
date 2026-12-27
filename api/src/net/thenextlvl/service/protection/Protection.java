@@ -195,7 +195,8 @@ public final class Protection {
     }
 
     private static boolean all(final Predicate<ProtectionController> allows) {
-        return Bukkit.getServicesManager().getRegistrations(ProtectionController.class).stream()
-                .allMatch(registration -> allows.test(registration.getProvider()));
+        for (final var registration : Bukkit.getServicesManager().getRegistrations(ProtectionController.class))
+            if (!allows.test(registration.getProvider())) return false;
+        return true;
     }
 }

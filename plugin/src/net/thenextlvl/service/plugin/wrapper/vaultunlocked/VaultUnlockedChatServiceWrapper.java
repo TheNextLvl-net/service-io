@@ -10,6 +10,7 @@ import net.thenextlvl.service.permission.feature.Prefixes;
 import net.thenextlvl.service.plugin.wrapper.Blocking;
 import net.thenextlvl.service.plugin.wrapper.Holders;
 import net.thenextlvl.service.plugin.wrapper.Wrapper;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
 
@@ -44,21 +45,41 @@ public final class VaultUnlockedChatServiceWrapper extends Chat implements Wrapp
 
     @Override
     public String getPlayerPrefix(@Nullable final String world, final String player) {
+        return getPlayerPrefix(world, holders.player(player));
+    }
+
+    @Override
+    public String getPlayerPrefix(@Nullable final String world, @Nullable final OfflinePlayer player) {
         return prefix(user(world, player));
     }
 
     @Override
     public void setPlayerPrefix(@Nullable final String world, final String player, @Nullable final String prefix) {
+        setPlayerPrefix(world, holders.player(player), prefix);
+    }
+
+    @Override
+    public void setPlayerPrefix(@Nullable final String world, @Nullable final OfflinePlayer player, @Nullable final String prefix) {
         prefixes(user(world, player)).ifPresent(user -> user.setPrefix(value(prefix)).fork());
     }
 
     @Override
     public String getPlayerSuffix(@Nullable final String world, final String player) {
+        return getPlayerSuffix(world, holders.player(player));
+    }
+
+    @Override
+    public String getPlayerSuffix(@Nullable final String world, @Nullable final OfflinePlayer player) {
         return suffix(user(world, player));
     }
 
     @Override
     public void setPlayerSuffix(@Nullable final String world, final String player, @Nullable final String suffix) {
+        setPlayerSuffix(world, holders.player(player), suffix);
+    }
+
+    @Override
+    public void setPlayerSuffix(@Nullable final String world, @Nullable final OfflinePlayer player, @Nullable final String suffix) {
         prefixes(user(world, player)).ifPresent(user -> user.setSuffix(value(suffix)).fork());
     }
 
@@ -84,11 +105,21 @@ public final class VaultUnlockedChatServiceWrapper extends Chat implements Wrapp
 
     @Override
     public int getPlayerInfoInteger(@Nullable final String world, final String player, final String node, final int defaultValue) {
+        return getPlayerInfoInteger(world, holders.player(player), node, defaultValue);
+    }
+
+    @Override
+    public int getPlayerInfoInteger(@Nullable final String world, @Nullable final OfflinePlayer player, final String node, final int defaultValue) {
         return number(info(user(world, player), node), Integer::valueOf, defaultValue);
     }
 
     @Override
     public void setPlayerInfoInteger(@Nullable final String world, final String player, final String node, final int value) {
+        setPlayerInfoInteger(world, holders.player(player), node, value);
+    }
+
+    @Override
+    public void setPlayerInfoInteger(@Nullable final String world, @Nullable final OfflinePlayer player, final String node, final int value) {
         setPlayerInfoString(world, player, node, String.valueOf(value));
     }
 
@@ -104,11 +135,21 @@ public final class VaultUnlockedChatServiceWrapper extends Chat implements Wrapp
 
     @Override
     public double getPlayerInfoDouble(@Nullable final String world, final String player, final String node, final double defaultValue) {
+        return getPlayerInfoDouble(world, holders.player(player), node, defaultValue);
+    }
+
+    @Override
+    public double getPlayerInfoDouble(@Nullable final String world, @Nullable final OfflinePlayer player, final String node, final double defaultValue) {
         return number(info(user(world, player), node), Double::valueOf, defaultValue);
     }
 
     @Override
     public void setPlayerInfoDouble(@Nullable final String world, final String player, final String node, final double value) {
+        setPlayerInfoDouble(world, holders.player(player), node, value);
+    }
+
+    @Override
+    public void setPlayerInfoDouble(@Nullable final String world, @Nullable final OfflinePlayer player, final String node, final double value) {
         setPlayerInfoString(world, player, node, String.valueOf(value));
     }
 
@@ -124,11 +165,21 @@ public final class VaultUnlockedChatServiceWrapper extends Chat implements Wrapp
 
     @Override
     public boolean getPlayerInfoBoolean(@Nullable final String world, final String player, final String node, final boolean defaultValue) {
+        return getPlayerInfoBoolean(world, holders.player(player), node, defaultValue);
+    }
+
+    @Override
+    public boolean getPlayerInfoBoolean(@Nullable final String world, @Nullable final OfflinePlayer player, final String node, final boolean defaultValue) {
         return info(user(world, player), node).map(Boolean::parseBoolean).orElse(defaultValue);
     }
 
     @Override
     public void setPlayerInfoBoolean(@Nullable final String world, final String player, final String node, final boolean value) {
+        setPlayerInfoBoolean(world, holders.player(player), node, value);
+    }
+
+    @Override
+    public void setPlayerInfoBoolean(@Nullable final String world, @Nullable final OfflinePlayer player, final String node, final boolean value) {
         setPlayerInfoString(world, player, node, String.valueOf(value));
     }
 
@@ -144,11 +195,21 @@ public final class VaultUnlockedChatServiceWrapper extends Chat implements Wrapp
 
     @Override
     public String getPlayerInfoString(@Nullable final String world, final String player, final String node, final String defaultValue) {
+        return getPlayerInfoString(world, holders.player(player), node, defaultValue);
+    }
+
+    @Override
+    public String getPlayerInfoString(@Nullable final String world, @Nullable final OfflinePlayer player, final String node, final String defaultValue) {
         return info(user(world, player), node).orElse(defaultValue);
     }
 
     @Override
     public void setPlayerInfoString(@Nullable final String world, final String player, final String node, @Nullable final String value) {
+        setPlayerInfoString(world, holders.player(player), node, value);
+    }
+
+    @Override
+    public void setPlayerInfoString(@Nullable final String world, @Nullable final OfflinePlayer player, final String node, @Nullable final String value) {
         metadata(user(world, player)).ifPresent(metadata -> metadata.setMetadata(node, value).fork());
     }
 
@@ -162,7 +223,7 @@ public final class VaultUnlockedChatServiceWrapper extends Chat implements Wrapp
         metadata(group(world, group)).ifPresent(metadata -> metadata.setMetadata(node, value).fork());
     }
 
-    private Optional<PermissionHolder> user(@Nullable final String world, final String player) {
+    private Optional<PermissionHolder> user(@Nullable final String world, @Nullable final OfflinePlayer player) {
         return holders.user(player, world).map(Function.identity());
     }
 

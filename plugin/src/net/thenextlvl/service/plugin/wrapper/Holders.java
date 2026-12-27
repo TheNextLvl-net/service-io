@@ -5,6 +5,7 @@ import net.thenextlvl.service.permission.PermissionController;
 import net.thenextlvl.service.permission.User;
 import net.thenextlvl.service.permission.feature.Groups;
 import net.thenextlvl.service.permission.feature.Prefixes;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.Server;
 import org.bukkit.World;
 import org.jspecify.annotations.Nullable;
@@ -38,10 +39,31 @@ public record Holders(PermissionController controller, Server server) {
      * @return the user, or empty if the server does not know the player
      */
     public Optional<User> user(@Nullable final String player, @Nullable final String world) {
+        return user(player(player), world);
+    }
+
+    /**
+     * Returns a user.
+     *
+     * @param player the player
+     * @param world  the name of the world
+     * @return the user, or empty if there is no player
+     */
+    public Optional<User> user(@Nullable final OfflinePlayer player, @Nullable final String world) {
         return Optional.ofNullable(player)
-                .map(server::getOfflinePlayerIfCached)
                 .map(controller::getUser)
                 .map(user -> world(world).map(user::in).orElse(user));
+    }
+
+    /**
+     * Returns a player by name. Looking one up is slower than most permission checks, so callers that have the player
+     * should use it.
+     *
+     * @param name the name of the player
+     * @return the player, or {@code null} if the server does not know the name
+     */
+    public @Nullable OfflinePlayer player(@Nullable final String name) {
+        return name != null ? server.getOfflinePlayerIfCached(name) : null;
     }
 
     /**

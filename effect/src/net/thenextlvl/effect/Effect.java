@@ -763,11 +763,18 @@ public abstract class Effect<T extends @Nullable Object> {
      */
     public final T await(final Duration timeout) throws EffectException {
         Objects.requireNonNull(timeout, "timeout");
+        final var runtime = EffectRuntime.current();
+        if (this instanceof final Op.Succeed<T> succeed && !runtime.isClosed()) return succeed.value;
+        if (this instanceof final Op.Call<T> call && !runtime.isClosed()) return Effects.call(call.callable);
         final var deadline = System.nanoTime() + Timer.saturatedNanos(timeout);
         final var awaiter = new Awaiter();
-        final var fiber = Fiber.root(this, EffectRuntime.current(), Fiber.Mode.CHILD, awaiter);
-        fiber.start();
-        return Effects.await(fiber, awaiter, deadline, timeout, true);
+        final var fiber = new Fiber<>(this, runtime, Fiber.Mode.CHILD, null, awaiter);
+        fiber.startDirectly();
+        final var exit = fiber.exitNow();
+        if (exit == null) return Effects.await(fiber, awaiter, deadline, timeout, true);
+        fiber.detach(awaiter);
+        awaiter.close();
+        return exit.getOrThrow();
     }
 
     /**
