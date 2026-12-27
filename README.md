@@ -92,7 +92,7 @@ Need something only one plugin has? `unwrap` returns its own object. Nullability
 **Little work to be supported.** If your plugin is an economy, a protection plugin or any of the others, implement the
 controller of its category and register it with Bukkit's `ServicesManager`. An economy or permission plugin then also works
 with everything that uses Vault. Install
-[ServiceIO-Diagnostics](diagnostics/README.md) next to ServiceIO to check your implementation on a running server with
+[ServiceIO-Diagnostics](https://github.com/TheNextLvl-net/service-io/blob/main/diagnostics/README.md) next to ServiceIO to check your implementation on a running server with
 `/service-test`.
 
 **You do not have to switch at once.** The interfaces of Vault and VaultUnlocked are included and lead to the same data, so
@@ -116,7 +116,7 @@ Depend on `ServiceIO` in your `paper-plugin.yml`, or on `Vault` in a `plugin.yml
 
 > [!NOTE]
 > The examples are for ServiceIO 3, which is still in development. The reasons behind its design are in
-> [docs/adr](docs/adr/README.md).
+> [docs/adr](https://github.com/TheNextLvl-net/service-io/blob/main/docs/adr/README.md).
 
 ## Supported plugins
 
