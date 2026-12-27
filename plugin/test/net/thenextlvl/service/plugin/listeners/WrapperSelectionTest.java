@@ -4,6 +4,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import net.milkbowl.vault.economy.Economy;
 import net.milkbowl.vault2.chat.ChatUnlocked;
+import net.milkbowl.vault2.permission.Permission;
 import net.milkbowl.vault2.permission.PermissionUnlocked;
 import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.DoNotWrap;
@@ -74,7 +75,7 @@ class WrapperSelectionTest {
     void offersWhatThePluginDoesNotProvideItself() {
         inAnyOrder(List.of(controller), Set.of(Economy.class, UNLOCKED));
         inAnyOrder(List.of(vault), Set.of(EconomyController.class, BankController.class, UNLOCKED));
-        inAnyOrder(List.of(unlocked), Set.of(EconomyController.class));
+        inAnyOrder(List.of(unlocked), Set.of(EconomyController.class, Economy.class));
         inAnyOrder(List.of(controller, vault), Set.of(BankController.class, UNLOCKED));
         inAnyOrder(List.of(controller, unlocked), Set.of(Economy.class));
         inAnyOrder(List.of(controller, vault, unlocked), Set.of(BankController.class));
@@ -136,16 +137,48 @@ class WrapperSelectionTest {
         final var permission = new Service<>(net.milkbowl.vault.permission.Permission.class, ranks);
         final var chat = new Service<net.milkbowl.vault.chat.Chat>(net.milkbowl.vault.chat.Chat.class, new PrefixesChat(ranks));
         final var permissions = new Service<PermissionController>(PermissionController.class, memory);
-        final Class<?> unlockedPermission = net.milkbowl.vault2.permission.Permission.class;
+        final Class<?> unlockedPermission = Permission.class;
         final Class<?> unlockedChat = net.milkbowl.vault2.chat.Chat.class;
         final var current = new Service<>(PermissionUnlocked.class, Fakes.fake(PermissionUnlocked.class, "current", Map.of("getName", arguments -> "Ranks")));
         final var currentChat = new Service<>(ChatUnlocked.class, Fakes.fake(ChatUnlocked.class, "chat", Map.of("getName", arguments -> "Ranks")));
         inAnyOrder(List.of(permissions), Set.of(permission.type(), chat.type(), unlockedPermission, unlockedChat, PermissionUnlocked.class, ChatUnlocked.class));
         inAnyOrder(List.of(permission, chat), Set.of(PermissionController.class, unlockedPermission, unlockedChat, PermissionUnlocked.class, ChatUnlocked.class));
         inAnyOrder(List.of(permissions, permission, chat), Set.of(unlockedPermission, unlockedChat, PermissionUnlocked.class, ChatUnlocked.class));
-        inAnyOrder(List.of(current, currentChat), Set.of(PermissionController.class));
+        final var legacy = new Service<>(Permission.class, new LegacyUnlockedPermission());
+        inAnyOrder(List.of(current, currentChat), Set.of(PermissionController.class, permission.type(), chat.type()));
+        inAnyOrder(List.of(legacy), Set.of(PermissionController.class, permission.type(), PermissionUnlocked.class));
+        inAnyOrder(List.of(current, currentChat, legacy), Set.of(PermissionController.class, permission.type(), chat.type()));
+        inAnyOrder(List.of(currentChat), Set.of(PermissionController.class, chat.type()));
+        for (final var order : orders(List.of(permission, currentChat))) {
+            order.forEach(this::add);
+            assertEquals(List.of(), wrappers(permission.type()));
+            assertEquals(1, wrappers(chat.type()).size());
+            order.forEach(this::remove);
+            assertEquals(Set.of(), wrapped());
+        }
         inAnyOrder(List.of(current, permission), Set.of(PermissionController.class, unlockedPermission));
         inAnyOrder(List.of(permissions, current, currentChat), Set.of(permission.type(), chat.type(), unlockedPermission, unlockedChat));
+    }
+
+    @Test
+    void neverPutsVaultUnlockedNextToAVaultHook() {
+        for (final var order : orders(List.of(vault, unlocked))) {
+            order.forEach(this::add);
+            assertEquals(List.of(), wrappers(Economy.class));
+            order.forEach(this::remove);
+            assertEquals(Set.of(), wrapped());
+        }
+    }
+
+    @Test
+    void reachesVaultUnlockedPermissionsThroughVault() {
+        final var legacy = new LegacyUnlockedPermission();
+        add(new Service<>(Permission.class, legacy));
+        final var vaultPermission = wrappers(net.milkbowl.vault.permission.Permission.class).getFirst();
+        assertFalse(vaultPermission.playerHas((String) null, alice, "ranks.fly"));
+        assertTrue(vaultPermission.playerAdd((String) null, alice, "ranks.fly"));
+        assertEquals(Set.of("ranks.fly"), legacy.nodes);
+        assertTrue(vaultPermission.playerHas((String) null, alice, "ranks.fly"));
     }
 
     private void inAnyOrder(final List<? extends Service<?>> services, final Set<Class<?>> expected) {
