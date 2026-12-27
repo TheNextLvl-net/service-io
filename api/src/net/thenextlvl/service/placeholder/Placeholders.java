@@ -6,7 +6,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
-import org.bukkit.plugin.RegisteredServiceProvider;
+import org.jetbrains.annotations.Contract;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -53,16 +53,55 @@ public final class Placeholders {
         return parse(text, player, other, tags);
     }
 
+    /**
+     * Returns the placeholders that are tags, for a text that something else parses, such as a translation.
+     * <pre>{@code
+     * bundle.sendMessage(viewer, "chat.format", Placeholders.resolver(sender));
+     * }</pre>
+     * The placeholders are about the given player, no matter who the text is for. Those of PlaceholderAPI are available
+     * as {@code <papi:player_name>}, since only {@link #parse} knows the text and can find {@code %player_name%} in it.
+     *
+     * @param player who the placeholders are about, or {@code null} to only replace placeholders that need no player
+     * @return the tags
+     * @since 3.0.0
+     */
+    @Contract(pure = true)
+    public static TagResolver resolver(@Nullable final OfflinePlayer player) {
+        final var tags = TagResolver.builder();
+        prepare("", player, null, tags);
+        return tags.build();
+    }
+
+    /**
+     * Returns the placeholders that are tags, including those about two players, for a text that something else parses.
+     *
+     * @param player who the placeholders are about
+     * @param other  the other player for placeholders about two players
+     * @return the tags
+     * @see #resolver(OfflinePlayer)
+     * @since 3.0.0
+     */
+    @Contract(pure = true)
+    public static TagResolver relationalResolver(final Player player, final Player other) {
+        final var tags = TagResolver.builder();
+        prepare("", player, other, tags);
+        return tags.build();
+    }
+
     private static Component parse(final String text, @Nullable final OfflinePlayer player, @Nullable final Player other, final TagResolver... tags) {
         final var placeholders = TagResolver.builder();
-        var prepared = text;
-        for (final var controller : Bukkit.getServicesManager().getRegistrations(PlaceholderController.class).stream()
-                .map(RegisteredServiceProvider::getProvider).toList())
-            prepared = controller.prepare(prepared, player, other, placeholders);
+        final var prepared = prepare(text, player, other, placeholders);
         final var resolver = placeholders.resolvers(tags).build();
         final var online = player != null ? player.getPlayer() : null;
         return online != null
                 ? MiniMessage.miniMessage().deserialize(prepared, online, resolver)
                 : MiniMessage.miniMessage().deserialize(prepared, resolver);
+    }
+
+    private static String prepare(final String text, @Nullable final OfflinePlayer player, @Nullable final Player other, final TagResolver.Builder tags) {
+        var prepared = text;
+        for (final var registration : Bukkit.getServicesManager().getRegistrations(PlaceholderController.class))
+            prepared = registration.getProvider().prepare(prepared, player, other, tags);
+        return prepared;
     }
 }

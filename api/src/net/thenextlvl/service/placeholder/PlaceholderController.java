@@ -41,8 +41,10 @@ public interface PlaceholderController extends Controller {
      * Prepares a MiniMessage text, so that the placeholders of this plugin are replaced when it is parsed.
      * <p>
      * Placeholders that are tags only have to be added to the tags. Placeholders in any other format are replaced with
-     * tags in the returned text. Values must be inserted as components, so that tags in them are not parsed. The text is
-     * parsed with the player as its target, if they are online.
+     * tags in the returned text. Values must be inserted as components, so that tags in them are not parsed.
+     * <p>
+     * The added tags must be about the given players. The target of the parsed text can be someone else, for example the
+     * viewer of a chat message.
      *
      * @param text   the text
      * @param player who the placeholders are about, or {@code null} if there is nobody

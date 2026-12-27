@@ -1,6 +1,8 @@
 package net.thenextlvl.service.providers.miniplaceholders;
 
 import io.github.miniplaceholders.api.MiniPlaceholders;
+import io.github.miniplaceholders.api.placeholder.AudiencePlaceholder;
+import io.github.miniplaceholders.api.placeholder.Placeholder;
 import io.github.miniplaceholders.api.placeholder.PlaceholderTagResolver;
 import io.github.miniplaceholders.api.placeholder.RelationalPlaceholder;
 import net.kyori.adventure.audience.Audience;
@@ -74,9 +76,7 @@ public final class MiniPlaceholdersController implements PlaceholderController {
 
     @Override
     public String prepare(final String text, @Nullable final OfflinePlayer player, @Nullable final Player other, final TagResolver.Builder tags) {
-        tags.resolvers(MiniPlaceholders.globalPlaceholders(), MiniPlaceholders.audiencePlaceholders());
-        final var online = player != null ? player.getPlayer() : null;
-        if (online != null && other != null) tags.resolver(new Relation(online, other));
+        tags.resolver(new PlayerTags(player != null ? player.getPlayer() : null, other));
         return text;
     }
 
@@ -91,18 +91,39 @@ public final class MiniPlaceholdersController implements PlaceholderController {
     }
 
     /**
-     * Resolves placeholders about two players. MiniPlaceholders only does this for a text whose target is its own class.
+     * Resolves placeholders about the given players. MiniPlaceholders itself takes the target of the parsed text, which
+     * can be someone else.
      */
-    private record Relation(Player player, Player other) implements TagResolver {
+    private record PlayerTags(@Nullable Player player, @Nullable Player other) implements TagResolver {
         @Override
         public @Nullable Tag resolve(final String name, final ArgumentQueue arguments, final Context context) {
-            return placeholders().filter(placeholder -> placeholder.has(name)).findFirst().map(placeholder -> resolve(placeholder, arguments, context)).orElse(null);
+            return placeholders().filter(placeholder -> placeholder.has(name))
+                    .map(placeholder -> Optional.ofNullable(resolve(placeholder, name, arguments, context)))
+                    .flatMap(Optional::stream)
+                    .findFirst().orElse(null);
+        }
+
+        private @Nullable Tag resolve(final Placeholder placeholder, final String name, final ArgumentQueue arguments, final Context context) {
+            return switch (placeholder) {
+                case final AudiencePlaceholder<?> audience -> resolve(audience, arguments, context);
+                case final RelationalPlaceholder<?> relational -> resolve(relational, arguments, context);
+                default -> placeholder.resolve(name, arguments, context);
+            };
+        }
+
+        private <A extends Audience> @Nullable Tag resolve(final AudiencePlaceholder<A> placeholder, final ArgumentQueue arguments, final Context context) {
+            if (player == null || !accepts(placeholder.targetClass(), player)) return null;
+            return placeholder.resolver().tag(cast(player), arguments, context);
         }
 
         private <A extends Audience> @Nullable Tag resolve(final RelationalPlaceholder<A> placeholder, final ArgumentQueue arguments, final Context context) {
-            final @Nullable Class<A> type = placeholder.targetClass();
-            if (type != null && !(type.isInstance(player) && type.isInstance(other))) return null;
+            if (player == null || !accepts(placeholder.targetClass(), player)) return null;
+            if (other == null || !accepts(placeholder.targetClass(), other)) return null;
             return placeholder.resolver().tag(cast(player), cast(other), arguments, context);
+        }
+
+        private static boolean accepts(@Nullable final Class<?> type, final Player player) {
+            return type == null || type.isInstance(player);
         }
 
         @SuppressWarnings("unchecked")
@@ -116,16 +137,13 @@ public final class MiniPlaceholdersController implements PlaceholderController {
         }
 
         /**
-         * Finds all placeholders about two players. {@code Expansion#registeredRelationalPlaceholders} fails for
-         * expansions without any.
+         * Finds all placeholders. The methods of an expansion that return them fail if it has none of a kind.
          */
-        private static Stream<RelationalPlaceholder<?>> placeholders() {
+        private static Stream<Placeholder> placeholders() {
             return MiniPlaceholders.expansionsAvailable().stream()
-                    .map(io.github.miniplaceholders.api.Expansion::relationalPlaceholders)
+                    .flatMap(expansion -> Stream.of(expansion.globalPlaceholders(), expansion.audiencePlaceholders(), expansion.relationalPlaceholders()))
                     .flatMap(resolver -> resolver instanceof PlaceholderTagResolver(final var placeholders)
-                            ? Stream.of(placeholders) : Stream.empty())
-                    .flatMap(placeholder -> placeholder instanceof final RelationalPlaceholder<?> relational
-                            ? Stream.of(relational) : Stream.empty());
+                            ? Stream.of(placeholders) : Stream.empty());
         }
     }
 }

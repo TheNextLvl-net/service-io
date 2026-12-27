@@ -82,6 +82,12 @@ public final class PlaceholderApiController implements PlaceholderController {
 
     @Override
     public String prepare(final String text, @Nullable final OfflinePlayer player, @Nullable final Player other, final TagResolver.Builder tags) {
+        tags.tag("papi", (arguments, context) -> {
+            final var placeholder = "%" + arguments.popOr("The name of a placeholder is missing").value() + "%";
+            final var matcher = PLACEHOLDER.matcher(placeholder);
+            final var value = matcher.matches() ? resolve(matcher, player, other) : Optional.<Component>empty();
+            return Tag.selfClosingInserting(value.orElseGet(() -> Component.text(placeholder)));
+        });
         if (text.indexOf('%') == -1) return text;
         final var count = new int[1];
         return TOKEN.matcher(text).replaceAll(token -> Matcher.quoteReplacement(token.group().startsWith("<")

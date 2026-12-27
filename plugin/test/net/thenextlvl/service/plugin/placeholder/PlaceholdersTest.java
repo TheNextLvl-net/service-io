@@ -5,6 +5,7 @@ import io.papermc.paper.plugin.configuration.PluginMeta;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
+import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.thenextlvl.service.permission.PermissionController;
 import net.thenextlvl.service.permission.feature.GroupManagement;
@@ -124,6 +125,19 @@ class PlaceholdersTest {
         final var builder = Expansion.builder(plugin, "test").global("value", arguments -> null);
         assertThrows(IllegalArgumentException.class, () -> builder.player("value", (player, arguments) -> null));
         assertThrows(IllegalArgumentException.class, () -> builder.global("Value", arguments -> null));
+    }
+
+    @Test
+    void aResolverIsAboutItsPlayerAndNotAboutTheViewer() {
+        connect();
+        offer(Expansion.builder(plugin, "test")
+                .player("name", (player, arguments) -> Component.text(String.valueOf(player.getName())))
+                .relational("pair", (player, other, arguments) -> Component.text(player.getName() + other.getName()))
+                .build());
+        final var miniMessage = MiniMessage.miniMessage();
+        assertEquals(Component.text("Steve"), miniMessage.deserialize("<test_name>", alex, Placeholders.resolver(steve)).compact());
+        assertEquals(Component.text("SteveAlex"), miniMessage.deserialize("<test_rel_pair>", alex,
+                Placeholders.relationalResolver(steve, alex)).compact());
     }
 
     @Test
