@@ -1,5 +1,5 @@
 {
-  "ignore": ["compat/vault-unlocked-legacy/src/**"],
+  "ignore": ["compat/vault-unlocked-legacy/src/**", "**/CHANGELOG.md", ".changeset/pre.json"],
   "linter": {
     "quickFix": {
       "style": [
