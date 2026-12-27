@@ -49,7 +49,6 @@
       { "project": "placeholderapi", "type": "optional" },
       { "project": "playerpoints", "type": "optional" },
       { "project": "prism", "type": "optional" },
-      { "project": "redprotect", "type": "optional" },
       { "project": "simpleclaimsystem", "type": "optional" },
       { "project": "skyllia", "type": "optional" },
       { "project": "the-new-economy", "type": "optional" },
@@ -118,7 +117,7 @@
       { "name": "PlotSquared", "externalUrl": "https://github.com/IntellectualSites/PlotSquared", "required": false },
       { "name": "Prism", "required": false },
       { "name": "RedisEconomy", "required": false },
-      { "name": "RedProtect", "required": false },
+      { "name": "RedProtect", "externalUrl": "https://github.com/FabioZumbi12/RedProtect", "required": false },
       { "name": "Residence", "externalUrl": "https://github.com/Zrips/Residence", "required": false },
       {
         "name": "SimpleClaimSystem",
