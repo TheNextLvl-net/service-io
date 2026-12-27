@@ -16,6 +16,7 @@
     "plugin",
     "providers",
     "providers/bank-accounts",
+    "providers/bento-box",
     "providers/bolt",
     "providers/citizens",
     "providers/core-protect",

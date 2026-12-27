@@ -84,7 +84,7 @@ import java.util.zip.ZipFile;
  *         <li>{@code banks}: MultiBank and BankAccounts</li>
  *         <li>{@code vaultunlocked-2.15}: iConomyRevamped, an economy that only uses the VaultUnlocked API of 2.15</li>
  *         <li>{@code protection}: WorldGuard, GriefPrevention, PlotSquared, Towny, RedProtect, Bolt and LWCX on one server</li>
- *         <li>{@code islands}: SuperiorSkyblock2 and Skyllia</li>
+ *         <li>{@code islands}: SuperiorSkyblock2, Skyllia and BentoBox</li>
  *         <li>{@code block-logs}: CoreProtect, Prism and Hawkeye, on Paper 26.3 and without the bot, because CoreProtect
  *         does not start on 26.4 yet</li>
  *         <li>{@code open-eco}: OpenEco, a natively supported economy that uses the VaultUnlocked API of 2.21</li>
@@ -234,6 +234,9 @@ public final class Integrity {
     private static final Plugin SKYLLIA = new Plugin("Skyllia", "Skyllia-3.0-173.jar",
             "https://cdn.modrinth.com/data/fGbtispn/versions/B3fEozn4/Skyllia-3.0-173-all.jar", "SHA-512",
             "cb262bc090106a73e4968462dda34a4a464ad4ec78c3969e1e5f43fc17a679c7cd37a5bebbf3e767e71fe78d5a794c4fa7cac41e93bbde2d437f7e6b4efe62e5");
+    private static final Plugin BENTO_BOX = new Plugin("BentoBox", "BentoBox-3.27.0.jar",
+            "https://cdn.modrinth.com/data/aBVLHiAW/versions/AdofcqMI/BentoBox-3.27.0.jar", "SHA-512",
+            "9f2ca91d8ba1a607b03efe44f9c56ce40fde220229463f7561c2cc0a7f9185ea38e9075f787407929df823cfa7824db6bc2c5cdad915713f36a523fe39204ec0");
     private static final Plugin LWC = new Plugin("LWC", "lwc-2.5.0.jar",
             "https://repo.codemc.org/repository/maven-public/com/griefcraft/lwc/2.5.0/lwc-2.5.0.jar", "SHA-512",
             "d1e90292392e9a4033bb8f788bee3c11bc0b766ff6b2fd7bd9982a88219e66fed68f46a15eeb95f436de23bdde02fc02b271b07b0840b22b0f297701efbba2e1");
@@ -353,7 +356,7 @@ public final class Integrity {
         profiles.put("vaultunlocked-2.15", List.of(ICONOMY_REVAMPED));
         profiles.put("open-eco", List.of(OPEN_ECO));
         profiles.put("protection", List.of(WORLD_EDIT, WORLD_GUARD, GRIEF_PREVENTION, PLOT_SQUARED, TOWNY, RED_PROTECT, BOLT, LWC));
-        profiles.put("islands", List.of(SUPERIOR_SKYBLOCK, SKYLLIA));
+        profiles.put("islands", List.of(SUPERIOR_SKYBLOCK, SKYLLIA, BENTO_BOX));
         profiles.put("block-logs", List.of(CORE_PROTECT, NBT_API, PRISM, HAWKEYE));
         profiles.put("bare", List.of());
         return profiles;

@@ -17,6 +17,7 @@ import net.thenextlvl.service.plugin.placeholder.permission.ServicePermissionPla
 import net.thenextlvl.service.plugin.wrapper.Wrapper;
 import net.thenextlvl.service.protection.ProtectionController;
 import net.thenextlvl.service.providers.bankaccounts.BankAccountsController;
+import net.thenextlvl.service.providers.bentobox.BentoBoxController;
 import net.thenextlvl.service.providers.bolt.BoltProtectionController;
 import net.thenextlvl.service.providers.citizens.CitizensCharacterController;
 import net.thenextlvl.service.providers.citizens.CitizensListener;
@@ -165,6 +166,9 @@ public final class PluginListener implements Listener {
                 }),
                 Map.entry("Skyllia", plugin -> {
                     hookService(plugin, ProtectionController.class, () -> new SkylliaController(plugin), ServicePriority.High);
+                }),
+                Map.entry("BentoBox", plugin -> {
+                    hookService(plugin, ProtectionController.class, () -> new BentoBoxController(plugin), ServicePriority.High);
                 }),
                 Map.entry("RedProtect", plugin -> {
                     hookService(plugin, ProtectionController.class, () -> new RedProtectController(plugin), ServicePriority.Normal);
