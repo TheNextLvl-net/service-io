@@ -30,7 +30,7 @@ class InterruptionTest extends DiagnosticsTestBase {
     }
 
     @Test
-    void closedRuntimeMakesCleanupFailVisible() {
+    void cleanupFinishesWhileTheRuntimeCloses() {
         diagnostics.register(Scenario.builder("s", "hangs").selfCleaning()
                 .step("hangs", scope -> never()).within(Duration.ofSeconds(30))
                 .cleanup("clean", scope -> Effect.async(() -> 1))
@@ -41,6 +41,6 @@ class InterruptionTest extends DiagnosticsTestBase {
         for (var i = 0; i < 50 && sink.reports.isEmpty(); i++) sleep(20);
         assertEquals(1, sink.reports.size());
         final var report = sink.reports.getFirst();
-        assertEquals(Status.CLEANUP_FAILED, report.status(), TextFormat.format(report));
+        assertEquals(Status.FAILED, report.status(), TextFormat.format(report));
     }
 }

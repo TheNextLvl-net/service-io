@@ -11,11 +11,39 @@ provides: ["Vault", "VaultUnlocked"]
 folia-supported: true
 dependencies:
   server:
+    AdvancedDisplays:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    BankAccounts:
+      load: "AFTER"
+      required: false
+      join-classpath: true
     Citizens:
       load: "AFTER"
       required: false
       join-classpath: true
+    CoreProtect:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    CustomNPCs:
+      load: "AFTER"
+      required: false
+      join-classpath: true
     DecentHolograms:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    Essentials:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    ExcellentEconomy:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    EzEconomy:
       load: "AFTER"
       required: false
       join-classpath: true
@@ -27,11 +55,47 @@ dependencies:
       load: "AFTER"
       required: false
       join-classpath: true
+    GHolo:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    GriefPrevention:
+      load: "AFTER"
+      required: false
+      join-classpath: true
     GroupManager:
       load: "AFTER"
       required: false
       join-classpath: true
+    Hawkeye:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    HologramLib:
+      load: "AFTER"
+      required: false
+      join-classpath: true
     LuckPerms:
+      load: "OMIT"
+      required: false
+      join-classpath: true
+    LWC:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    MiniPlaceholders:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    MultiBank:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    NpcPlugin-Paper:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    openeco:
       load: "AFTER"
       required: false
       join-classpath: true
@@ -39,22 +103,111 @@ dependencies:
       load: "AFTER"
       required: false
       join-classpath: true
+    PlayerPoints:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    PlotSquared:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    prism:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    RedisEconomy:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    SuperiorSkyblock2:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    Bolt:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    Skyllia:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    BentoBox:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    Residence:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    SimpleClaimSystem:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    LandClaimPlugin:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    Dominion:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    Illusion:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    IridiumSkyblock:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    HuskClaims:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    HuskTowns:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    RedProtect:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    TheNewEconomy:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    TotalEconomy:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    Towny:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    WorldEdit:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    WorldGuard:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    zEssentials:
+      load: "AFTER"
+      required: false
+      join-classpath: true
+    ZNPCsPlus:
+      load: "AFTER"
+      required: false
+      join-classpath: true
 permissions:
   service.admin:
-    description: "Grants access to all /services commands"
+    description: "Grants access to all /service commands"
     default: "op"
-    children: ["service.info", "service.convert", "service.test", "service.diagnostics.notify"]
+    children: ["service.info", "service.convert"]
   service.convert:
     description: "Grants access to /service convert"
     default: "op"
     children: ["service.command"]
-  service.test:
-    description: "Grants access to /service test"
-    default: "op"
-    children: ["service.command"]
-  service.diagnostics.notify:
-    description: "Shows the problems the diagnostics found on join"
-    default: "op"
   service.info:
     description: "Grants access to /service info"
     default: "op"

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://github.com/java-package-manager/jpm/releases/latest/download/project.schema.json",
+  "name": "znpcs-plus",
+  "dev": {
+    "lol.pyr:znpcsplus-api": "2.1.0-SNAPSHOT",
+    "workspace:effect-paper": "*",
+    "workspace:providers": "*"
+  },
+  "repositories": ["https://repo.pyr.lol/snapshots"]
+}

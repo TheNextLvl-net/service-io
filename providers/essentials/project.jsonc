@@ -1,0 +1,26 @@
+{
+  "$schema": "https://github.com/java-package-manager/jpm/releases/latest/download/project.schema.json",
+  "name": "essentials",
+  "dev": {
+    "net.essentialsx:EssentialsX": {
+      "version": "2.21.2",
+      "exclude": [
+        "io.papermc",
+        "io.papermc.paper",
+        "net.essentialsx:PaperProvider",
+        "net.essentialsx:NMSReflectionProvider",
+        "net.essentialsx:1_8Provider",
+        "net.essentialsx:1_12Provider",
+        "net.kyori",
+        "nu.studer",
+        "org.bstats",
+        "org.checkerframework",
+        "org.spongepowered"
+      ]
+    },
+    "workspace:providers": "*"
+  },
+  "repositories": [
+    "https://repo.essentialsx.net/releases"
+  ]
+}

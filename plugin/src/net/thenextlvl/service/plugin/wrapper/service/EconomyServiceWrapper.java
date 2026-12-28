@@ -2,119 +2,62 @@ package net.thenextlvl.service.plugin.wrapper.service;
 
 import net.milkbowl.vault.economy.Economy;
 import net.thenextlvl.effect.Effect;
-import net.thenextlvl.service.economy.Account;
-import net.thenextlvl.service.economy.EconomyCapability;
 import net.thenextlvl.service.economy.EconomyController;
-import net.thenextlvl.service.economy.currency.CurrencyController;
+import net.thenextlvl.service.economy.PlayerAccount;
+import net.thenextlvl.service.economy.currency.Currency;
+import net.thenextlvl.service.economy.feature.AccountCreation;
 import net.thenextlvl.service.plugin.wrapper.Wrapper;
 import net.thenextlvl.service.plugin.wrapper.service.model.WrappedAccount;
-import net.thenextlvl.service.plugin.wrapper.service.model.WrappedCurrencyController;
+import net.thenextlvl.service.plugin.wrapper.service.model.WrappedCurrency;
 import org.bukkit.OfflinePlayer;
-import org.bukkit.World;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.Unmodifiable;
-import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
-import java.util.Collection;
-import java.util.EnumSet;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
-public final class EconomyServiceWrapper implements EconomyController, Wrapper {
-    private final EnumSet<EconomyCapability> capabilities = EnumSet.of(EconomyCapability.MULTI_WORLD);
-    private final CurrencyController controller;
+public final class EconomyServiceWrapper implements EconomyController, AccountCreation, Wrapper {
     private final Economy economy;
     private final Plugin provider;
 
     public EconomyServiceWrapper(final Economy economy, final Plugin provider) {
-        this.controller = new WrappedCurrencyController(economy, provider);
         this.economy = economy;
         this.provider = provider;
     }
 
     @Override
-    public CurrencyController getCurrencyController() {
-        return controller;
+    public Currency getDefaultCurrency() {
+        return new WrappedCurrency(economy);
     }
 
     @Override
-    public @Unmodifiable Set<Account> getAccounts() {
-        return Arrays.stream(provider.getServer().getOfflinePlayers())
+    public PlayerAccount getAccount(final UUID owner) {
+        return getAccount(provider.getServer().getOfflinePlayer(owner));
+    }
+
+    @Override
+    public PlayerAccount getAccount(final OfflinePlayer player) {
+        return new WrappedAccount(this, economy, player);
+    }
+
+    @Override
+    public Effect<@Unmodifiable Set<PlayerAccount>> getAccounts() {
+        return Effect.async(() -> Arrays.stream(provider.getServer().getOfflinePlayers())
                 .filter(economy::hasAccount)
-                .map(player -> new WrappedAccount(null, economy, player))
-                .collect(Collectors.toUnmodifiableSet());
+                .map(this::getAccount)
+                .collect(Collectors.toUnmodifiableSet()));
     }
 
     @Override
-    public @Unmodifiable Set<Account> getAccounts(final World world) {
-        return Arrays.stream(provider.getServer().getOfflinePlayers())
-                .filter(offlinePlayer -> economy.hasAccount(offlinePlayer, world.getName()))
-                .map(player -> new WrappedAccount(world, economy, player))
-                .collect(Collectors.toUnmodifiableSet());
-    }
-
-    @Override
-    public Optional<Account> getAccount(final OfflinePlayer player) {
-        final var named = Accounts.named(player);
-        if (!economy.hasAccount(named)) return Optional.empty();
-        return Optional.of(new WrappedAccount(null, economy, named));
-    }
-
-    @Override
-    public Optional<Account> getAccount(final OfflinePlayer player, @Nullable final World world) {
-        if (world == null) return getAccount(player);
-        final var named = Accounts.named(player);
-        if (!economy.hasAccount(named, world.getName())) return Optional.empty();
-        return Optional.of(new WrappedAccount(world, economy, named));
-    }
-
-    @Override
-    public Effect<@Unmodifiable Set<Account>> loadAccounts() {
-        return Effect.of(this::getAccounts);
-    }
-
-    @Override
-    public Effect<@Unmodifiable Set<Account>> loadAccounts(final World world) {
-        return Effect.of(() -> getAccounts(world));
-    }
-
-    @Override
-    public Effect<Optional<Account>> loadAccount(final OfflinePlayer player) {
-        return Effect.of(() -> getAccount(player));
-    }
-
-    @Override
-    public Effect<Optional<Account>> loadAccount(final OfflinePlayer player, final World world) {
-        return Effect.of(() -> getAccount(player, world));
-    }
-
-    @Override
-    public Effect<Account> createAccount(final OfflinePlayer player) {
-        final var named = Accounts.named(player);
-        return Effect.of(() -> economy.createPlayerAccount(named)).flatMap(created -> created
-                ? Effect.of(() -> getAccount(player).orElseThrow())
-                : Effect.fail(Accounts.notCreated(player, null, economy.hasAccount(named))));
-    }
-
-    @Override
-    public Effect<Account> createAccount(final OfflinePlayer player, @Nullable final World world) {
-        if (world == null) return createAccount(player);
-        final var named = Accounts.named(player);
-        return Effect.of(() -> economy.createPlayerAccount(named, world.getName())).flatMap(created -> created
-                ? Effect.of(() -> getAccount(player, world).orElseThrow())
-                : Effect.fail(Accounts.notCreated(player, world, economy.hasAccount(named, world.getName()))));
-    }
-
-    @Override
-    public Effect<Boolean> deleteAccount(final OfflinePlayer player) {
-        return Effect.succeed(false);
-    }
-
-    @Override
-    public Effect<Boolean> deleteAccount(final OfflinePlayer player, final World world) {
-        return Effect.succeed(false);
+    public Effect<Boolean> createAccount(final OfflinePlayer player) {
+        return Effect.of(() -> {
+            if (economy.hasAccount(player)) return false;
+            if (economy.createPlayerAccount(player)) return true;
+            throw new IllegalStateException("The economy refused to create an account for " + player.getUniqueId());
+        });
     }
 
     @Override
@@ -128,17 +71,7 @@ public final class EconomyServiceWrapper implements EconomyController, Wrapper {
     }
 
     @Override
-    public @Unmodifiable Set<EconomyCapability> getCapabilities() {
-        return Set.copyOf(capabilities);
-    }
-
-    @Override
-    public boolean hasCapabilities(final Collection<EconomyCapability> capabilities) {
-        return this.capabilities.containsAll(capabilities);
-    }
-
-    @Override
-    public boolean hasCapability(final EconomyCapability capability) {
-        return capabilities.contains(capability);
+    public <T> Optional<T> unwrap(final Class<T> type) {
+        return type.isInstance(economy) ? Optional.of(type.cast(economy)) : Optional.empty();
     }
 }

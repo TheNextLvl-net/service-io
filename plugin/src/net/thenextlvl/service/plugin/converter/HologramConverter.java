@@ -1,179 +1,210 @@
 package net.thenextlvl.service.plugin.converter;
 
 import net.thenextlvl.effect.Effect;
-import net.thenextlvl.effect.paper.PaperEffects;
+import net.thenextlvl.service.Feature;
+import net.thenextlvl.service.feature.Persistence;
+import net.thenextlvl.service.feature.ViewPermission;
+import net.thenextlvl.service.feature.Viewers;
 import net.thenextlvl.service.hologram.Hologram;
-import net.thenextlvl.service.hologram.HologramCapability;
 import net.thenextlvl.service.hologram.HologramController;
-import net.thenextlvl.service.hologram.line.BlockHologramLine;
-import net.thenextlvl.service.hologram.line.DisplayHologramLine;
-import net.thenextlvl.service.hologram.line.EntityHologramLine;
+import net.thenextlvl.service.hologram.HologramStyle;
+import net.thenextlvl.service.hologram.feature.ClickActions;
+import net.thenextlvl.service.hologram.feature.Pages;
+import net.thenextlvl.service.hologram.feature.PrivateHolograms;
+import net.thenextlvl.service.hologram.feature.Styling;
 import net.thenextlvl.service.hologram.line.HologramLine;
-import net.thenextlvl.service.hologram.line.ItemHologramLine;
-import net.thenextlvl.service.hologram.line.PagedHologramLine;
-import net.thenextlvl.service.hologram.line.StaticHologramLine;
-import net.thenextlvl.service.hologram.line.TextHologramLine;
+import net.thenextlvl.service.hologram.line.LineSettings;
+import net.thenextlvl.service.hologram.line.PagedLine;
+import net.thenextlvl.service.hologram.line.TextLine;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Function;
+import java.util.function.UnaryOperator;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 final class HologramConverter extends Converter<HologramController> {
+    private final AtomicBoolean savesUnknown = new AtomicBoolean();
+
     public HologramConverter(final Plugin plugin, final HologramController source, final HologramController target) {
         super(plugin, source, target);
     }
 
     @Override
     public Effect<@Nullable Void> convert() {
-        return Effect.sync(this::pending).flatMap(pending -> isolateAll(pending,
-                hologram -> "hologram '" + hologram.getName() + "'",
-                hologram -> Effect.on(PaperEffects.region(hologram.getLocation()), () -> convert(hologram))));
+        return Effect.sync(this::pending).flatMap(pending -> isolateAll(pending, HologramConverter::describe, this::convert)).tap(ignored -> {
+            if (savesUnknown.get())
+                report.warn("The target does not tell whether it saves holograms, check that they are still there after a restart");
+        });
+    }
+
+    private static String describe(final Hologram hologram) {
+        return "hologram '" + hologram.getName() + "'";
     }
 
     private List<Hologram> pending() {
-        final var holograms = source.getHolograms().toList();
-        holograms.forEach(this::checkCapabilities);
-        if (report.isBlocked()) return List.of();
-
-        return holograms.stream().filter(hologram -> {
+        final var holograms = source.getHolograms().stream().filter(hologram -> {
             if (target.getHologram(hologram.getName()).isEmpty()) return true;
             report.warn("Hologram '" + hologram.getName() + "' already exists in the target and was not converted");
             return false;
         }).toList();
+        holograms.stream().filter(hologram -> !pages(hologram).stream().allMatch(page -> target.canDisplay(plain(page)) || target.canDisplay(plain(firstPages(page))))).forEach(hologram ->
+                report.block("The target cannot display the lines of " + describe(hologram)));
+        return report.isBlocked() ? List.of() : holograms;
     }
 
-    private void checkCapabilities(final Hologram hologram) {
-        final var name = "Hologram '" + hologram.getName() + "'";
-        if (hologram.getLineCount() > 1 && !target.hasCapability(HologramCapability.MULTILINE))
-            report.block(name + " has " + hologram.getLineCount() + " lines, but the target only supports single line holograms");
-        hologram.forEach(line -> {
-            if (line instanceof final PagedHologramLine paged) {
-                require(HologramCapability.PAGINATION, name + " has a paged line");
-                paged.forEachPage(page -> checkLine(page, name));
-            } else checkLine(line, name);
+    private static List<List<HologramLine>> pages(final Hologram hologram) {
+        return hologram.getFeature(Pages.class).map(Pages::getPages).orElseGet(() -> List.of(hologram.getLines()));
+    }
+
+    private Effect<?> convert(final Hologram hologram) {
+        final var what = describe(hologram);
+        final var pages = pages(hologram).stream().map(page -> supported(what, page)).toList();
+        return create(hologram, pages.getFirst()).flatMap(created ->
+                copyPages(what, pages, created)
+                        .andThen(copyStyle(what, hologram, created))
+                        .andThen(copyClickActions(what, hologram, pages.size(), created))
+                        .andThen(copyViewPermission(what, hologram, created))
+                        .andThen(copyViewers(what, hologram, created))
+                        .andThen(copyPersistence(what, hologram, created)));
+    }
+
+    /**
+     * Creates the hologram so that nobody sees it who does not see the one of the source, if the target can do that.
+     */
+    private Effect<Hologram> create(final Hologram hologram, final List<HologramLine> lines) {
+        final var viewers = hologram.getFeature(Viewers.class).filter(feature -> !feature.isVisibleByDefault());
+        final var holograms = target.getFeature(PrivateHolograms.class);
+        return viewers.isPresent() && holograms.isPresent()
+                ? holograms.get().createPrivateHologram(hologram.getName(), hologram.getLocation(), viewers.get().getViewers(), lines)
+                : target.createHologram(hologram.getName(), hologram.getLocation(), lines);
+    }
+
+    private static HologramLine withSettings(final HologramLine line, final UnaryOperator<LineSettings> change) {
+        final var settings = change.apply(line.settings());
+        return line instanceof final PagedLine paged
+                ? new PagedLine(paged.pages().stream().map(page -> withSettings(page, change)).toList(), paged.interval(), settings)
+                : line.withSettings(settings);
+    }
+
+    private static List<HologramLine> withSettings(final List<HologramLine> lines, final UnaryOperator<LineSettings> change) {
+        return lines.stream().map(line -> withSettings(line, change)).toList();
+    }
+
+    private static List<HologramLine> plain(final List<HologramLine> lines) {
+        return withSettings(lines, ignored -> LineSettings.DEFAULT);
+    }
+
+    private static List<HologramLine> firstPages(final List<HologramLine> lines) {
+        return lines.stream().map(line -> line instanceof final PagedLine paged ? paged.page(0) : line).toList();
+    }
+
+    /**
+     * Leaves out the pages and settings of the lines which the target does not have.
+     */
+    private List<HologramLine> supported(final String what, final List<HologramLine> source) {
+        if (target.canDisplay(source)) return source;
+        final var paged = target.canDisplay(plain(source));
+        if (!paged)
+            report.warn(what + ": only the first page of paged lines was converted, the target has no such lines");
+        final var lines = paged ? source : firstPages(source);
+        if (target.canDisplay(lines)) return lines;
+        final var offset = supports(what, "offset", lines, settings -> LineSettings.DEFAULT.withOffset(settings.offset()));
+        final var style = supports(what, "style", lines, settings -> LineSettings.DEFAULT.withStyle(settings.style()));
+        final var permission = supports(what, "view permission", lines, settings -> LineSettings.DEFAULT.withViewPermission(settings.viewPermission()));
+        return withSettings(lines, settings -> new LineSettings(
+                offset ? settings.offset() : LineSettings.DEFAULT.offset(),
+                style ? settings.style() : null,
+                permission ? settings.viewPermission() : null
+        ));
+    }
+
+    private boolean supports(final String what, final String name, final List<HologramLine> lines, final UnaryOperator<LineSettings> setting) {
+        if (target.canDisplay(withSettings(lines, setting))) return true;
+        report.warn(what + ": the " + name + " of single lines was not converted, the target has none");
+        return false;
+    }
+
+    private Effect<?> copyPages(final String what, final List<List<HologramLine>> pages, final Hologram created) {
+        if (pages.size() == 1) return expectPages(what, pages, created);
+        return ifPresent(created, Pages.class, what + ": only the first page was converted, the target has no pages",
+                target -> target.setPages(pages).andThen(expectPages(what, pages, created)));
+    }
+
+    private Effect<?> expectPages(final String what, final List<List<HologramLine>> pages, final Hologram created) {
+        return Effect.run(() -> {
+            final var converted = pages(created).stream().map(HologramConverter::split).toList();
+            report.expect(converted.equals(pages.stream().map(HologramConverter::split).toList()),
+                    what + ": the target does not show all lines exactly like the source");
         });
     }
 
-    private void checkLine(final HologramLine line, final String name) {
-        switch (line) {
-            case final TextHologramLine ignored -> require(HologramCapability.TEXT_LINES, name + " has a text line");
-            case final ItemHologramLine ignored -> require(HologramCapability.ITEM_LINES, name + " has an item line");
-            case final BlockHologramLine ignored -> require(HologramCapability.BLOCK_LINES, name + " has a block line");
-            case final EntityHologramLine ignored ->
-                    require(HologramCapability.ENTITY_LINES, name + " has an entity line");
-            default -> report.block(name + " has an unknown line type " + line.getClass().getName());
-        }
+    private static List<HologramLine> split(final List<HologramLine> lines) {
+        return lines.stream().<HologramLine>flatMap(line -> line instanceof final TextLine text ? text.split().stream() : Stream.of(line)).toList();
     }
 
-    private void require(final HologramCapability capability, final String reason) {
-        if (!target.hasCapability(capability))
-            report.block(reason + ", but the target lacks the " + capability.name() + " capability");
+    private Effect<?> copyStyle(final String what, final Hologram hologram, final Hologram created) {
+        final var style = hologram.getFeature(Styling.class).map(Styling::getStyle).orElse(HologramStyle.DEFAULT);
+        if (style.equals(HologramStyle.DEFAULT)) return Effect.succeed(true);
+        return ifPresent(created, Styling.class, what + ": the style was not converted, the target has none",
+                target -> target.editStyle(ignored -> style)
+                        .tap(ignored -> report.expectEqual(style, target.getStyle(), what + ": style")));
     }
 
-    private @Nullable Void convert(final Hologram hologram) {
-        final var created = target.createHologram(hologram.getName(), hologram.getLocation());
-        final var name = "Hologram '" + hologram.getName() + "'";
-        var index = 0;
-        for (final var line : hologram) {
-            final var where = name + " line " + ++index + ": ";
-            switch (line) {
-                case final TextHologramLine text -> copyFromText(text, created.addTextLine(), where);
-                case final ItemHologramLine item -> copyFromItem(item, created.addItemLine(), where);
-                case final BlockHologramLine block -> copyFromBlock(block, created.addBlockLine(), where);
-                case final EntityHologramLine entity ->
-                        copyFromEntity(entity, created.addEntityLine(entity.getEntityType()), where);
-                case final PagedHologramLine paged -> copyFromPaged(paged, created.addPagedLine(), where);
-                default -> throw new UnsupportedOperationException("Unknown hologram line type: " + line.getClass());
+    private Effect<?> copyClickActions(final String what, final Hologram hologram, final int pages, final Hologram created) {
+        final var actions = hologram.getFeature(ClickActions.class).map(source -> IntStream.range(0, pages)
+                .mapToObj(source::getClickActions).toList()).orElseGet(List::of);
+        if (actions.stream().allMatch(Map::isEmpty)) return Effect.succeed(true);
+        return ifPresent(created, ClickActions.class, what + ": the click actions were not converted, the target has none", target -> {
+            Effect<?> copy = Effect.succeed(true);
+            final var copied = created.hasFeature(Pages.class) ? actions.size() : 1;
+            for (var index = 0; index < copied; index++) {
+                final var page = index;
+                copy = copy.andThen(target.setClickActions(page, actions.get(page)))
+                        .tap(ignored -> report.expectEqual(actions.get(page), target.getClickActions(page), what + ": click actions"));
             }
-        }
-        created.addViewers(hologram.getViewers());
-        report.expect(created.getViewers().containsAll(hologram.getViewers()), name + ": not all viewers were copied");
-        copy(name + ": persistence", hologram.isPersistent(), created::setPersistent, created::isPersistent);
-        copy(name + ": default visibility", hologram.isVisibleByDefault(), created::setVisibleByDefault, created::isVisibleByDefault);
-        copy(name + ": view permission", hologram.getViewPermission(),
-                permission -> created.setViewPermission(permission.orElse(null)), created::getViewPermission);
-        created.persist();
-        return null;
-    }
-
-    private void copyFromPaged(final PagedHologramLine paged, final PagedHologramLine newLine, final String where) {
-        copy(where + "interval", paged.getInterval(), newLine::setInterval, newLine::getInterval);
-        copy(where + "paused", paged.isPaused(), newLine::setPaused, newLine::isPaused);
-        copy(where + "random order", paged.isRandomOrder(), newLine::setRandomOrder, newLine::isRandomOrder);
-        copyFrom(paged, newLine, where);
-
-        final var page = new int[]{0};
-        paged.forEachPage(line -> {
-            final var at = where + "page " + ++page[0] + ": ";
-            switch (line) {
-                case final TextHologramLine text -> copyFromText(text, newLine.addTextPage(), at);
-                case final ItemHologramLine item -> copyFromItem(item, newLine.addItemPage(), at);
-                case final BlockHologramLine block -> copyFromBlock(block, newLine.addBlockPage(), at);
-                case final EntityHologramLine entity ->
-                        copyFromEntity(entity, newLine.addEntityPage(entity.getEntityType()), at);
-                default -> throw new UnsupportedOperationException("Unknown hologram line type: " + line.getClass());
-            }
+            return copy.map(ignored -> true).recover(UnsupportedOperationException.class, e -> {
+                report.warn(what + ": not all click actions were converted: " + e.getMessage());
+                return true;
+            });
         });
     }
 
-    private void copyFrom(final HologramLine old, final HologramLine newLine, final String where) {
-        copy(where + "view permission", old.getViewPermission(),
-                permission -> newLine.setViewPermission(permission.orElse(null)), newLine::getViewPermission);
+    private Effect<?> copyViewPermission(final String what, final Hologram hologram, final Hologram created) {
+        final var permission = hologram.getFeature(ViewPermission.class).flatMap(ViewPermission::getViewPermission);
+        if (permission.isEmpty()) return Effect.succeed(true);
+        return ifPresent(created, ViewPermission.class, what + ": everyone can see it, the target has no view permission",
+                target -> target.setViewPermission(permission.get())
+                        .tap(ignored -> report.expectEqual(permission, target.getViewPermission(), what + ": view permission")));
     }
 
-    private void copyFromText(final TextHologramLine text, final TextHologramLine newLine, final String where) {
-        copy(where + "alignment", text.getAlignment(), newLine::setAlignment, newLine::getAlignment);
-        copy(where + "text", text.getUnparsedText(), value -> newLine.setUnparsedText(value.orElse(null)), newLine::getUnparsedText);
-        copy(where + "line width", text.getLineWidth(), newLine::setLineWidth, newLine::getLineWidth);
-        copy(where + "shadow", text.isShadowed(), newLine::setShadowed, newLine::isShadowed);
-        copy(where + "see-through", text.isSeeThrough(), newLine::setSeeThrough, newLine::isSeeThrough);
-        copy(where + "background color", text.getBackgroundColor(), value -> newLine.setBackgroundColor(value.orElse(null)), newLine::getBackgroundColor);
-        copy(where + "text opacity", text.getTextOpacity(), newLine::setTextOpacity, newLine::getTextOpacity);
-        copyFromStatic(text, newLine, where);
+    private Effect<?> copyViewers(final String what, final Hologram hologram, final Hologram created) {
+        final var viewers = hologram.getFeature(Viewers.class);
+        if (viewers.map(Viewers::isVisibleByDefault).orElse(true)) return Effect.succeed(true);
+        final var players = viewers.get().getViewers();
+        return ifPresent(created, Viewers.class, what + ": everyone can see it, the target cannot hide it",
+                target -> target.setVisibleByDefault(false)
+                        .andThen(Effect.all(players.stream().map(target::addViewer).toList()))
+                        .tap(ignored -> {
+                            report.expectEqual(false, target.isVisibleByDefault(), what + ": default visibility");
+                            report.expect(target.getViewers().containsAll(players), what + ": not all viewers were copied");
+                        }));
     }
 
-    private void copyFromBlock(final BlockHologramLine block, final BlockHologramLine newLine, final String where) {
-        copy(where + "block", block.getBlock(), newLine::setBlock, newLine::getBlock);
-        copyFromStatic(block, newLine, where);
+    private Effect<?> copyPersistence(final String what, final Hologram hologram, final Hologram created) {
+        final var persistent = hologram.getFeature(Persistence.class).map(Persistence::isPersistent).orElse(true);
+        return created.getFeature(Persistence.class).<Effect<?>>map(target -> target.setPersistent(persistent)
+                .tap(ignored -> report.expectEqual(persistent, target.isPersistent(), what + ": persistence"))
+        ).orElseGet(() -> Effect.run(() -> savesUnknown.set(true)));
     }
 
-    private void copyFromItem(final ItemHologramLine item, final ItemHologramLine newLine, final String where) {
-        copy(where + "item", item.getItemStack(), newLine::setItemStack, newLine::getItemStack);
-        copy(where + "player head", item.isPlayerHead(), newLine::setPlayerHead, newLine::isPlayerHead);
-        copy(where + "display transform", item.getItemDisplayTransform(), newLine::setItemDisplayTransform, newLine::getItemDisplayTransform);
-        copyFromStatic(item, newLine, where);
-    }
-
-    private void copyFromEntity(final EntityHologramLine entity, final EntityHologramLine newLine, final String where) {
-        copy(where + "scale", entity.getScale(), newLine::setScale, newLine::getScale);
-        copyFromStatic(entity, newLine, where);
-    }
-
-    private void copyFromStatic(final StaticHologramLine old, final StaticHologramLine newLine, final String where) {
-        copyFrom(old, newLine, where);
-        copy(where + "glowing", old.isGlowing(), newLine::setGlowing, newLine::isGlowing);
-        copy(where + "glow color", old.getGlowColor(), value -> newLine.setGlowColor(value.orElse(null)), newLine::getGlowColor);
-        copy(where + "billboard", old.getBillboard(), newLine::setBillboard, newLine::getBillboard);
-        copy(where + "offset", old.getOffset(), newLine::setOffset, newLine::getOffset);
-
-        if (!(old instanceof final DisplayHologramLine oldDisplay)) return;
-        if (!(newLine instanceof final DisplayHologramLine newDisplay)) {
-            report.warn(where + "display properties were not copied, the target line is not display-backed");
-            return;
-        }
-        copyFromDisplay(oldDisplay, newDisplay, where);
-    }
-
-    private void copyFromDisplay(final DisplayHologramLine old, final DisplayHologramLine newLine, final String where) {
-        copy(where + "transformation", old.getTransformation(), newLine::setTransformation, newLine::getTransformation);
-        copy(where + "interpolation duration", old.getInterpolationDuration(), newLine::setInterpolationDuration, newLine::getInterpolationDuration);
-        copy(where + "teleport duration", old.getTeleportDuration(), newLine::setTeleportDuration, newLine::getTeleportDuration);
-        copy(where + "view range", old.getViewRange(), newLine::setViewRange, newLine::getViewRange);
-        copy(where + "shadow radius", old.getShadowRadius(), newLine::setShadowRadius, newLine::getShadowRadius);
-        copy(where + "shadow strength", old.getShadowStrength(), newLine::setShadowStrength, newLine::getShadowStrength);
-        copy(where + "display width", old.getDisplayWidth(), newLine::setDisplayWidth, newLine::getDisplayWidth);
-        copy(where + "display height", old.getDisplayHeight(), newLine::setDisplayHeight, newLine::getDisplayHeight);
-        copy(where + "interpolation delay", old.getInterpolationDelay(), newLine::setInterpolationDelay, newLine::getInterpolationDelay);
-        copy(where + "brightness", old.getBrightness(), value -> newLine.setBrightness(value.orElse(null)), newLine::getBrightness);
+    private <T extends Feature> Effect<?> ifPresent(
+            final Hologram created, final Class<T> feature, final String missing, final Function<T, Effect<?>> copy
+    ) {
+        return created.getFeature(feature).<Effect<?>>map(copy).orElseGet(() -> Effect.run(() -> report.warn(missing)));
     }
 }

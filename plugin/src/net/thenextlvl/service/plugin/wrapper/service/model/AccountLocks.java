@@ -4,6 +4,7 @@ import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import net.thenextlvl.service.economy.TransactionResult;
 import net.thenextlvl.service.economy.currency.Currency;
 
+import java.math.BigDecimal;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
@@ -37,7 +38,7 @@ final class AccountLocks {
      */
     static TransactionResult withLock(
             final Object economy, final Object account,
-            final Currency currency, final Number amount,
+            final Currency currency, final BigDecimal amount,
             final Supplier<TransactionResult> action
     ) {
         final var key = new Key(economy, account);
@@ -50,7 +51,8 @@ final class AccountLocks {
             if (!entry.lock.tryLock(TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)) {
                 LOGGER.warn("Timed out after {}ms waiting for the balance lock of account {}, transaction rejected",
                         TIMEOUT_MILLIS, account);
-                return new TransactionResult(currency, amount, 0, TransactionResult.Status.FAILURE);
+                return TransactionResult.refused(TransactionResult.Status.FAILURE, currency, amount)
+                        .withMessage("The account is busy");
             }
             try {
                 return action.get();
@@ -60,7 +62,8 @@ final class AccountLocks {
         } catch (final InterruptedException e) {
             Thread.currentThread().interrupt();
             LOGGER.warn("Interrupted while waiting for the balance lock of account {}, transaction rejected", account);
-            return new TransactionResult(currency, amount, 0, TransactionResult.Status.FAILURE);
+            return TransactionResult.refused(TransactionResult.Status.FAILURE, currency, amount)
+                    .withMessage("The account is busy");
         } finally {
             LOCKS.computeIfPresent(key, (ignored, existing) -> --existing.users == 0 ? null : existing);
         }

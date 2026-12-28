@@ -2,11 +2,12 @@
   "$schema": "https://github.com/java-package-manager/jpm/releases/latest/download/project.schema.json",
   "name": "fancy-holograms-v3",
   "dev": {
-    "de.oliver:FancyHolograms": "3.0.0-SNAPSHOT.4",
+    "com.fancyinnovations:FancyHolograms": "3.0.0-SNAPSHOT.101",
+    "workspace:effect-paper": "*",
     "workspace:providers": "*"
   },
   "repositories": [
-    "https://repo.fancyinnovations.com/releases",
-    "https://repo.fancyinnovations.com/snapshots"
+    "https://maven.fancyspaces.net/fancyinnovations/releases",
+    "https://maven.fancyspaces.net/fancyinnovations/snapshots"
   ]
 }

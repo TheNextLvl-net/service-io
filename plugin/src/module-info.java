@@ -2,6 +2,10 @@ import org.jspecify.annotations.NullMarked;
 
 @NullMarked
 module net.thenextlvl.services.plugin {
+    requires brigadier;
+    requires bstats.base;
+    requires bstats.bukkit;
+    requires com.google.common;
     requires dev.faststats.bukkit;
     requires dev.faststats;
     requires net.kyori.adventure.key;
@@ -15,6 +19,8 @@ module net.thenextlvl.services.plugin {
     requires net.thenextlvl.version.modrinth.paper;
     requires net.thenextlvl.version;
     requires org.joml;
+    requires paper.api;
+    requires placeholderapi;
 
     requires static org.jetbrains.annotations;
     requires static org.jspecify;

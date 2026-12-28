@@ -1,92 +1,144 @@
 package net.thenextlvl.service.hologram.line;
 
-import net.thenextlvl.service.hologram.Hologram;
-import net.thenextlvl.service.hologram.HologramCapability;
-import net.thenextlvl.service.hologram.LineType;
-import org.bukkit.World;
-import org.bukkit.entity.Player;
+import net.kyori.adventure.text.Component;
+import net.thenextlvl.service.hologram.HologramStyle;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.entity.EntityType;
+import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.Contract;
+import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
-import java.util.Optional;
+import java.time.Duration;
+import java.util.List;
 
 /**
- * Represents a line within a hologram.
- * <p>
- * Hologram lines form a type hierarchy based on their content and behavior:
- * <ul>
- *     <li>{@link StaticHologramLine} — a line with fixed, non-cycling content
- *         <ul>
- *             <li>{@link BlockHologramLine} — displays a block</li>
- *             <li>{@link EntityHologramLine} — displays an entity</li>
- *             <li>{@link ItemHologramLine} — displays an item</li>
- *             <li>{@link TextHologramLine} — displays text</li>
- *         </ul>
- *     </li>
- *     <li>{@link PagedHologramLine} — a line that cycles through multiple pages of static content</li>
- * </ul>
- * <p>
- * Some hologram providers are backed by display entities (e.g., {@code TextDisplay}, {@code ItemDisplay}).
- * In that case, the line implementations may additionally implement {@link DisplayHologramLine},
- * which provides access to display-entity specific properties such as transformations, interpolation,
- * shadow, brightness, and view range.
- * <p>
- * Whether a provider is display-backed can be checked using the
- * {@link HologramCapability#DISPLAY_BACKED} capability or by testing {@code line instanceof DisplayHologramLine}.
+ * What a line of a hologram shows. Lines are values: to change a line, replace it with another one.
+ * <pre>{@code
+ * HologramLine.text(Component.text("Staff only")).withViewPermission("server.staff").withOffset(0, 0.5f, 0);
+ * }</pre>
  *
- * @see StaticHologramLine
- * @see PagedHologramLine
- * @see DisplayHologramLine
- * @since 3.0.0
+ * @see net.thenextlvl.service.hologram.Hologram#editLines(java.util.function.Consumer)
+ * @since 2.2.0
  */
-public interface HologramLine {
+public sealed interface HologramLine permits TextLine, ItemLine, BlockLine, EntityLine, PagedLine {
     /**
-     * Gets the hologram this line belongs to.
+     * Creates a line that shows text. Placeholders of PlaceholderAPI in it are replaced if the
+     * plugin of the hologram supports them.
      *
-     * @return the hologram
+     * @param text the text
+     * @return the line
      * @since 3.0.0
      */
-    Hologram getHologram();
+    @Contract(value = "_ -> new", pure = true)
+    static TextLine text(final Component text) {
+        return new TextLine(text);
+    }
 
     /**
-     * Gets the type of this line.
+     * Creates a line that shows an item.
      *
-     * @return the line type
+     * @param item the item
+     * @return the line
      * @since 3.0.0
      */
-    LineType getType();
+    @Contract(value = "_ -> new", pure = true)
+    static ItemLine item(final ItemStack item) {
+        return new ItemLine(item);
+    }
 
     /**
-     * Gets the world of this line.
+     * Creates a line that shows a block.
      *
-     * @return the world
+     * @param block the block
+     * @return the line
      * @since 3.0.0
      */
-    World getWorld();
+    @Contract(value = "_ -> new", pure = true)
+    static BlockLine block(final BlockData block) {
+        return new BlockLine(block);
+    }
 
     /**
-     * Returns the view permission of this line.
+     * Creates a line that shows an entity.
      *
-     * @return the view permission, or empty if not set
+     * @param type the type of the entity
+     * @return the line
      * @since 3.0.0
      */
-    Optional<String> getViewPermission();
+    @Contract(value = "_ -> new", pure = true)
+    static EntityLine entity(final EntityType type) {
+        return new EntityLine(type);
+    }
 
     /**
-     * Sets the view permission of this line.
+     * Creates a line that shows one line after the other, which not every plugin {@linkplain
+     * net.thenextlvl.service.hologram.HologramController#canDisplay(List) can display}.
      *
-     * @param permission the view permission, or null to unset
-     * @return {@code true} if the view permission was changed, {@code false} otherwise
+     * @param interval how long each line is shown, at least one tick
+     * @param pages    the lines, at least one
+     * @return the line
      * @since 3.0.0
      */
-    boolean setViewPermission(@Nullable String permission);
+    @Contract(value = "_, _ -> new", pure = true)
+    static PagedLine paged(final Duration interval, final HologramLine... pages) {
+        return new PagedLine(List.of(pages), interval);
+    }
 
     /**
-     * Checks if the given player can see this line.
+     * Returns what the line has besides its content.
      *
-     * @param player the player
-     * @return {@code true} if the given player can see this line, {@code false} otherwise
-     * @see #getViewPermission()
+     * @return the settings
      * @since 3.0.0
      */
-    boolean canSee(Player player);
+    @Contract(pure = true)
+    LineSettings settings();
+
+    /**
+     * Returns a line with the same content and other settings.
+     *
+     * @param settings the settings
+     * @return the new line
+     * @since 3.0.0
+     */
+    @Contract(value = "_ -> new", pure = true)
+    HologramLine withSettings(LineSettings settings);
+
+    /**
+     * Returns this line moved from its usual place.
+     *
+     * @param x how far on the x-axis
+     * @param y how far on the y-axis
+     * @param z how far on the z-axis
+     * @return the new line
+     * @since 3.0.0
+     */
+    @Contract(value = "_, _, _ -> new", pure = true)
+    default HologramLine withOffset(final float x, final float y, final float z) {
+        return withSettings(settings().withOffset(new Vector3f(x, y, z)));
+    }
+
+    /**
+     * Returns this line with its own style.
+     *
+     * @param style how the line looks, or {@code null} to look like the hologram
+     * @return the new line
+     * @since 3.0.0
+     */
+    @Contract(value = "_ -> new", pure = true)
+    default HologramLine withStyle(final @Nullable HologramStyle style) {
+        return withSettings(settings().withStyle(style));
+    }
+
+    /**
+     * Returns this line with a permission that is required to see it.
+     *
+     * @param permission the permission, or {@code null} for none
+     * @return the new line
+     * @since 3.0.0
+     */
+    @Contract(value = "_ -> new", pure = true)
+    default HologramLine withViewPermission(final @Nullable String permission) {
+        return withSettings(settings().withViewPermission(permission));
+    }
 }

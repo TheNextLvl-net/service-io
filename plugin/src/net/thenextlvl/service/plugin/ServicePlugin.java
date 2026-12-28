@@ -8,20 +8,26 @@ import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import net.kyori.adventure.key.Key;
 import net.milkbowl.vault.Vault;
 import net.milkbowl.vault.permission.Permission;
+import net.milkbowl.vault2.permission.PermissionUnlocked;
 import net.thenextlvl.effect.paper.PaperEffects;
 import net.thenextlvl.i18n.ComponentBundle;
+import net.thenextlvl.service.Services;
+import net.thenextlvl.service.blocklog.BlockLogController;
 import net.thenextlvl.service.character.CharacterController;
-import net.thenextlvl.service.chat.ChatController;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.bank.BankController;
-import net.thenextlvl.service.group.GroupController;
 import net.thenextlvl.service.hologram.HologramController;
 import net.thenextlvl.service.permission.PermissionController;
+import net.thenextlvl.service.placeholder.PlaceholderController;
 import net.thenextlvl.service.plugin.commands.ServiceCommand;
-import net.thenextlvl.service.plugin.diagnostics.PluginDiagnostics;
+import net.thenextlvl.service.plugin.listeners.ExpansionListener;
 import net.thenextlvl.service.plugin.listeners.PluginListener;
 import net.thenextlvl.service.plugin.listeners.ServiceListener;
+import net.thenextlvl.service.plugin.placeholder.ServicePlaceholders;
 import net.thenextlvl.service.plugin.version.PluginVersionChecker;
+import net.thenextlvl.service.plugin.wrapper.vaultunlocked.PermissionUnlockedServiceWrapper;
+import net.thenextlvl.service.protection.ProtectionController;
+import net.thenextlvl.service.providers.spawnprotection.SpawnProtectionController;
 import net.thenextlvl.service.providers.superperms.SuperPermsPermission;
 import net.thenextlvl.service.providers.superperms.SuperPermsPermissionController;
 import net.thenextlvl.service.providers.superperms.SuperPermsPermissionUnlocked;
@@ -29,7 +35,6 @@ import org.bstats.bukkit.Metrics;
 import org.bstats.charts.SimplePie;
 import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.ServicePriority;
-import org.jspecify.annotations.Nullable;
 
 import java.nio.file.Path;
 import java.util.Locale;
@@ -51,12 +56,13 @@ public final class ServicePlugin extends Vault {
             .errorTrackerService(ServiceBootstrapper.ERROR_TRACKER)
             .metrics(factory -> factory
                     .addMetric(createChart(BankController.class, BankController::getName, "bank_providers"))
-                    .addMetric(createChart(GroupController.class, GroupController::getName, "group_providers"))
-                    .addMetric(createChart(ChatController.class, ChatController::getName, "chat_providers"))
                     .addMetric(createChart(EconomyController.class, EconomyController::getName, "economy_providers"))
                     .addMetric(createChart(PermissionController.class, PermissionController::getName, "permission_providers"))
                     .addMetric(createChart(HologramController.class, HologramController::getName, "hologram_providers"))
                     .addMetric(createChart(CharacterController.class, CharacterController::getName, "npc_providers"))
+                    .addMetric(createChart(PlaceholderController.class, PlaceholderController::getName, "placeholder_providers"))
+                    .addMetric(createChart(ProtectionController.class, ProtectionController::getName, "protection_providers"))
+                    .addMetric(createChart(BlockLogController.class, BlockLogController::getName, "block_log_providers"))
                     .create())
             .build();
 
@@ -67,45 +73,41 @@ public final class ServicePlugin extends Vault {
         registerCommands();
     }
 
-    private @Nullable PluginDiagnostics diagnostics;
-
     @Override
     public void onEnable() {
         PaperEffects.install(this);
-        final var diagnostics = new PluginDiagnostics(this);
-        this.diagnostics = diagnostics;
         context.ready();
-        registerListeners(diagnostics);
-        diagnostics.start();
+        registerListeners();
+        ServicePlaceholders.create(this).register();
         addCustomCharts();
     }
 
     @Override
     public void onDisable() {
         try {
-            final var diagnostics = this.diagnostics;
-            this.diagnostics = null;
-            if (diagnostics != null) diagnostics.shutdown();
+            metrics.shutdown();
+            context.shutdown();
         } finally {
-            try {
-                metrics.shutdown();
-                context.shutdown();
-            } finally {
-                PaperEffects.uninstall();
-            }
+            PaperEffects.uninstall();
         }
     }
 
     private void registerServices() {
         getServer().getServicesManager().register(Permission.class, new SuperPermsPermission(this), this, ServicePriority.Lowest);
         getServer().getServicesManager().register(net.milkbowl.vault2.permission.Permission.class, new SuperPermsPermissionUnlocked(this), this, ServicePriority.Lowest);
-        getServer().getServicesManager().register(PermissionController.class, new SuperPermsPermissionController(this), this, ServicePriority.Lowest);
-        getComponentLogger().debug("Added SuperPerms as backup permission provider (Lowest)");
+        final var superPerms = new SuperPermsPermissionController(this);
+        getServer().getServicesManager().register(PermissionUnlocked.class, new PermissionUnlockedServiceWrapper(superPerms, this), this, ServicePriority.Lowest);
+        Services.install(superPerms, ServicePriority.Lowest);
+        Services.install(new SpawnProtectionController(this), ServicePriority.Lowest);
+        getComponentLogger().debug("Added SuperPerms as backup permission provider and the spawn protection of the server (Lowest)");
     }
 
-    private void registerListeners(final PluginDiagnostics diagnostics) {
-        getServer().getPluginManager().registerEvents(new ServiceListener(this, diagnostics), this);
-        getServer().getPluginManager().registerEvents(new PluginListener(this), this);
+    private void registerListeners() {
+        getServer().getPluginManager().registerEvents(new ServiceListener(this), this);
+        getServer().getPluginManager().registerEvents(new ExpansionListener(this), this);
+        final var plugins = new PluginListener(this);
+        getServer().getPluginManager().registerEvents(plugins, this);
+        plugins.hookEnabledPlugins();
     }
 
     private void registerCommands() {
@@ -118,26 +120,15 @@ public final class ServicePlugin extends Vault {
         return bundle;
     }
 
-    /**
-     * Returns ServiceIO's diagnostics.
-     *
-     * @return the diagnostics
-     * @throws IllegalStateException if the plugin is not enabled
-     */
-    public PluginDiagnostics diagnostics() {
-        final var diagnostics = this.diagnostics;
-        if (diagnostics == null) throw new IllegalStateException("ServiceIO is not enabled");
-        return diagnostics;
-    }
-
     private void addCustomCharts() {
         addCustomChart(BankController.class, BankController::getName, "bank_provider");
-        addCustomChart(GroupController.class, GroupController::getName, "group_provider");
-        addCustomChart(ChatController.class, ChatController::getName, "chat_provider");
         addCustomChart(EconomyController.class, EconomyController::getName, "economy_provider");
         addCustomChart(PermissionController.class, PermissionController::getName, "permission_provider");
         addCustomChart(HologramController.class, HologramController::getName, "hologram_provider");
         addCustomChart(CharacterController.class, CharacterController::getName, "npc_provider");
+        addCustomChart(PlaceholderController.class, PlaceholderController::getName, "placeholder_provider");
+        addCustomChart(ProtectionController.class, ProtectionController::getName, "protection_provider");
+        addCustomChart(BlockLogController.class, BlockLogController::getName, "block_log_provider");
     }
 
     private <T> void addCustomChart(final Class<T> service, final Function<T, String> function, final String chartId) {

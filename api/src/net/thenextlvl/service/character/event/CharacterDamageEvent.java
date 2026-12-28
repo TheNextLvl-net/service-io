@@ -1,7 +1,6 @@
 package net.thenextlvl.service.character.event;
 
 import net.thenextlvl.service.character.Character;
-import net.thenextlvl.service.character.CharacterCapability;
 import net.thenextlvl.service.character.CharacterController;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.entity.EntityDamageEvent;
@@ -12,7 +11,7 @@ import org.bukkit.event.entity.EntityDamageEvent;
  * The event allows for inspecting and modifying the damage dealt, determining the cause of
  * the damage, and controlling whether the event should be cancelled.
  * <p>
- * This event will only be fired for providers that support the {@link CharacterCapability#HEALTH} capability.
+ * Only plugins whose characters can be hurt call this event.
  *
  * @since 2.2.0
  */

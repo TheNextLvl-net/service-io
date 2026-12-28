@@ -3,6 +3,7 @@
   "name": "fancy-npcs",
   "dev": {
     "de.oliver:FancyNpcs": "^2.11.0",
+    "workspace:effect-paper": "*",
     "workspace:providers": "*"
   },
   "repositories": ["https://repo.fancyinnovations.com/releases"]

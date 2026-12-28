@@ -1,175 +1,107 @@
 package net.thenextlvl.service.providers.luckperms;
 
-import net.kyori.adventure.util.TriState;
-import net.luckperms.api.node.Node;
+import net.luckperms.api.model.group.Group;
 import net.luckperms.api.node.NodeType;
-import net.luckperms.api.node.types.DisplayNameNode;
-import net.luckperms.api.node.types.MetaNode;
-import net.luckperms.api.node.types.PrefixNode;
-import net.luckperms.api.node.types.SuffixNode;
 import net.luckperms.api.node.types.WeightNode;
-import net.luckperms.api.query.QueryOptions;
-import net.luckperms.api.util.Tristate;
-import net.thenextlvl.service.group.Group;
-import net.thenextlvl.service.model.MetadataHolder;
+import net.thenextlvl.effect.Effect;
+import net.thenextlvl.service.permission.feature.Inheritance;
+import net.thenextlvl.service.permission.feature.Weight;
+import net.thenextlvl.service.providers.temporary.TemporaryData;
 import org.bukkit.World;
-import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-import java.util.Map;
+import java.util.Locale;
 import java.util.Optional;
-import java.util.function.Function;
+import java.util.OptionalInt;
+import java.util.Set;
 
 @NullMarked
-public record LuckPermsGroup(
-        net.luckperms.api.model.group.Group group,
-        QueryOptions options,
-        @Nullable World world
-) implements Group, MetadataHolder {
-    @Override
-    public Optional<String> getDisplayName() {
-        return Optional.ofNullable(group().getDisplayName(options()));
+final class LuckPermsGroup extends LuckPermsHolder<Group> implements net.thenextlvl.service.permission.Group, Inheritance, Weight, TemporaryData<LuckPermsGroup> {
+    private final String name;
+
+    LuckPermsGroup(final LuckPermsPermissionController controller, final String name, @Nullable final World world, final boolean permanent) {
+        super(controller, world, permanent);
+        this.name = name.toLowerCase(Locale.ROOT);
     }
 
     @Override
-    public Optional<String> getPrefix() {
-        return Optional.ofNullable(group().getCachedData().getMetaData(options()).getPrefix());
+    protected Object key() {
+        return name;
     }
 
     @Override
-    public Optional<String> getPrefix(final int priority) {
-        return Optional.ofNullable(getPrefixes().get(priority));
+    protected Optional<Group> cached() {
+        return Optional.ofNullable(luckPerms.getGroupManager().getGroup(name));
     }
 
     @Override
-    public @Unmodifiable Map<Integer, String> getPrefixes() {
-        return group().getCachedData().getMetaData(options()).getPrefixes();
+    protected Effect<Optional<Group>> load() {
+        return Effect.fromFuture(() -> luckPerms.getGroupManager().loadGroup(name));
     }
 
     @Override
-    public Optional<String> getSuffix() {
-        return Optional.ofNullable(group().getCachedData().getMetaData(options()).getSuffix());
-    }
-
-    @Override
-    public Optional<String> getSuffix(final int priority) {
-        return Optional.ofNullable(getSuffixes().get(priority));
-    }
-
-    @Override
-    public @Unmodifiable Map<Integer, String> getSuffixes() {
-        return group().getCachedData().getMetaData(options()).getSuffixes();
-    }
-
-    @Override
-    public Optional<Integer> getWeight() {
-        final var weight = group().getWeight();
-        return weight.isPresent() ? Optional.of(weight.getAsInt()) : Optional.empty();
+    protected Effect<?> save(final Group group) {
+        return Effect.fromFuture(() -> luckPerms.getGroupManager().saveGroup(group));
     }
 
     @Override
     public String getName() {
-        return group().getName();
+        return name;
     }
 
     @Override
-    public Optional<World> getWorld() {
-        return Optional.ofNullable(world());
+    public LuckPermsGroup in(final World world) {
+        return new LuckPermsGroup(controller, name, world, permanent);
     }
 
     @Override
-    public boolean setDisplayName(@Nullable final String displayName) {
-        final var result = displayName == null
-                ? Nodes.remove(group(), options().context(), NodeType.DISPLAY_NAME::matches)
-                : Nodes.replace(group(), options(), NodeType.DISPLAY_NAME::matches, DisplayNameNode.builder(displayName).context(options().context()).build());
-        Saves.save(group());
-        return result;
+    public LuckPermsGroup permanent() {
+        return new LuckPermsGroup(controller, name, world, true);
     }
 
     @Override
-    public boolean setWeight(final int weight) {
-        final var result = Nodes.replace(group(), options(), NodeType.WEIGHT::matches, WeightNode.builder(weight).context(options().context()).build());
-        Saves.save(group());
-        return result;
+    public Effect<Set<String>> getTemporary() {
+        return temporary();
     }
 
     @Override
-    public boolean setPrefix(@Nullable final String prefix, final int priority) {
-        final var result = prefix == null
-                ? Nodes.remove(group(), options().context(), Nodes.prefix(priority))
-                : Nodes.replace(group(), options(), Nodes.prefix(priority), PrefixNode.builder(prefix, priority).context(options().context()).build());
-        Saves.save(group());
-        return result;
+    public Effect<Boolean> exists() {
+        return read(group -> true).map(exists -> exists.orElse(false));
+    }
+
+    Effect<Boolean> create() {
+        return controller.locks().run(name, load().flatMap(group -> group.isPresent() ? Effect.succeed(false)
+                : Effect.fromFuture(() -> luckPerms.getGroupManager().createAndLoadGroup(name)).map(created -> true)).uninterruptible());
+    }
+
+    Effect<Boolean> delete() {
+        return controller.locks().run(name, load().flatMap(group -> group.isEmpty() ? Effect.succeed(false)
+                : Effect.fromFuture(() -> luckPerms.getGroupManager().deleteGroup(group.get())).map(deleted -> true)).uninterruptible());
     }
 
     @Override
-    public boolean setSuffix(@Nullable final String suffix, final int priority) {
-        final var result = suffix == null
-                ? Nodes.remove(group(), options().context(), Nodes.suffix(priority))
-                : Nodes.replace(group(), options(), Nodes.suffix(priority), SuffixNode.builder(suffix, priority).context(options().context()).build());
-        Saves.save(group());
-        return result;
+    public Effect<Set<String>> getParents() {
+        return read(this::groups).map(groups -> groups.orElseGet(Set::of));
     }
 
     @Override
-    public @Unmodifiable Map<String, Boolean> getPermissions() {
-        return group().getCachedData().getPermissionData().getPermissionMap();
+    public Effect<Boolean> addParent(final String group) {
+        return join(group);
     }
 
     @Override
-    public TriState checkPermission(final String permission) {
-        return switch (group().getCachedData().getPermissionData(options()).checkPermission(permission)) {
-            case Tristate.FALSE -> TriState.FALSE;
-            case Tristate.TRUE -> TriState.TRUE;
-            case Tristate.UNDEFINED -> TriState.NOT_SET;
-        };
+    public Effect<Boolean> removeParent(final String group) {
+        return leave(group);
     }
 
     @Override
-    public boolean addPermission(final String permission) {
-        return setPermission(permission, true);
+    public Effect<OptionalInt> getWeight() {
+        return read(Group::getWeight).map(weight -> weight.orElseGet(OptionalInt::empty));
     }
 
     @Override
-    public boolean removePermission(final String permission) {
-        final var result = Nodes.remove(group(), options().context(), Nodes.permission(permission));
-        Saves.save(group());
-        return result;
-    }
-
-    @Override
-    public boolean setPermission(final String permission, final boolean value) {
-        if (Nodes.has(group(), options().context(), Nodes.permission(permission).and(node -> node.getValue() == value)))
-            return false;
-        final var result = Nodes.replace(group(), options(), Nodes.permission(permission), Node.builder(permission).value(value).context(options().context()).build());
-        Saves.save(group());
-        return result;
-    }
-
-    @Override
-    public <T> Optional<T> getInfoNode(final String key, final Function<@Nullable String, @Nullable T> mapper) {
-        return group().getCachedData().getMetaData(options()).getMetaValue(key, mapper);
-    }
-
-    @Override
-    public boolean setInfoNode(final String key, final String value) {
-        final var result = Nodes.setMeta(group(), options(), key, value);
-        Saves.save(group());
-        return result;
-    }
-
-    @Override
-    public boolean removeInfoNode(final String key) {
-        final var result = Nodes.removeMeta(group(), options(), key);
-        Saves.save(group());
-        return result;
-    }
-
-    @Override
-    public boolean removeInfoNode(final String key, final String value) {
-        final var result = group().data().remove(MetaNode.builder(key, value).context(options().context()).build());
-        Saves.save(group());
-        return result.wasSuccessful();
+    public Effect<Boolean> setWeight(final int weight) {
+        return change(group -> set(group, NodeType.WEIGHT::matches, WeightNode.builder(weight).context(context()).build()));
     }
 }

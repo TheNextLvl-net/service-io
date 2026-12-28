@@ -3,7 +3,6 @@ package net.thenextlvl.diagnostics;
 import net.thenextlvl.effect.Effect;
 import org.jetbrains.annotations.CheckReturnValue;
 import org.jetbrains.annotations.Contract;
-import org.jspecify.annotations.Nullable;
 
 import java.time.Duration;
 import java.util.List;
@@ -20,7 +19,7 @@ import java.util.Set;
  * var diagnostics = Diagnostics.create();
  * diagnostics.addSink(ReportSink.logging(System.getLogger("diagnostics")));
  * diagnostics.register(scenario);
- * diagnostics.schedule(Schedule.after(Duration.ofSeconds(30)).every(Duration.ofMinutes(30))).runAsync();
+ * diagnostics.run(Selection.all()).fork();
  * }</pre>
  */
 public interface Diagnostics {
@@ -134,19 +133,6 @@ public interface Diagnostics {
     @CheckReturnValue
     @Contract(value = "_, _, _ -> new", pure = true)
     Effect<RunReport> run(Selection selection, RunOptions options, ReportSink sink);
-
-    /**
-     * Returns an effect that evaluates the {@link Selection#backgroundSafe() background-safe} scenarios on a
-     * schedule: once after its delay, and again after each interval if it has one, until the effect is cancelled.
-     * Mutating scenarios never run this way, whatever the schedule's options allow. Run it with
-     * {@code runAsync()} and cancel the handle when the plugin is disabled.
-     *
-     * @param schedule when to run
-     * @return an effect that runs until cancelled, or ends after the single run of a schedule without interval
-     */
-    @CheckReturnValue
-    @Contract(value = "_ -> new", pure = true)
-    Effect<@Nullable Void> schedule(Schedule schedule);
 
     /**
      * Returns the scenarios that are running right now, in any run, including those that are cleaning up.

@@ -1,0 +1,9 @@
+{
+  "$schema": "https://github.com/java-package-manager/jpm/releases/latest/download/project.schema.json",
+  "name": "placeholder-api",
+  "dev": {
+    "me.clip:placeholderapi": "^2.12.3",
+    "workspace:providers": "*"
+  },
+  "repositories": ["https://repo.extendedclip.com/content/repositories/placeholderapi/"]
+}

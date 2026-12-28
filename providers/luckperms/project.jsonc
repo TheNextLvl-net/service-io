@@ -3,6 +3,7 @@
   "name": "luckperms",
   "dev": {
     "net.luckperms:api": "^5.5",
-    "workspace:providers": "*"
+    "workspace:providers": "*",
+    "workspace:temporary-data": "*"
   }
 }

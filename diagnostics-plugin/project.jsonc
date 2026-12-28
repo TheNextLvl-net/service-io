@@ -1,0 +1,27 @@
+{
+  "$schema": "https://github.com/java-package-manager/jpm/releases/latest/download/project.schema.json",
+  "name": "diagnostics-plugin",
+  "description": "Tests the providers of ServiceIO on a running server",
+  "package": "bundle",
+  "artifactName": "service-io-diagnostics",
+  "runtime": {
+    "workspace:diagnostics": "*"
+  },
+  "dev": {
+    "io.papermc.paper:paper-api": "26.4+",
+    "org.jetbrains:annotations": "^26.1.0",
+    "org.jspecify:jspecify": "^1.0.0",
+    "workspace:api": "*",
+    "workspace:effect-paper": "*"
+  },
+  "test": {
+    "io.papermc.paper:paper-api": "26.4+",
+    "org.junit.jupiter:junit-jupiter": "^6.0.0",
+    "workspace:api": "*",
+    "workspace:effect": "*"
+  },
+  "repositories": [
+    "https://repo.papermc.io/repository/maven-public/"
+  ],
+  "filter": ["paper-plugin.yml"]
+}

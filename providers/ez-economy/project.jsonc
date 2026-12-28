@@ -1,0 +1,11 @@
+{
+  "$schema": "https://github.com/java-package-manager/jpm/releases/latest/download/project.schema.json",
+  "name": "ez-economy",
+  "dev": {
+    "com.github.ez-plugins.EzEconomy:ezeconomy-bukkit": "3.5.0",
+    "workspace:providers": "*"
+  },
+  "repositories": [
+    "https://jitpack.io"
+  ]
+}

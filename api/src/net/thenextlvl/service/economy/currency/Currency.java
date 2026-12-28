@@ -3,118 +3,151 @@ package net.thenextlvl.service.economy.currency;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.identity.Identity;
 import net.kyori.adventure.text.Component;
+import net.thenextlvl.service.NativeAccess;
 import org.jetbrains.annotations.Contract;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalInt;
 
 /**
- * Represents a read-only view of a currency with support for localization, formatting,
- * and symbolic representation.
+ * A currency of an economy.
+ * <p>
+ * Providers have to implement {@link #getName()} and {@link #format(BigDecimal, Locale)}. Everything else is optional,
+ * because many economies do not know it.
  *
+ * @implSpec All methods answer from memory and may be called from any thread. Two currencies of the same provider with
+ * the same name must be equal, which makes a record a good implementation.
  * @since 3.0.0
  */
-public interface Currency {
+public interface Currency extends NativeAccess {
     /**
-     * Retrieves the unique identifier of the currency.
+     * Returns the name that identifies the currency within its provider.
      *
-     * @return the name of the currency as a string
+     * @return the unique name of the currency
      * @since 3.0.0
      */
     @Contract(pure = true)
     String getName();
 
     /**
-     * Retrieves the currency symbol.
+     * Formats an amount of this currency for display.
      *
-     * @return the currency symbol as a component
+     * @param amount the amount to format
+     * @param locale the locale to format the amount in, which providers may ignore
+     * @return the formatted amount
      * @since 3.0.0
      */
     @Contract(pure = true)
-    Component getSymbol();
+    Component format(BigDecimal amount, Locale locale);
 
     /**
-     * Retrieves the number of fractional digits used for formatting currency amounts.
+     * Formats an amount of this currency in the language of its reader.
      *
-     * @return the number of fractional digits, or empty if amounts are not rounded (unlimited precision)
+     * @param amount   the amount to format
+     * @param audience the reader, {@link Locale#US} is used if their language is unknown
+     * @return the formatted amount
      * @since 3.0.0
      */
     @Contract(pure = true)
-    OptionalInt getFractionalDigits();
-
-    /**
-     * Retrieves the singular display name component of the currency based on the audience's locale.
-     * <p>
-     * If the audience does not specify a locale, {@link Locale#US} is used.
-     *
-     * @param audience the audience whose locale is used to determine the singular display name
-     * @return an {@code Optional} containing the singular display name, or empty
-     * @since 3.0.0
-     */
-    default Optional<Component> getDisplayNameSingular(final Audience audience) {
-        return getDisplayNameSingular(audience.getOrDefault(Identity.LOCALE, Locale.US));
-    }
-
-    /**
-     * Retrieves the singular display name component of the currency for the specified locale.
-     *
-     * @param locale the locale for which the singular display name should be retrieved
-     * @return an {@code Optional} containing the singular display name, or empty
-     * @since 3.0.0
-     */
-    Optional<Component> getDisplayNameSingular(Locale locale);
-
-    /**
-     * Retrieves the plural display name component of the currency based on the audience's locale.
-     * <p>
-     * If the audience does not specify a locale, {@link Locale#US} is used.
-     *
-     * @param audience the audience whose locale is used to determine the plural display name
-     * @return an {@code Optional} containing the plural display name, or empty
-     * @since 3.0.0
-     */
-    default Optional<Component> getDisplayNamePlural(final Audience audience) {
-        return getDisplayNamePlural(audience.getOrDefault(Identity.LOCALE, Locale.US));
-    }
-
-    /**
-     * Retrieves the plural display name component of the currency for the specified locale.
-     *
-     * @param locale the locale for which the plural display name should be retrieved
-     * @return an {@code Optional} containing the plural display name, or empty
-     * @since 3.0.0
-     */
-    Optional<Component> getDisplayNamePlural(Locale locale);
-
-    /**
-     * Creates a {@link CurrencyData} snapshot from this currency's current state.
-     *
-     * @return a currency data instance reflecting this currency's properties
-     * @since 3.0.0
-     */
-    CurrencyData toData();
-
-    /**
-     * Formats the specified amount as a component for the given audience.
-     *
-     * @param amount   the amount to be formatted
-     * @param audience the audience to format the amount for
-     * @return the formatted amount as a component
-     * @see #format(Number, Locale)
-     * @since 3.0.0
-     */
-    default Component format(final Number amount, final Audience audience) {
+    default Component format(final BigDecimal amount, final Audience audience) {
         return format(amount, audience.getOrDefault(Identity.LOCALE, Locale.US));
     }
 
     /**
-     * Formats the specified amount as a component for the given locale.
+     * Returns the symbol of the currency, such as {@code $}.
      *
-     * @param amount the amount to be formatted
-     * @param locale the locale to format the amount in
-     * @return the formatted amount as a component
+     * @return the symbol, or empty if the currency has none
      * @since 3.0.0
      */
-    Component format(Number amount, Locale locale);
+    @Contract(pure = true)
+    default Optional<Component> getSymbol() {
+        return Optional.empty();
+    }
+
+    /**
+     * Returns what one unit of the currency is called, such as {@code Dollar}.
+     *
+     * @param locale the language of the name, which providers may ignore
+     * @return the singular display name, or empty if the currency has none
+     * @since 3.0.0
+     */
+    @Contract(pure = true)
+    default Optional<Component> getDisplayNameSingular(final Locale locale) {
+        return Optional.empty();
+    }
+
+    /**
+     * Returns what several units of the currency are called, such as {@code Dollars}.
+     *
+     * @param locale the language of the name, which providers may ignore
+     * @return the plural display name, or empty if the currency has none
+     * @since 3.0.0
+     */
+    @Contract(pure = true)
+    default Optional<Component> getDisplayNamePlural(final Locale locale) {
+        return Optional.empty();
+    }
+
+    /**
+     * Returns how many digits an amount can have after the decimal point.
+     *
+     * @return the number of digits, or empty if the number is unlimited or unknown
+     * @since 3.0.0
+     */
+    @Contract(pure = true)
+    default OptionalInt getFractionalDigits() {
+        return OptionalInt.empty();
+    }
+
+    /**
+     * Returns the balance new accounts start with.
+     *
+     * @return the start balance, or empty if it is unknown
+     * @since 3.0.0
+     */
+    @Contract(pure = true)
+    default Optional<BigDecimal> getStartBalance() {
+        return Optional.empty();
+    }
+
+    /**
+     * Returns the lowest balance an account can have.
+     *
+     * @return the minimum balance, or empty if there is no limit or it is unknown
+     * @since 3.0.0
+     */
+    @Contract(pure = true)
+    default Optional<BigDecimal> getMinBalance() {
+        return Optional.empty();
+    }
+
+    /**
+     * Returns the highest balance an account can have.
+     *
+     * @return the maximum balance, or empty if there is no limit or it is unknown
+     * @since 3.0.0
+     */
+    @Contract(pure = true)
+    default Optional<BigDecimal> getMaxBalance() {
+        return Optional.empty();
+    }
+
+    /**
+     * Rounds an amount to the {@link #getFractionalDigits() digits} this currency can hold.
+     * <p>
+     * Transactions refuse amounts with more digits, so round the results of calculations such as taxes first.
+     *
+     * @param amount the amount to round
+     * @return the rounded amount
+     * @since 3.0.0
+     */
+    @Contract(pure = true)
+    default BigDecimal round(final BigDecimal amount) {
+        final var digits = getFractionalDigits();
+        if (digits.isEmpty() || amount.stripTrailingZeros().scale() <= digits.getAsInt()) return amount;
+        return amount.setScale(digits.getAsInt(), RoundingMode.HALF_EVEN);
+    }
 }

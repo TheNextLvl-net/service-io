@@ -1,6 +1,6 @@
 # Effects
 
-`Effect<T>` describes work that produces a `T` or fails. It replaces `CompletableFuture` in ServiceIO: it handles errors in one place, says on which thread each step runs, and never loses a failure silently. The design and its trade-offs are in [ADR 17](../docs/adr/0017-effects.md).
+`Effect<T>` describes work that produces a `T` or fails. It replaces `CompletableFuture` in ServiceIO: it handles errors in one place, says on which thread each step runs, and never loses a failure silently. The design and its trade-offs are in [ADR 11](../docs/adr/0011-effects.md).
 
 ## Three things to know
 
@@ -106,6 +106,20 @@ Effect.<Path>callback(resume -> {
 ```java
 Handle<Report> handle = scan.runAsync();
 handle.exit().map(exit -> exit.isSuccess() ? exit.getOrThrow() : Report.unfinished())
+```
+
+**Wait for something that does not call back.**
+
+```java
+Effect.async(() -> api.isSaved(id))
+        .repeatUntil(saved -> saved, Duration.ofMillis(50))
+        .timeout(Duration.ofSeconds(10))
+```
+
+**Run changes of the same thing one after another.** `KeyedLock` replaces locks around code that reads, changes and writes back. It does not block a thread and may be held across steps:
+
+```java
+locks.run(uuid, Effect.async(() -> load(uuid)).thenAsync(points -> save(uuid, points + 1)))
 ```
 
 **Run things in parallel.**

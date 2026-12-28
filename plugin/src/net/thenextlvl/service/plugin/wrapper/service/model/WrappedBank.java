@@ -1,96 +1,35 @@
 package net.thenextlvl.service.plugin.wrapper.service.model;
 
 import net.milkbowl.vault.economy.Economy;
-import net.thenextlvl.service.economy.TransactionResult;
+import net.milkbowl.vault.economy.EconomyResponse;
+import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.economy.bank.Bank;
-import net.thenextlvl.service.economy.currency.Currency;
-import org.bukkit.OfflinePlayer;
-import org.bukkit.World;
-import org.bukkit.plugin.Plugin;
-import org.jetbrains.annotations.Unmodifiable;
+import net.thenextlvl.service.economy.bank.BankAction;
+import net.thenextlvl.service.economy.currency.CurrencyProvider;
+import org.bukkit.Server;
+import org.jspecify.annotations.Nullable;
 
-import java.math.BigDecimal;
-import java.util.Arrays;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
-public final class WrappedBank implements Bank {
-    private static final UUID NIL = new UUID(0, 0);
-
-    private final Economy economy;
-    private final Plugin provider;
+public final class WrappedBank extends WrappedBalance implements Bank {
+    private final @Nullable UUID owner;
+    private final Server server;
     private final String name;
 
-    public WrappedBank(final String name, final Economy economy, final Plugin provider) {
-        this.economy = economy;
+    public WrappedBank(
+            final CurrencyProvider provider, final Economy economy, final Server server,
+            final String name, @Nullable final UUID owner
+    ) {
+        super(provider, economy);
+        this.owner = owner;
+        this.server = server;
         this.name = name;
-        this.provider = provider;
     }
 
     @Override
-    public UUID getOwner() {
-        return Arrays.stream(provider.getServer().getOfflinePlayers())
-                .filter(player -> economy.isBankOwner(name, player).transactionSuccess())
-                .map(OfflinePlayer::getUniqueId)
-                .findAny()
-                .orElse(NIL);
-    }
-
-    @Override
-    public Optional<World> getWorld() {
-        return Optional.empty();
-    }
-
-    @Override
-    public BigDecimal getBalance(final Currency currency) {
-        if (!canHold(currency)) throw new IllegalArgumentException("Currency not supported: " + currency);
-        return new BigDecimal(economy.bankBalance(name).balance);
-    }
-
-    @Override
-    public TransactionResult deposit(final Number amount, final Currency currency) {
-        return AccountLocks.withLock(economy, name, currency, amount, () -> {
-            if (!canHold(currency)) return TransactionResult.unsupported(currency);
-            final var response = economy.bankDeposit(name, amount.doubleValue());
-            return new TransactionResult(currency, amount, response.balance, switch (response.type) {
-                case SUCCESS -> TransactionResult.Status.SUCCESS;
-                case FAILURE, NOT_IMPLEMENTED -> TransactionResult.Status.FAILURE;
-            });
-        });
-    }
-
-    @Override
-    public TransactionResult withdraw(final Number amount, final Currency currency) {
-        return AccountLocks.withLock(economy, name, currency, amount, () -> {
-            if (!canHold(currency)) return TransactionResult.unsupported(currency);
-            final var response = economy.bankWithdraw(name, amount.doubleValue());
-            return new TransactionResult(currency, amount, response.balance, switch (response.type) {
-                case SUCCESS -> TransactionResult.Status.SUCCESS;
-                case FAILURE -> response.amount > response.balance
-                        ? TransactionResult.Status.INSUFFICIENT_FUNDS
-                        : TransactionResult.Status.FAILURE;
-                case NOT_IMPLEMENTED -> TransactionResult.Status.FAILURE;
-            });
-        });
-    }
-
-    @Override
-    public TransactionResult setBalance(final Number balance, final Currency currency) {
-        return AccountLocks.withLock(economy, name, currency, balance, () -> {
-            if (!canHold(currency)) return TransactionResult.unsupported(currency);
-            final var current = getBalance(currency);
-            final var difference = balance.doubleValue() - current.doubleValue();
-            if (difference > 0) return deposit(difference, currency);
-            else if (difference < 0) return withdraw(-difference, currency);
-            return new TransactionResult(currency, balance, current, TransactionResult.Status.SUCCESS);
-        });
-    }
-
-    @Override
-    public boolean canHold(final Currency currency) {
-        return currency instanceof WrappedCurrency(final Economy wrapped) && wrapped == economy;
+    public String getId() {
+        return name;
     }
 
     @Override
@@ -99,50 +38,51 @@ public final class WrappedBank implements Bank {
     }
 
     @Override
-    public @Unmodifiable Set<UUID> getMembers() {
-        return Arrays.stream(provider.getServer().getOfflinePlayers())
-                .filter(player -> economy.isBankMember(name, player).transactionSuccess())
-                .map(OfflinePlayer::getUniqueId)
-                .collect(Collectors.toUnmodifiableSet());
+    public Optional<UUID> getOwner() {
+        return Optional.ofNullable(owner);
     }
 
     @Override
-    public boolean addMember(final UUID uuid) {
-        return false;
+    public Effect<Boolean> isAllowed(final UUID player, final BankAction action) {
+        return Effect.of(() -> {
+            final var offline = server.getOfflinePlayer(player);
+            return economy.isBankOwner(name, offline).transactionSuccess()
+                    || economy.isBankMember(name, offline).transactionSuccess();
+        });
     }
 
     @Override
-    public boolean isMember(final UUID uuid) {
-        return economy.isBankMember(name, provider.getServer().getOfflinePlayer(uuid)).transactionSuccess();
+    protected Object lock() {
+        return name;
     }
 
     @Override
-    public boolean removeMember(final UUID uuid) {
-        return false;
+    protected boolean find() {
+        return exists(economy, name);
+    }
+
+    /**
+     * Vault cannot tell whether a bank exists. Some economies answer with a balance of zero for every name, but refuse
+     * to compare the balance of a bank that does not exist.
+     */
+    public static boolean exists(final Economy economy, final String name) {
+        final var response = economy.bankBalance(name);
+        return response.transactionSuccess() && (response.balance != 0
+                || economy.bankHas(name, 0).type != EconomyResponse.ResponseType.FAILURE);
     }
 
     @Override
-    public boolean setOwner(final UUID uuid) {
-        return false;
+    protected double balance() {
+        return economy.bankBalance(name).balance;
     }
 
     @Override
-    public boolean canDeposit(final OfflinePlayer player, final Number amount, final Currency currency) {
-        return economy.isBankOwner(getName(), player).transactionSuccess();
+    protected EconomyResponse requestDeposit(final double amount) {
+        return economy.bankDeposit(name, amount);
     }
 
     @Override
-    public boolean canDeposit(final UUID uuid, final Number amount, final Currency currency) {
-        return canDeposit(provider.getServer().getOfflinePlayer(uuid), amount, currency);
-    }
-
-    @Override
-    public boolean canWithdraw(final OfflinePlayer player, final Number amount, final Currency currency) {
-        return economy.isBankOwner(getName(), player).transactionSuccess();
-    }
-
-    @Override
-    public boolean canWithdraw(final UUID uuid, final Number amount, final Currency currency) {
-        return canWithdraw(provider.getServer().getOfflinePlayer(uuid), amount, currency);
+    protected EconomyResponse requestWithdrawal(final double amount) {
+        return economy.bankWithdraw(name, amount);
     }
 }

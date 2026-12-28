@@ -1,0 +1,12 @@
+{
+  "$schema": "https://github.com/java-package-manager/jpm/releases/latest/download/project.schema.json",
+  "name": "prism",
+  "dev": {
+    "maven.modrinth:prism": "K6DsX6Ko",
+    "workspace:player-names": "*",
+    "workspace:providers": "*"
+  },
+  "repositories": [
+    "https://api.modrinth.com/maven"
+  ]
+}

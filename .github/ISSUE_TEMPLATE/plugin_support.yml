@@ -1,0 +1,85 @@
+name: Plugin support
+description: Request native support for a plugin
+title: "Support "
+type: feature
+labels:
+  - enhancement
+assignees:
+  - NonSwag
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for suggesting a plugin that ServiceIO should support natively!
+        Economy, permission and chat plugins that support Vault or VaultUnlocked already work without native support.
+        If a plugin does not recognize ServiceIO as Vault, report an incompatible plugin instead.
+        For questions and updates feel free to join [our Discord server](https://thenextlvl.net/discord).
+
+  - type: input
+    attributes:
+      label: The name of the plugin
+    validations:
+      required: true
+
+  - type: dropdown
+    attributes:
+      label: What does the plugin provide?
+      description: Select everything that ServiceIO should support.
+      multiple: true
+      options:
+        - Protection (regions, claims, towns, islands, locked blocks...)
+        - Block logs
+        - Economy
+        - Banks
+        - Permissions and groups
+        - Chat (prefixes and suffixes)
+        - Holograms
+        - NPCs
+        - Placeholders
+        - Something else
+    validations:
+      required: true
+
+  - type: input
+    attributes:
+      label: Download link
+      description: Where can the plugin be downloaded? (Modrinth, Hangar, SpigotMC, GitHub...)
+    validations:
+      required: true
+
+  - type: input
+    attributes:
+      label: Link to the source code
+      description: Leave this empty if the plugin is not open source.
+
+  - type: input
+    attributes:
+      label: Link to the API or developer documentation
+      description: ServiceIO only wraps what a plugin offers, so the plugin needs an API that other plugins can use.
+
+  - type: dropdown
+    attributes:
+      label: Is the plugin free?
+      description: We have to be able to test the plugin. Plugins that are only available for money cannot be supported.
+      options:
+        - Yes, it can be downloaded for free
+        - The download is paid, but it is open source and can be built for free
+        - No, it is only available for money
+        - I don't know
+    validations:
+      required: true
+
+  - type: checkboxes
+    attributes:
+      label: Checklist
+      description: Make sure you have followed each of the steps outlined here.
+      options:
+        - label: The plugin is not supported yet, and nobody else has requested it.
+          required: true
+        - label: The plugin is still maintained and works on a recent version of Paper.
+          required: true
+
+  - type: textarea
+    attributes:
+      label: Anything else?
+      description: You can provide additional context below, for example what you want to use the support for.

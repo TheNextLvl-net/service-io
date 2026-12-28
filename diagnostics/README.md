@@ -1,18 +1,29 @@
 # Diagnostics
 
-Diagnostics check services before something goes wrong. A **scenario** is a named sequence of steps, each one an `Effect` with a deadline. ServiceIO runs the safe scenarios in the background, at startup and then at an interval, and runs all of them on request. Every problem reaches the server owner: a failed or timed-out step, a skipped run, and above all a cleanup that could not remove what a scenario created. The design and its trade-offs are in [ADR 18](../docs/adr/0018-diagnostics.md); the effect API is explained in the [effect README](../effect/README.md).
+Diagnostics check services on a running server. A **scenario** is a named sequence of steps, each one an `Effect` with a deadline.
 
-## Getting the instance in ServiceIO
+## Testing the providers on a server
 
-ServiceIO creates one `Diagnostics` instance when it is enabled and registers it in Bukkit's `ServicesManager`, the same way it exposes its services. The type comes with the ServiceIO API (`net.thenextlvl:service-io`), which depends on this module. Load it in `onEnable`, after ServiceIO was enabled (declare ServiceIO as a dependency that loads before your plugin), and unregister your scenarios in `onDisable`:
+Install ServiceIO-Diagnostics next to ServiceIO. It brings scenarios for every category of services and runs them when you ask for it:
+
+| Command                              | What it tests                            |
+| ------------------------------------ | ---------------------------------------- |
+| `/service-test`                      | Every provider                           |
+| `/service-test <service> [provider]` | The best or the given provider           |
+| `/service-test subject <subject>`    | One subject, also those of other plugins |
+
+The scenarios create and delete accounts, groups, holograms and more, so use a test server if you can. Scenarios that change real players or data only run with `--mutating` at the end. The permission is `service.test`.
+
+## Adding scenarios of your plugin
+
+ServiceIO-Diagnostics registers its `Diagnostics` in Bukkit's `ServicesManager`. Compile against `net.thenextlvl.services:diagnostics` and the ServiceIO API, and declare the plugin `ServiceIO-Diagnostics` as an optional dependency that loads before yours:
 
 ```java
 private Registration registration;
 
 @Override
 public void onEnable() {
-    var diagnostics = getServer().getServicesManager().load(Diagnostics.class);
-    if (diagnostics != null) registration = diagnostics.register(lifecycle(bank));
+    if (getServer().getPluginManager().isPluginEnabled("ServiceIO-Diagnostics")) registration = Scenarios.register(this);
 }
 
 @Override
@@ -21,7 +32,7 @@ public void onDisable() {
 }
 ```
 
-ServiceIO runs your scenarios with its own: the background-safe ones in the background, all of them with `/service test`, and `/service test subject <subject>` for one subject. Their problems reach the console and administrators with `service.diagnostics.notify`. Choose a subject that names your plugin or service, such as `"bank: MyBank"`; ServiceIO's own subjects are `<service>: <provider>` for the services it knows, for example `"economy: EssentialsX"`.
+`Scenarios` is a class of yours that calls `getServicesManager().load(Diagnostics.class).register(...)`. Keep it separate, since the classes only exist if the plugin is installed. Choose a subject that names your plugin or provider.
 
 ## Writing a scenario
 
@@ -83,7 +94,7 @@ registration.unregister();
   - `selfCleaning()` creates disposable state and removes it; it needs at least one cleanup step.
   - `mutating()` touches real data and only runs when someone explicitly asks for it.
 
-  Background runs execute read-only and self-cleaning scenarios only.
+  Runs only execute mutating scenarios if they are told to.
 
 - **Steps** run in order. `setup` prepares, `step` checks, and `check` is a step without an effect (`scope -> Expect.that(...)`). A step passes if its effect succeeds in time. The first step that fails or times out ends the scenario, and later steps are reported as not run.
 - **Optional steps.** `.onlyIf(scope -> ..., "reason")` after a step runs it only if the condition holds, for example a capability the provider claims. Otherwise the step is `SKIPPED` with the reason and the scenario goes on. A condition that throws fails the step.
@@ -99,7 +110,7 @@ Every step starts on an async worker. Use `Effect.sync(...)` or `Effect.on(conte
 
 ### Keeping scenarios idempotent
 
-A scenario must be able to run every few minutes without leaving a trace or changing its own outcome:
+A scenario must be able to run again and again without leaving a trace or changing its own outcome:
 
 - Create disposable state under random ids, and check first that nothing exists for them.
 - Remove everything in keyed cleanup steps, and add a last cleanup step that checks that it is really gone.
@@ -112,12 +123,7 @@ A scenario must be able to run every few minutes without leaving a trace or chan
 Diagnostics diagnostics = Diagnostics.create();
 diagnostics.addSink(ReportSink.logging(System.getLogger("ServiceIO")));
 
-// in the background: 30 seconds after start, then every 30 minutes
-Handle<?> background = diagnostics.schedule(
-        Schedule.after(Duration.ofSeconds(30)).every(Duration.ofMinutes(30))).runAsync();
-background.cancel(); // onDisable
-
-// on request, including mutating scenarios, with an extra sink for the command sender
+// including mutating scenarios, with an extra sink for the command sender
 diagnostics.run(Selection.subject("economy: " + bank.name()), RunOptions.defaults().allowMutating(), senderSink)
         .fork();
 ```

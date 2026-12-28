@@ -19,6 +19,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -602,10 +603,10 @@ public abstract class Effect<T extends @Nullable Object> {
      * Runs this effect again after a failure, up to {@code times} more times. Interruptions are not retried.
      *
      * @param times how often to retry at most
-     * @return a new effect
+     * @return the retrying effect
      */
     @CheckReturnValue
-    @Contract(value = "_ -> new", pure = true)
+    @Contract(pure = true)
     public final Effect<T> retry(final int times) {
         return retry(times, Duration.ZERO);
     }
@@ -616,10 +617,10 @@ public abstract class Effect<T extends @Nullable Object> {
      *
      * @param times how often to retry at most
      * @param delay how long to wait before each retry
-     * @return a new effect
+     * @return the retrying effect
      */
     @CheckReturnValue
-    @Contract(value = "_, _ -> new", pure = true)
+    @Contract(pure = true)
     public final Effect<T> retry(final int times, final Duration delay) {
         if (times < 0) throw new IllegalArgumentException("times must not be negative: " + times);
         Objects.requireNonNull(delay, "delay");
@@ -628,6 +629,24 @@ public abstract class Effect<T extends @Nullable Object> {
             final var again = retry(times - 1, delay);
             return delay.isZero() || delay.isNegative() ? again : sleep(delay).andThen(again);
         }, Effect::succeed, false);
+    }
+
+    /**
+     * Runs this effect again until it produces a value that matches, waiting between the runs. A failure ends it.
+     * Combine it with {@link #timeout(Duration)}, there is no limit otherwise.
+     *
+     * @param condition whether the value is the one waited for
+     * @param interval  how long to wait before each further run
+     * @return a new effect that produces the matching value
+     */
+    @CheckReturnValue
+    @Contract(value = "_, _ -> new", pure = true)
+    public final Effect<T> repeatUntil(final Predicate<? super T> condition, final Duration interval) {
+        Objects.requireNonNull(condition, "condition");
+        Objects.requireNonNull(interval, "interval");
+        return flatMap(value -> condition.test(value)
+                ? succeed(value)
+                : sleep(interval).andThen(repeatUntil(condition, interval)));
     }
 
     /**
@@ -669,12 +688,29 @@ public abstract class Effect<T extends @Nullable Object> {
         Objects.requireNonNull(finalizer, "finalizer");
         final var protectedFinalizer = new Op.Uninterruptible<>(finalizer);
         return new Op.Fold<>(this,
-                cause -> new Op.Fold<>(protectedFinalizer, problem -> {
+                cause -> new Op.Uninterruptible<>(new Op.Fold<>(protectedFinalizer, problem -> {
                     if (problem.error() != cause.error()) cause.error().addSuppressed(problem.error());
                     return new Op.Fail<>(cause);
-                }, ignored -> new Op.Fail<>(cause), true),
-                value -> new Op.Fold<>(protectedFinalizer, Op.Fail::new, ignored -> succeed(value), true),
+                }, ignored -> new Op.Fail<>(cause), true)),
+                value -> new Op.Uninterruptible<>(new Op.Fold<>(protectedFinalizer, Op.Fail::new, ignored -> succeed(value), true)),
                 true);
+    }
+
+    /**
+     * Protects this effect from interruption: once it has started, an interruption, for example by a timeout or a
+     * closing runtime, takes effect after it has ended. Use it for steps that must not be separated, such as
+     * taking money from one account and adding it to another, and keep it short: closing the runtime waits for it, but
+     * only for a few seconds.
+     * <p>
+     * An interruption inside of it can only come from something it waits for, such as a cancelled future, so
+     * {@link #catchAll} and {@link #exit} handle it like any other failure.
+     *
+     * @return a new effect
+     */
+    @CheckReturnValue
+    @Contract(value = "-> new", pure = true)
+    public final Effect<T> uninterruptible() {
+        return new Op.Uninterruptible<>(this);
     }
 
     /**
@@ -727,11 +763,18 @@ public abstract class Effect<T extends @Nullable Object> {
      */
     public final T await(final Duration timeout) throws EffectException {
         Objects.requireNonNull(timeout, "timeout");
+        final var runtime = EffectRuntime.current();
+        if (this instanceof final Op.Succeed<T> succeed && !runtime.isClosed()) return succeed.value;
+        if (this instanceof final Op.Call<T> call && !runtime.isClosed()) return Effects.call(call.callable);
         final var deadline = System.nanoTime() + Timer.saturatedNanos(timeout);
         final var awaiter = new Awaiter();
-        final var fiber = Fiber.root(this, EffectRuntime.current(), Fiber.Mode.CHILD, awaiter);
-        fiber.start();
-        return Effects.await(fiber, awaiter, deadline, timeout, true);
+        final var fiber = new Fiber<>(this, runtime, Fiber.Mode.CHILD, null, awaiter);
+        fiber.startDirectly();
+        final var exit = fiber.exitNow();
+        if (exit == null) return Effects.await(fiber, awaiter, deadline, timeout, true);
+        fiber.detach(awaiter);
+        awaiter.close();
+        return exit.getOrThrow();
     }
 
     /**

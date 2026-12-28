@@ -127,6 +127,19 @@ class ContextTest extends EffectTestBase {
     }
 
     @Test
+    void waitingReturnsToAContextTheCallerWasAlreadyIn() throws Exception {
+        final var executor = Executors.newSingleThreadExecutor(runnable -> new Thread(runnable, "owner"));
+        final var owner = Context.of("owner", executor, () -> thread().equals("owner"));
+        try {
+            assertEquals("owner", executor.submit(() -> Effect.on(owner, EffectTestBase::thread)
+                    .flatMap(ignored -> Effect.sleep(Duration.ofMillis(10)).map(done -> thread()))
+                    .await(WAIT)).get(10, TimeUnit.SECONDS));
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
     void sleepWithoutContextContinuesOnAsync() {
         final var name = Effect.sleep(Duration.ofMillis(10)).map(ignored -> thread()).await(WAIT);
         assertTrue(name.startsWith("fake-async-"), name);

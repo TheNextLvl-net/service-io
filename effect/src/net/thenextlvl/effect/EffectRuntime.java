@@ -3,6 +3,7 @@ package net.thenextlvl.effect;
 import org.jetbrains.annotations.Contract;
 import org.jspecify.annotations.Nullable;
 
+import java.time.Duration;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -20,6 +21,7 @@ import java.util.function.Consumer;
  * is run, for its whole run. {@link #close() Closing} a runtime interrupts every effect still running on it.
  */
 public final class EffectRuntime implements AutoCloseable {
+    private static final Duration CLOSE_TIMEOUT = Duration.ofSeconds(5);
     private static final Context ASYNC = Context.of("async",
             Executors.newThreadPerTaskExecutor(Thread.ofVirtual().name("effect-async-", 0).factory()));
     private static final EffectRuntime DEFAULT = builder().build();
@@ -77,13 +79,40 @@ public final class EffectRuntime implements AutoCloseable {
      * Uninstalls this runtime if it is installed and interrupts every effect still running on it. Effects that
      * resume afterwards fail with an interruption instead of running further steps; failures nobody observes are
      * reported. Closing twice does nothing.
+     * <p>
+     * Waits up to five seconds for {@link Effect#uninterruptible() uninterruptible} effects, and runs their steps for
+     * the context of the calling thread in the meantime.
      */
     @Override
     public void close() {
         if (closed) return;
         closed = true;
         INSTALLED.compareAndSet(this, null);
-        for (final var fiber : fibers) fiber.interrupt("The effect runtime is closed");
+        for (final var fiber : fibers) if (!fiber.isShielded()) fiber.interrupt("The effect runtime is closed");
+        final var deadline = System.nanoTime() + CLOSE_TIMEOUT.toNanos();
+        try {
+            for (final var fiber : fibers) if (fiber.isProtected() && !fiber.isShielded()) finish(fiber, deadline);
+        } catch (final InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private static void finish(final Fiber<?> fiber, final long deadline) throws InterruptedException {
+        final var awaiter = new Awaiter();
+        fiber.attach(awaiter);
+        fiber.onDone(awaiter::wake);
+        try {
+            awaiter.await(fiber, deadline);
+        } finally {
+            fiber.detach(awaiter);
+        }
+    }
+
+    /**
+     * Runs async steps of protected fibers after the runtime was closed, when the async context may reject them.
+     */
+    static void dispatchAfterClose(final Runnable task, final Consumer<? super Throwable> rejected) {
+        ASYNC.dispatch(task, rejected);
     }
 
     /**
@@ -127,7 +156,8 @@ public final class EffectRuntime implements AutoCloseable {
     }
 
     /**
-     * Returns how many effects are running on this runtime.
+     * Returns how many effects are running on this runtime. An {@link Effect#await(java.time.Duration) awaited} effect
+     * counts from the moment it has to wait for something.
      *
      * @return the number of running effects, including the parts {@link Effect#all} runs in parallel
      */
@@ -145,7 +175,7 @@ public final class EffectRuntime implements AutoCloseable {
 
     boolean register(final Fiber<?> fiber) {
         fibers.add(fiber);
-        if (!closed) return true;
+        if (!closed || fiber.isShielded()) return true;
         fibers.remove(fiber);
         return false;
     }

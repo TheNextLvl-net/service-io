@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.Optional;
 
 @DoNotWrap
+@SuppressWarnings("deprecation")
 public final class SuperPermsPermission extends Permission {
     private final Plugin plugin;
 

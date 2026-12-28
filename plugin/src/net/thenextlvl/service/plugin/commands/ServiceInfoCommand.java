@@ -10,23 +10,25 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.milkbowl.vault.chat.Chat;
 import net.milkbowl.vault.economy.Economy;
 import net.milkbowl.vault.permission.Permission;
+import net.milkbowl.vault2.chat.ChatUnlocked;
+import net.milkbowl.vault2.permission.PermissionUnlocked;
 import net.thenextlvl.service.Controller;
+import net.thenextlvl.service.blocklog.BlockLogController;
 import net.thenextlvl.service.character.CharacterController;
-import net.thenextlvl.service.chat.ChatController;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.bank.BankController;
-import net.thenextlvl.service.group.GroupController;
 import net.thenextlvl.service.hologram.HologramController;
 import net.thenextlvl.service.permission.PermissionController;
+import net.thenextlvl.service.placeholder.PlaceholderController;
 import net.thenextlvl.service.plugin.ServicePlugin;
 import net.thenextlvl.service.plugin.commands.brigadier.SimpleCommand;
 import net.thenextlvl.service.plugin.wrapper.Wrapper;
+import net.thenextlvl.service.protection.ProtectionController;
 import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.ServicePriority;
 import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -61,12 +63,13 @@ final class ServiceInfoCommand extends SimpleCommand {
         final var command = new ServiceInfoCommand(plugin);
         return command.create()
                 .then(Commands.literal("banks").executes(command::infoBanks))
+                .then(Commands.literal("block-logs").executes(command::infoBlockLogs))
                 .then(Commands.literal("characters").executes(command::infoCharacters))
-                .then(Commands.literal("chat").executes(command::infoChat))
                 .then(Commands.literal("economy").executes(command::infoEconomy))
-                .then(Commands.literal("groups").executes(command::infoGroups))
                 .then(Commands.literal("holograms").executes(command::infoHolograms))
                 .then(Commands.literal("permissions").executes(command::infoPermissions))
+                .then(Commands.literal("placeholders").executes(command::infoPlaceholders))
+                .then(Commands.literal("protections").executes(command::infoProtections))
                 .executes(command);
     }
 
@@ -76,52 +79,45 @@ final class ServiceInfoCommand extends SimpleCommand {
                 Placeholder.parsed("version", plugin.getPluginMeta().getVersion()));
 
         infoBanks(context);
+        infoBlockLogs(context);
         infoCharacters(context);
-        infoChat(context);
         infoEconomy(context);
-        infoGroups(context);
         infoHolograms(context);
         infoPermissions(context);
+        infoPlaceholders(context);
+        infoProtections(context);
 
         return SINGLE_SUCCESS;
     }
 
-    private <C extends Controller, V, U> int info(
-            final CommandContext<CommandSourceStack> context, final Class<C> type,
-            @Nullable final Class<V> vault, @Nullable final Class<U> vaultUnlocked,
-            @Nullable final Function<V, String> vaultMapper,
-            @Nullable final Function<U, String> vaultUnlockedMapper
+    private <C extends Controller> int info(
+            final CommandContext<CommandSourceStack> context, final Class<C> type, final ServiceSource... legacy
     ) {
-        final var sender = context.getSource().getSender();
-        final var sources = new ArrayList<ServiceSource>();
-
-        sources.add(source(type, "ServiceIO", Controller::getName));
-        if (vault != null && vaultMapper != null)
-            sources.add(source(vault, "Vault", vaultMapper));
-        if (vaultUnlocked != null && vaultUnlockedMapper != null)
-            sources.add(source(vaultUnlocked, "VaultUnlocked", vaultUnlockedMapper));
-
-        sendServiceInfo(sender, buildSection(type, sources));
+        final var sources = Stream.concat(Stream.of(source(type, "ServiceIO", Controller::getName)), Stream.of(legacy)).toList();
+        sendServiceInfo(context.getSource().getSender(), buildSection(type, sources));
         return SINGLE_SUCCESS;
     }
+
 
     private static final Map<Class<? extends Controller>, String> translations = Map.ofEntries(
             Map.entry(BankController.class, "service.name.bank"),
+            Map.entry(BlockLogController.class, "service.name.block-log"),
             Map.entry(CharacterController.class, "service.name.character"),
-            Map.entry(ChatController.class, "service.name.chat"),
             Map.entry(EconomyController.class, "service.name.economy"),
-            Map.entry(GroupController.class, "service.name.group"),
             Map.entry(HologramController.class, "service.name.hologram"),
-            Map.entry(PermissionController.class, "service.name.permission")
+            Map.entry(PermissionController.class, "service.name.permission"),
+            Map.entry(PlaceholderController.class, "service.name.placeholder"),
+            Map.entry(ProtectionController.class, "service.name.protection")
     );
     private static final Map<Class<? extends Controller>, String> sectionTranslations = Map.ofEntries(
             Map.entry(BankController.class, "service.section.type.bank"),
+            Map.entry(BlockLogController.class, "service.section.type.block-log"),
             Map.entry(CharacterController.class, "service.section.type.character"),
-            Map.entry(ChatController.class, "service.section.type.chat"),
             Map.entry(EconomyController.class, "service.section.type.economy"),
-            Map.entry(GroupController.class, "service.section.type.group"),
             Map.entry(HologramController.class, "service.section.type.hologram"),
-            Map.entry(PermissionController.class, "service.section.type.permission")
+            Map.entry(PermissionController.class, "service.section.type.permission"),
+            Map.entry(PlaceholderController.class, "service.section.type.placeholder"),
+            Map.entry(ProtectionController.class, "service.section.type.protection")
     );
 
     static Component translate(final ServicePlugin plugin, final Audience audience, final Class<? extends Controller> type) {
@@ -137,37 +133,43 @@ final class ServiceInfoCommand extends SimpleCommand {
     }
 
     private int infoBanks(final CommandContext<CommandSourceStack> context) {
-        return info(context, BankController.class, null, null, null, null);
+        return info(context, BankController.class);
+    }
+
+    private int infoBlockLogs(final CommandContext<CommandSourceStack> context) {
+        return info(context, BlockLogController.class);
     }
 
     private int infoCharacters(final CommandContext<CommandSourceStack> context) {
-        return info(context, CharacterController.class, null, null, null, null);
-    }
-
-    private int infoChat(final CommandContext<CommandSourceStack> context) {
-        return info(context, ChatController.class,
-                Chat.class, net.milkbowl.vault2.chat.Chat.class,
-                Chat::getName, net.milkbowl.vault2.chat.Chat::getName);
+        return info(context, CharacterController.class);
     }
 
     private int infoEconomy(final CommandContext<CommandSourceStack> context) {
         return info(context, EconomyController.class,
-                Economy.class, net.milkbowl.vault2.economy.Economy.class,
-                Economy::getName, net.milkbowl.vault2.economy.Economy::getName);
-    }
-
-    private int infoGroups(final CommandContext<CommandSourceStack> context) {
-        return info(context, GroupController.class, null, null, null, null);
+                source(Economy.class, "Vault", Economy::getName),
+                source(net.milkbowl.vault2.economy.Economy.class, "VaultUnlocked", net.milkbowl.vault2.economy.Economy::getName));
     }
 
     private int infoHolograms(final CommandContext<CommandSourceStack> context) {
-        return info(context, HologramController.class, null, null, null, null);
+        return info(context, HologramController.class);
     }
 
     private int infoPermissions(final CommandContext<CommandSourceStack> context) {
         return info(context, PermissionController.class,
-                Permission.class, net.milkbowl.vault2.permission.Permission.class,
-                Permission::getName, net.milkbowl.vault2.permission.Permission::getName);
+                source(Permission.class, "Vault", Permission::getName),
+                source(Chat.class, "Vault Chat", Chat::getName),
+                source(net.milkbowl.vault2.permission.Permission.class, "VaultUnlocked", net.milkbowl.vault2.permission.Permission::getName),
+                source(net.milkbowl.vault2.chat.Chat.class, "VaultUnlocked Chat", net.milkbowl.vault2.chat.Chat::getName),
+                source(PermissionUnlocked.class, "PermissionUnlocked", PermissionUnlocked::getName),
+                source(ChatUnlocked.class, "ChatUnlocked", ChatUnlocked::getName));
+    }
+
+    private int infoPlaceholders(final CommandContext<CommandSourceStack> context) {
+        return info(context, PlaceholderController.class);
+    }
+
+    private int infoProtections(final CommandContext<CommandSourceStack> context) {
+        return info(context, ProtectionController.class);
     }
 
     private <C extends Controller> ServiceSection buildSection(

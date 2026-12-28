@@ -3,7 +3,10 @@
   "name": "fancy-holograms-v2",
   "dev": {
     "de.oliver:FancyHolograms": "^2.10.0",
+    "workspace:effect-paper": "*",
     "workspace:providers": "*"
   },
-  "repositories": ["https://repo.fancyinnovations.com/releases"]
+  "repositories": [
+    "https://repo.fancyinnovations.com/releases"
+  ]
 }

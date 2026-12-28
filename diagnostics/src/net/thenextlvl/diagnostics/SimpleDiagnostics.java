@@ -119,18 +119,6 @@ final class SimpleDiagnostics implements Diagnostics {
     }
 
     @Override
-    public Effect<@Nullable Void> schedule(final Schedule schedule) {
-        Objects.requireNonNull(schedule, "schedule");
-        final var options = schedule.options().maxImpact().isBackgroundSafe()
-                ? schedule.options()
-                : schedule.options().withMaxImpact(Impact.SELF_CLEANING);
-        final Effect<@Nullable Void> once = run(Selection.backgroundSafe(), options).map(ignored -> null);
-        final var interval = schedule.interval();
-        final var runs = interval == null ? once : repeat(once, interval);
-        return schedule.delay().isZero() ? runs : Effect.sleep(schedule.delay()).andThen(runs);
-    }
-
-    @Override
     public List<Scenario> running() {
         return List.copyOf(active.values());
     }
@@ -156,9 +144,5 @@ final class SimpleDiagnostics implements Diagnostics {
                 }
             }
         }
-    }
-
-    private static Effect<@Nullable Void> repeat(final Effect<@Nullable Void> once, final Duration interval) {
-        return once.andThen(Effect.sleep(interval)).andThen(Effect.defer(() -> repeat(once, interval)));
     }
 }

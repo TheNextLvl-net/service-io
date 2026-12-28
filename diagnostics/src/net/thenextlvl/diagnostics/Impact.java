@@ -3,8 +3,8 @@ package net.thenextlvl.diagnostics;
 import org.jetbrains.annotations.Contract;
 
 /**
- * What a scenario does to the data of the service it checks. Background and startup runs only execute scenarios
- * that are {@link #isBackgroundSafe() background-safe}.
+ * What a scenario does to the data of the service it checks. A run only executes {@link #MUTATING} scenarios if it is told
+ * to.
  */
 public enum Impact {
     /**
@@ -17,12 +17,12 @@ public enum Impact {
      */
     SELF_CLEANING,
     /**
-     * The scenario touches real data. It only runs when a run explicitly allows it, never in the background.
+     * The scenario touches real data. It only runs when a run explicitly allows it.
      */
     MUTATING;
 
     /**
-     * Returns whether scenarios with this impact may run unattended, in the background or at startup.
+     * Returns whether scenarios with this impact may run unattended.
      *
      * @return {@code true} for {@link #READ_ONLY} and {@link #SELF_CLEANING}
      */

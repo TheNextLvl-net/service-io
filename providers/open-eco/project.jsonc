@@ -1,0 +1,8 @@
+{
+  "$schema": "https://github.com/java-package-manager/jpm/releases/latest/download/project.schema.json",
+  "name": "open-eco",
+  "dev": {
+    "github:Alexteens24/OpenEco/api": "v1.8.0-snapshot",
+    "workspace:providers": "*"
+  }
+}

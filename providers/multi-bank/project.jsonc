@@ -1,0 +1,11 @@
+{
+  "$schema": "https://github.com/java-package-manager/jpm/releases/latest/download/project.schema.json",
+  "name": "multi-bank",
+  "dev": {
+    "maven.modrinth:multibank": "2.2.0+mc26.4",
+    "workspace:providers": "*"
+  },
+  "repositories": [
+    "https://api.modrinth.com/maven"
+  ]
+}

@@ -1,0 +1,18 @@
+name: "ServiceIO-Diagnostics"
+version: "${version}"
+api-version: "1.21"
+main: "net.thenextlvl.service.diagnostics.DiagnosticsPlugin"
+description: "Tests the providers of ServiceIO on a running server"
+authors: ["NonSwag"]
+website: "${url}"
+folia-supported: true
+dependencies:
+  server:
+    ServiceIO:
+      load: "BEFORE"
+      required: true
+      join-classpath: true
+permissions:
+  service.test:
+    description: "Grants access to /service-test"
+    default: "op"

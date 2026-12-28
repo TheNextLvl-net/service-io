@@ -1,0 +1,14 @@
+{
+  "$schema": "https://github.com/java-package-manager/jpm/releases/latest/download/project.schema.json",
+  "name": "red-protect",
+  "dev": {
+    "io.github.fabiozumbi12.RedProtect:RedProtect-Spigot": {
+      "version": "8.1.2",
+      "exclude": [
+        "br.net.fabiozumbi12.UltimateChat",
+        "org.spongepowered"
+      ]
+    },
+    "workspace:providers": "*"
+  }
+}
