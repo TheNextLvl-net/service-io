@@ -138,5 +138,7 @@
       { "name": "ZNPCsPlus", "required": false }
     ]
   },
-  "github": {}
+  "github": {
+    "additionalFiles": ["../diagnostics-plugin/dist/service-io-diagnostics-{version}-bundle.jar"]
+  }
 }
