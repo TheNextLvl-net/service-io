@@ -1,8 +1,8 @@
 package net.thenextlvl.service.providers.rediseconomy;
 
+import dev.nonswag.effect.Effect;
 import dev.unnm3d.rediseconomy.currency.Currency;
 import net.milkbowl.vault.economy.EconomyResponse;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.economy.AbstractAccount;
 import net.thenextlvl.service.economy.Account;
 import net.thenextlvl.service.economy.PlayerAccount;

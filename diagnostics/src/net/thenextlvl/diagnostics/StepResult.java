@@ -1,6 +1,6 @@
 package net.thenextlvl.diagnostics;
 
-import net.thenextlvl.effect.Cause;
+import dev.nonswag.effect.Cause;
 import org.jetbrains.annotations.Contract;
 import org.jspecify.annotations.Nullable;
 

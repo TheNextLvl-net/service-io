@@ -1,6 +1,6 @@
 package net.thenextlvl.service.providers.excellenteconomy;
 
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.service.economy.AbstractAccount;
 import net.thenextlvl.service.economy.PlayerAccount;
 import net.thenextlvl.service.economy.TransactionResult;

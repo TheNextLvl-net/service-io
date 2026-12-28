@@ -1,7 +1,7 @@
 package net.thenextlvl.service.character.feature;
 
+import dev.nonswag.effect.Effect;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.Feature;
 import org.jetbrains.annotations.CheckReturnValue;
 import org.jetbrains.annotations.Contract;

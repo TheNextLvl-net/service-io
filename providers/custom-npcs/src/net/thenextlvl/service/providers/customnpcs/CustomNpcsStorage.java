@@ -3,7 +3,7 @@ package net.thenextlvl.service.providers.customnpcs;
 import dev.foxikle.customnpcs.internal.CustomNPCs;
 import dev.foxikle.customnpcs.internal.interfaces.InternalNpc;
 import dev.foxikle.customnpcs.internal.storage.StorableNPC;
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.effect.paper.PaperEffects;
 import org.bukkit.Bukkit;
 import org.jspecify.annotations.NullMarked;

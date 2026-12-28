@@ -1,7 +1,6 @@
 ---
 "plugin": minor
 "api": patch
-"effect": minor
 "luckperms": patch
 ---
 

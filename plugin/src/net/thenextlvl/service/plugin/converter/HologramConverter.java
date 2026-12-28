@@ -1,6 +1,6 @@
 package net.thenextlvl.service.plugin.converter;
 
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.service.Feature;
 import net.thenextlvl.service.feature.Persistence;
 import net.thenextlvl.service.feature.ViewPermission;

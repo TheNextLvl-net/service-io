@@ -1,6 +1,6 @@
 package net.thenextlvl.service.providers.prism;
 
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.service.blocklog.Actor;
 import net.thenextlvl.service.blocklog.BlockLogController;
 import net.thenextlvl.service.blocklog.EntityActor;

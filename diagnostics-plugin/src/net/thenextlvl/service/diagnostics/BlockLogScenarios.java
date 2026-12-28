@@ -1,10 +1,10 @@
 package net.thenextlvl.service.diagnostics;
 
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.diagnostics.Expect;
 import net.thenextlvl.diagnostics.Key;
 import net.thenextlvl.diagnostics.Requirement;
 import net.thenextlvl.diagnostics.Scenario;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.effect.paper.PaperEffects;
 import net.thenextlvl.service.blocklog.Actor;
 import net.thenextlvl.service.blocklog.BlockLogController;

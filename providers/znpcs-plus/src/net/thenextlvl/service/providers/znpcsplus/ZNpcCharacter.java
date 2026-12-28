@@ -1,5 +1,6 @@
 package net.thenextlvl.service.providers.znpcsplus;
 
+import dev.nonswag.effect.Effect;
 import lol.pyr.znpcsplus.api.NpcApiProvider;
 import lol.pyr.znpcsplus.api.entity.EntityProperty;
 import lol.pyr.znpcsplus.api.npc.NpcEntry;
@@ -11,7 +12,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.effect.paper.PaperEffects;
 import net.thenextlvl.service.Feature;
 import net.thenextlvl.service.character.Character;

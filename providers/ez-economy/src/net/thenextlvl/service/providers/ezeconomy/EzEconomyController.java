@@ -4,7 +4,7 @@ import com.skyblockexp.ezeconomy.api.ledger.LedgerCategory;
 import com.skyblockexp.ezeconomy.api.ledger.LedgerEntry;
 import com.skyblockexp.ezeconomy.api.ledger.LedgerQuery;
 import com.skyblockexp.ezeconomy.core.EzEconomyPlugin;
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.service.DoNotWrap;
 import net.thenextlvl.service.Feature;
 import net.thenextlvl.service.economy.EconomyController;

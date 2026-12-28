@@ -1,7 +1,7 @@
 import org.jspecify.annotations.NullMarked;
 
 /**
- * Paper and Folia contexts for {@code net.thenextlvl.effect}.
+ * Paper and Folia contexts for {@code dev.nonswag.effect}.
  */
 @NullMarked
 module net.thenextlvl.effect.paper {
@@ -10,7 +10,7 @@ module net.thenextlvl.effect.paper {
     requires net.kyori.adventure.text.logger.slf4j;
     requires org.slf4j;
     requires paper.api;
-    requires transitive net.thenextlvl.effect;
+    requires transitive dev.nonswag.effect;
 
     requires static org.jetbrains.annotations;
     requires static org.jspecify;

@@ -3,7 +3,7 @@ package net.thenextlvl.service.providers.openeco;
 import dev.alexisbinh.openeco.api.AccountSnapshot;
 import dev.alexisbinh.openeco.api.OpenEcoApi;
 import dev.alexisbinh.openeco.api.TransactionSnapshot;
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.service.DoNotWrap;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.PlayerAccount;

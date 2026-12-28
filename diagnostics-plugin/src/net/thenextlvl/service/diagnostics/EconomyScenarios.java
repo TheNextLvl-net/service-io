@@ -1,12 +1,12 @@
 package net.thenextlvl.service.diagnostics;
 
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.diagnostics.Availability;
 import net.thenextlvl.diagnostics.Expect;
 import net.thenextlvl.diagnostics.Impact;
 import net.thenextlvl.diagnostics.Key;
 import net.thenextlvl.diagnostics.Requirement;
 import net.thenextlvl.diagnostics.Scenario;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.PlayerAccount;
 import net.thenextlvl.service.economy.feature.AccountCreation;

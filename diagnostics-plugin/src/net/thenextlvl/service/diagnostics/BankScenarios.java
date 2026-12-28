@@ -1,9 +1,9 @@
 package net.thenextlvl.service.diagnostics;
 
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.diagnostics.Expect;
 import net.thenextlvl.diagnostics.Key;
 import net.thenextlvl.diagnostics.Scenario;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.economy.bank.Bank;
 import net.thenextlvl.service.economy.bank.BankAction;
 import net.thenextlvl.service.economy.bank.BankController;

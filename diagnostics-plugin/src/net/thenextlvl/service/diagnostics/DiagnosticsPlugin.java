@@ -1,12 +1,12 @@
 package net.thenextlvl.service.diagnostics;
 
+import dev.nonswag.effect.Handle;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import net.thenextlvl.diagnostics.Diagnostics;
 import net.thenextlvl.diagnostics.ReportSink;
 import net.thenextlvl.diagnostics.RunOptions;
 import net.thenextlvl.diagnostics.RunReport;
 import net.thenextlvl.diagnostics.Selection;
-import net.thenextlvl.effect.Handle;
 import net.thenextlvl.service.Controller;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;

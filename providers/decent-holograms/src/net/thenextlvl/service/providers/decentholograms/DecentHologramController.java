@@ -1,8 +1,8 @@
 package net.thenextlvl.service.providers.decentholograms;
 
+import dev.nonswag.effect.Effect;
 import eu.decentsoftware.holograms.api.DecentHologramsAPI;
 import eu.decentsoftware.holograms.api.utils.Common;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.effect.paper.PaperEffects;
 import net.thenextlvl.service.hologram.Hologram;
 import net.thenextlvl.service.hologram.HologramController;

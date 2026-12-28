@@ -1,8 +1,8 @@
 package net.thenextlvl.service.plugin.listeners;
 
+import dev.nonswag.effect.Effect;
 import net.milkbowl.vault.chat.Chat;
 import net.milkbowl.vault.permission.Permission;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.permission.PermissionController;
 import net.thenextlvl.service.permission.feature.Metadata;
 import net.thenextlvl.service.permission.feature.Prefixes;

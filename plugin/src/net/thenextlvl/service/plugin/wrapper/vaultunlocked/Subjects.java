@@ -1,8 +1,8 @@
 package net.thenextlvl.service.plugin.wrapper.vaultunlocked;
 
+import dev.nonswag.effect.Effect;
 import net.milkbowl.vault2.helper.context.Context;
 import net.milkbowl.vault2.helper.subject.Subject;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.permission.PermissionController;
 import net.thenextlvl.service.permission.PermissionHolder;
 import net.thenextlvl.service.permission.feature.Groups;

@@ -1,6 +1,6 @@
 package net.thenextlvl.service.plugin.converter;
 
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.service.Controller;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.plugin.Plugin;

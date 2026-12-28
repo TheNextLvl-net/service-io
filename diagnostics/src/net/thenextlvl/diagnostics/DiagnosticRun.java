@@ -1,10 +1,10 @@
 package net.thenextlvl.diagnostics;
 
-import net.thenextlvl.effect.Cause;
-import net.thenextlvl.effect.Effect;
-import net.thenextlvl.effect.EffectRuntime;
-import net.thenextlvl.effect.Exit;
-import net.thenextlvl.effect.Handle;
+import dev.nonswag.effect.Cause;
+import dev.nonswag.effect.Effect;
+import dev.nonswag.effect.EffectRuntime;
+import dev.nonswag.effect.Exit;
+import dev.nonswag.effect.Handle;
 import org.jspecify.annotations.Nullable;
 
 import java.lang.System.Logger.Level;

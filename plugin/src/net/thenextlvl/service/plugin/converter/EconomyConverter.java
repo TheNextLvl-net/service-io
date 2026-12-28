@@ -1,6 +1,6 @@
 package net.thenextlvl.service.plugin.converter;
 
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.PlayerAccount;
 import net.thenextlvl.service.economy.currency.Currency;

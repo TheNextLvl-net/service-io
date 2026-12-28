@@ -1,5 +1,6 @@
 package net.thenextlvl.service.providers.hawkeye;
 
+import dev.nonswag.effect.Effect;
 import gg.moonrise.hawkeye.api.HawkeyeApi;
 import gg.moonrise.hawkeye.entity.action.Action;
 import gg.moonrise.hawkeye.entity.event.StoredEvent;
@@ -8,7 +9,6 @@ import gg.moonrise.hawkeye.entity.query.LookupQuery;
 import gg.moonrise.hawkeye.entity.query.RollbackState;
 import gg.moonrise.hawkeye.entity.query.ServerScope;
 import gg.moonrise.hawkeye.entity.query.TimeWindow;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.blocklog.Actor;
 import net.thenextlvl.service.blocklog.BlockLogController;
 import net.thenextlvl.service.blocklog.EntityActor;

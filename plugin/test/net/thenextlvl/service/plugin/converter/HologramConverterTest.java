@@ -1,10 +1,10 @@
 package net.thenextlvl.service.plugin.converter;
 
+import dev.nonswag.effect.Context;
+import dev.nonswag.effect.Effect;
+import dev.nonswag.effect.EffectRuntime;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.thenextlvl.effect.Context;
-import net.thenextlvl.effect.Effect;
-import net.thenextlvl.effect.EffectRuntime;
 import net.thenextlvl.service.action.ClickAction;
 import net.thenextlvl.service.action.ClickType;
 import net.thenextlvl.service.feature.Persistence;

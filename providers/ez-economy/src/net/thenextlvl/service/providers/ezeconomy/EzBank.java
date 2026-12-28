@@ -6,7 +6,7 @@ import com.skyblockexp.ezeconomy.api.events.TransactionType;
 import com.skyblockexp.ezeconomy.api.storage.EconomyMutationResult;
 import com.skyblockexp.ezeconomy.api.storage.StorageProvider;
 import com.skyblockexp.ezeconomy.util.EventDispatcher;
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.service.economy.AbstractAccount;
 import net.thenextlvl.service.economy.TransactionResult;
 import net.thenextlvl.service.economy.TransactionResult.Status;

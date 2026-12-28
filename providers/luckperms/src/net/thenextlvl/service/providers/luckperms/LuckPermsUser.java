@@ -1,9 +1,9 @@
 package net.thenextlvl.service.providers.luckperms;
 
+import dev.nonswag.effect.Effect;
 import net.luckperms.api.model.user.User;
 import net.luckperms.api.node.Node;
 import net.luckperms.api.node.NodeType;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.permission.feature.GroupMember;
 import net.thenextlvl.service.providers.temporary.TemporaryData;
 import org.bukkit.World;

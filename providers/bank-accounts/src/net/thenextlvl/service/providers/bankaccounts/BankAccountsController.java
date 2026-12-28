@@ -1,7 +1,7 @@
 package net.thenextlvl.service.providers.bankaccounts;
 
-import net.thenextlvl.effect.Effect;
-import net.thenextlvl.effect.KeyedLock;
+import dev.nonswag.effect.Effect;
+import dev.nonswag.effect.KeyedLock;
 import net.thenextlvl.service.DoNotWrap;
 import net.thenextlvl.service.economy.bank.Bank;
 import net.thenextlvl.service.economy.bank.BankController;

@@ -1,8 +1,8 @@
 package net.thenextlvl.service.plugin.wrapper.service.model;
 
+import dev.nonswag.effect.Effect;
 import net.milkbowl.vault.economy.Economy;
 import net.milkbowl.vault.economy.EconomyResponse;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.economy.AbstractAccount;
 import net.thenextlvl.service.economy.TransactionResult;
 import net.thenextlvl.service.economy.TransactionResult.Status;

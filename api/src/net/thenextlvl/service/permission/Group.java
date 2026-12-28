@@ -1,6 +1,6 @@
 package net.thenextlvl.service.permission;
 
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 import org.bukkit.World;
 import org.jetbrains.annotations.CheckReturnValue;
 import org.jetbrains.annotations.Contract;

@@ -1,6 +1,6 @@
 package net.thenextlvl.service.blocklog.feature;
 
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.service.Feature;
 import net.thenextlvl.service.blocklog.LogAction;
 import net.thenextlvl.service.blocklog.LogQuery;

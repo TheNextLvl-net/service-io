@@ -1,12 +1,12 @@
 package net.thenextlvl.service.plugin.wrapper;
 
+import dev.nonswag.effect.Effect;
 import net.kyori.adventure.text.Component;
 import net.milkbowl.vault2.chat.InfoKey;
 import net.milkbowl.vault2.economy.EconomyResponse.ResponseType;
 import net.milkbowl.vault2.helper.TriState;
 import net.milkbowl.vault2.helper.context.Context;
 import net.milkbowl.vault2.helper.subject.Subject;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.economy.AbstractAccount;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.PlayerAccount;

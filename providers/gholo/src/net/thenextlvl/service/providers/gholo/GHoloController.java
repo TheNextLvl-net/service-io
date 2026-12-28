@@ -2,7 +2,7 @@ package net.thenextlvl.service.providers.gholo;
 
 import dev.geco.gholo.api.GHoloAPI;
 import dev.geco.gholo.object.simple.SimpleLocation;
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.effect.paper.PaperEffects;
 import net.thenextlvl.service.hologram.Hologram;
 import net.thenextlvl.service.hologram.HologramController;

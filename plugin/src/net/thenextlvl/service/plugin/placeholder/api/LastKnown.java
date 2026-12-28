@@ -2,7 +2,7 @@ package net.thenextlvl.service.plugin.placeholder.api;
 
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 
 import java.time.Duration;
 import java.util.Optional;

@@ -1,6 +1,6 @@
 package net.thenextlvl.service.providers.temporary;
 
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.service.permission.PermissionHolder;
 import org.jetbrains.annotations.CheckReturnValue;
 import org.jetbrains.annotations.Contract;

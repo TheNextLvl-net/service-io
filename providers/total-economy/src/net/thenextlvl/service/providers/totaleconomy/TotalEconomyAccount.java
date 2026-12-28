@@ -5,7 +5,7 @@ import com.ericgrandt.totaleconomy.api.exception.CurrencyNotFoundException;
 import com.ericgrandt.totaleconomy.api.exception.DatabaseException;
 import com.ericgrandt.totaleconomy.api.exception.InsufficientFundsException;
 import com.ericgrandt.totaleconomy.api.service.EconomyService;
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.service.economy.AbstractAccount;
 import net.thenextlvl.service.economy.Account;
 import net.thenextlvl.service.economy.PlayerAccount;

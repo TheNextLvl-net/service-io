@@ -1,11 +1,11 @@
 package net.thenextlvl.service.providers.znpcsplus;
 
+import dev.nonswag.effect.Effect;
 import lol.pyr.znpcsplus.api.NpcApiProvider;
 import lol.pyr.znpcsplus.api.npc.NpcEntry;
 import lol.pyr.znpcsplus.api.npc.NpcType;
 import lol.pyr.znpcsplus.util.NpcLocation;
 import net.kyori.adventure.text.minimessage.MiniMessage;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.effect.paper.PaperEffects;
 import net.thenextlvl.service.character.Character;
 import net.thenextlvl.service.character.CharacterController;

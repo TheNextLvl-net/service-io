@@ -1,7 +1,7 @@
 package net.thenextlvl.service.permission;
 
+import dev.nonswag.effect.Effect;
 import net.kyori.adventure.util.TriState;
-import net.thenextlvl.effect.Effect;
 import org.bukkit.World;
 import org.bukkit.plugin.Plugin;
 

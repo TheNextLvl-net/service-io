@@ -1,9 +1,9 @@
 package net.thenextlvl.service.providers.decentholograms;
 
+import dev.nonswag.effect.Effect;
 import eu.decentsoftware.holograms.api.DecentHologramsAPI;
 import eu.decentsoftware.holograms.api.holograms.Hologram;
 import eu.decentsoftware.holograms.event.HologramClickEvent;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.effect.paper.PaperEffects;
 import net.thenextlvl.service.action.ClickType;
 import net.thenextlvl.service.hologram.action.ClickHandlers;

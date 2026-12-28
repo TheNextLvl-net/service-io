@@ -1,10 +1,10 @@
 package net.thenextlvl.service.providers.luckperms;
 
+import dev.nonswag.effect.Effect;
+import dev.nonswag.effect.KeyedLock;
 import net.luckperms.api.LuckPerms;
 import net.luckperms.api.LuckPermsProvider;
 import net.luckperms.api.platform.PlayerAdapter;
-import net.thenextlvl.effect.Effect;
-import net.thenextlvl.effect.KeyedLock;
 import net.thenextlvl.service.DoNotWrap;
 import net.thenextlvl.service.permission.Group;
 import net.thenextlvl.service.permission.PermissionController;

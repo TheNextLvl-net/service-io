@@ -1,13 +1,13 @@
 package net.thenextlvl.service.providers.zessentials;
 
+import dev.nonswag.effect.Effect;
+import dev.nonswag.effect.KeyedLock;
 import fr.maxlego08.essentials.api.EssentialsPlugin;
 import fr.maxlego08.essentials.api.dto.EconomyTransactionDTO;
 import fr.maxlego08.essentials.api.economy.Economy;
 import fr.maxlego08.essentials.api.economy.EconomyManager;
 import fr.maxlego08.essentials.api.storage.IStorage;
 import fr.maxlego08.essentials.api.storage.StorageType;
-import net.thenextlvl.effect.Effect;
-import net.thenextlvl.effect.KeyedLock;
 import net.thenextlvl.service.DoNotWrap;
 import net.thenextlvl.service.Feature;
 import net.thenextlvl.service.economy.EconomyController;

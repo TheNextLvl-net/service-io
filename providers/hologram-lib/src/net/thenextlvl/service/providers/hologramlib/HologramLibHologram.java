@@ -2,7 +2,7 @@ package net.thenextlvl.service.providers.hologramlib;
 
 import com.maximde.hologramlib.hologram.RenderMode;
 import com.maximde.hologramlib.hologram.TextHologram;
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.effect.paper.PaperEffects;
 import net.thenextlvl.service.feature.Viewers;
 import net.thenextlvl.service.hologram.Hologram;

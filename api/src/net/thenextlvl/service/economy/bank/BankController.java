@@ -1,6 +1,6 @@
 package net.thenextlvl.service.economy.bank;
 
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.service.Controller;
 import net.thenextlvl.service.economy.currency.CurrencyProvider;
 import org.bukkit.OfflinePlayer;

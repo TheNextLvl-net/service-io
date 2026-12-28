@@ -1,9 +1,9 @@
 package net.thenextlvl.diagnostics;
 
-import net.thenextlvl.effect.Cause;
-import net.thenextlvl.effect.Context;
-import net.thenextlvl.effect.Effect;
-import net.thenextlvl.effect.EffectRuntime;
+import dev.nonswag.effect.Cause;
+import dev.nonswag.effect.Context;
+import dev.nonswag.effect.Effect;
+import dev.nonswag.effect.EffectRuntime;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 

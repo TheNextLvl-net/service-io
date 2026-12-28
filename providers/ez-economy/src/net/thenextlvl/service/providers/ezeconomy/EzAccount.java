@@ -3,7 +3,7 @@ package net.thenextlvl.service.providers.ezeconomy;
 import com.skyblockexp.ezeconomy.api.ledger.LedgerCategory;
 import com.skyblockexp.ezeconomy.core.EzEconomyPlugin;
 import com.skyblockexp.ezeconomy.service.ledger.LedgerRecorder;
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.service.economy.AbstractAccount;
 import net.thenextlvl.service.economy.PlayerAccount;
 import net.thenextlvl.service.economy.TransactionResult;

@@ -1,6 +1,6 @@
 package net.thenextlvl.service.providers.bankaccounts;
 
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.service.economy.AbstractAccount;
 import net.thenextlvl.service.economy.TransactionResult;
 import net.thenextlvl.service.economy.TransactionResult.Status;

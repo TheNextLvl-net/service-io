@@ -1,9 +1,9 @@
 package net.thenextlvl.service.providers.luckperms;
 
+import dev.nonswag.effect.Effect;
 import net.luckperms.api.model.group.Group;
 import net.luckperms.api.node.NodeType;
 import net.luckperms.api.node.types.WeightNode;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.permission.feature.Inheritance;
 import net.thenextlvl.service.permission.feature.Weight;
 import net.thenextlvl.service.providers.temporary.TemporaryData;

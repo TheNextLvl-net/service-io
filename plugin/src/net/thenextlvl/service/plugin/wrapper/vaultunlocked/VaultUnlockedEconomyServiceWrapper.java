@@ -1,12 +1,12 @@
 package net.thenextlvl.service.plugin.wrapper.vaultunlocked;
 
+import dev.nonswag.effect.Effect;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.milkbowl.vault2.economy.AccountPermission;
 import net.milkbowl.vault2.economy.AsyncEconomy;
 import net.milkbowl.vault2.economy.Economy;
 import net.milkbowl.vault2.economy.EconomyResponse;
 import net.milkbowl.vault2.economy.MultiEconomyResponse;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.economy.Account;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.PlayerAccount;

@@ -1,11 +1,11 @@
 package net.thenextlvl.service.providers.advanceddisplays;
 
+import dev.nonswag.effect.Effect;
 import me.lucaaa.advanceddisplays.AdvancedDisplays;
 import me.lucaaa.advanceddisplays.api.ADAPIImplementation;
 import me.lucaaa.advanceddisplays.api.displays.visibility.Visibility;
 import me.lucaaa.advanceddisplays.displays.ADBaseEntity;
 import me.lucaaa.advanceddisplays.managers.DisplaysManager;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.effect.paper.PaperEffects;
 import net.thenextlvl.service.hologram.Hologram;
 import net.thenextlvl.service.hologram.HologramController;

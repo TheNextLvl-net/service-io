@@ -1,6 +1,6 @@
 package net.thenextlvl.diagnostics;
 
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 import org.jetbrains.annotations.CheckReturnValue;
 import org.jetbrains.annotations.Contract;
 

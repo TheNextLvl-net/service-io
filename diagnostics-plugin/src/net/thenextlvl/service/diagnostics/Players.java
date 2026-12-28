@@ -1,8 +1,8 @@
 package net.thenextlvl.service.diagnostics;
 
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.diagnostics.Availability;
 import net.thenextlvl.diagnostics.Requirement;
-import net.thenextlvl.effect.Effect;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.CheckReturnValue;
 import org.jetbrains.annotations.Contract;

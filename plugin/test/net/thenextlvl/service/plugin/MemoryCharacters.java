@@ -1,8 +1,8 @@
 package net.thenextlvl.service.plugin;
 
+import dev.nonswag.effect.Effect;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.character.Character;
 import net.thenextlvl.service.character.CharacterController;
 import net.thenextlvl.service.character.feature.Glowing;

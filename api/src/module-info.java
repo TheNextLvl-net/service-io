@@ -25,7 +25,7 @@ module net.thenextlvl.services {
     exports net.thenextlvl.service.protection;
     exports net.thenextlvl.service;
 
-    requires transitive net.thenextlvl.effect;
+    requires transitive dev.nonswag.effect;
 
     requires com.google.common;
     requires java.logging;
