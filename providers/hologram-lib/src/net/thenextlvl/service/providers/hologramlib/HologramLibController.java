@@ -6,7 +6,7 @@ import com.maximde.hologramlib.hologram.HologramManager;
 import com.maximde.hologramlib.hologram.ItemHologram;
 import com.maximde.hologramlib.hologram.RenderMode;
 import com.maximde.hologramlib.hologram.TextHologram;
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.effect.paper.PaperEffects;
 import net.thenextlvl.service.hologram.Hologram;
 import net.thenextlvl.service.hologram.HologramController;

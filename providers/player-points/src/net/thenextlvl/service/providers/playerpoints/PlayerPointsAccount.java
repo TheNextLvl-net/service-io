@@ -1,7 +1,7 @@
 package net.thenextlvl.service.providers.playerpoints;
 
-import net.thenextlvl.effect.Effect;
-import net.thenextlvl.effect.KeyedLock;
+import dev.nonswag.effect.Effect;
+import dev.nonswag.effect.KeyedLock;
 import net.thenextlvl.service.economy.AbstractAccount;
 import net.thenextlvl.service.economy.PlayerAccount;
 import net.thenextlvl.service.economy.TransactionResult;

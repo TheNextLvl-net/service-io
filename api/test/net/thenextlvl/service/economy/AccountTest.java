@@ -1,8 +1,8 @@
 package net.thenextlvl.service.economy;
 
+import dev.nonswag.effect.Effect;
+import dev.nonswag.effect.EffectException;
 import net.kyori.adventure.text.Component;
-import net.thenextlvl.effect.Effect;
-import net.thenextlvl.effect.EffectException;
 import net.thenextlvl.service.economy.TransactionResult.Status;
 import net.thenextlvl.service.economy.currency.Currency;
 import net.thenextlvl.service.economy.feature.AccountCreation;

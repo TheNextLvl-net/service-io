@@ -1,9 +1,9 @@
 package net.thenextlvl.service.diagnostics;
 
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.diagnostics.Expect;
 import net.thenextlvl.diagnostics.Scenario;
 import net.thenextlvl.diagnostics.Scope;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.effect.paper.PaperEffects;
 import net.thenextlvl.service.protection.Area;
 import net.thenextlvl.service.protection.ProtectionController;

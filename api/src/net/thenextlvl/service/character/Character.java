@@ -1,7 +1,7 @@
 package net.thenextlvl.service.character;
 
+import dev.nonswag.effect.Effect;
 import net.kyori.adventure.text.Component;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.FeatureHolder;
 import net.thenextlvl.service.NativeAccess;
 import org.bukkit.Location;

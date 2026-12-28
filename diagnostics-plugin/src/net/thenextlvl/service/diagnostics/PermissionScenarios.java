@@ -1,10 +1,10 @@
 package net.thenextlvl.service.diagnostics;
 
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.diagnostics.Expect;
 import net.thenextlvl.diagnostics.Key;
 import net.thenextlvl.diagnostics.Scenario;
 import net.thenextlvl.diagnostics.StepCondition;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.permission.Group;
 import net.thenextlvl.service.permission.PermissionController;
 import net.thenextlvl.service.permission.PermissionHolder;

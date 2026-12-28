@@ -1,10 +1,10 @@
 package net.thenextlvl.service.providers.rediseconomy;
 
+import dev.nonswag.effect.Effect;
+import dev.nonswag.effect.KeyedLock;
 import dev.unnm3d.rediseconomy.api.RedisEconomyAPI;
 import dev.unnm3d.rediseconomy.transaction.AccountID;
 import dev.unnm3d.rediseconomy.transaction.Transaction;
-import net.thenextlvl.effect.Effect;
-import net.thenextlvl.effect.KeyedLock;
 import net.thenextlvl.service.DoNotWrap;
 import net.thenextlvl.service.Feature;
 import net.thenextlvl.service.economy.EconomyController;

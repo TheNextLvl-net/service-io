@@ -1,6 +1,6 @@
 package net.thenextlvl.diagnostics;
 
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 
 import java.math.BigDecimal;
 import java.util.Map;

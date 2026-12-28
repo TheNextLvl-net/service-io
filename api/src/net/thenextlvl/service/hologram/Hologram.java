@@ -1,6 +1,6 @@
 package net.thenextlvl.service.hologram;
 
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.service.FeatureHolder;
 import net.thenextlvl.service.NativeAccess;
 import net.thenextlvl.service.hologram.line.HologramLine;

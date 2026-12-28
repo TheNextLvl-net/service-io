@@ -1,8 +1,8 @@
 package net.thenextlvl.service.plugin.wrapper.service.model;
 
-import net.thenextlvl.effect.Context;
-import net.thenextlvl.effect.Effect;
-import net.thenextlvl.effect.EffectRuntime;
+import dev.nonswag.effect.Context;
+import dev.nonswag.effect.Effect;
+import dev.nonswag.effect.EffectRuntime;
 import net.thenextlvl.service.economy.TransactionResult;
 import net.thenextlvl.service.economy.currency.Currency;
 import org.junit.jupiter.api.AfterEach;

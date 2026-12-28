@@ -1,6 +1,6 @@
 package net.thenextlvl.service.economy.feature;
 
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.service.Feature;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;

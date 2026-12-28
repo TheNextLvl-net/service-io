@@ -4,10 +4,10 @@
   "dev": {
     "org.jetbrains:annotations": "^26.1.0",
     "org.jspecify:jspecify": "^1.0.0",
-    "workspace:effect": { "version": "*", "api": true }
+    "github:NonSwag/effect4j": { "version": "e2f9e01ab8e35f7849d330b9651e91b293af4c00", "api": true }
   },
   "test": {
     "org.junit.jupiter:junit-jupiter": "^6.0.0",
-    "workspace:effect": "*"
+    "github:NonSwag/effect4j": "e2f9e01ab8e35f7849d330b9651e91b293af4c00"
   }
 }

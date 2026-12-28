@@ -1,6 +1,6 @@
 package net.thenextlvl.service.character;
 
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.service.Controller;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;

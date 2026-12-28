@@ -1,7 +1,7 @@
 package net.thenextlvl.service.economy;
 
+import dev.nonswag.effect.Effect;
 import net.kyori.adventure.text.Component;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.economy.TransactionResult.Status;
 import net.thenextlvl.service.economy.currency.Currency;
 import org.bukkit.plugin.Plugin;

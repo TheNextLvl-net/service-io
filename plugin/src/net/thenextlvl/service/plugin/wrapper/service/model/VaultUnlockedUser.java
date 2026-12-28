@@ -1,9 +1,9 @@
 package net.thenextlvl.service.plugin.wrapper.service.model;
 
+import dev.nonswag.effect.Effect;
 import net.kyori.adventure.util.TriState;
 import net.milkbowl.vault2.chat.Chat;
 import net.milkbowl.vault2.permission.Permission;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.Feature;
 import net.thenextlvl.service.permission.User;
 import net.thenextlvl.service.permission.feature.GroupMember;

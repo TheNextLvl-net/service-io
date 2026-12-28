@@ -1,12 +1,12 @@
 package net.thenextlvl.service.diagnostics;
 
+import dev.nonswag.effect.Effect;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.thenextlvl.diagnostics.Expect;
 import net.thenextlvl.diagnostics.Scenario;
 import net.thenextlvl.diagnostics.Scope;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.effect.paper.PaperEffects;
 import net.thenextlvl.service.placeholder.PlaceholderController;
 import org.bukkit.entity.Player;

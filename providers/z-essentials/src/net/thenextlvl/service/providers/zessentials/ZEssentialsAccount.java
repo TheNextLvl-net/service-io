@@ -1,8 +1,8 @@
 package net.thenextlvl.service.providers.zessentials;
 
+import dev.nonswag.effect.Effect;
 import fr.maxlego08.essentials.api.economy.Economy;
 import fr.maxlego08.essentials.api.user.User;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.economy.AbstractAccount;
 import net.thenextlvl.service.economy.PlayerAccount;
 import net.thenextlvl.service.economy.TransactionResult;

@@ -1,5 +1,8 @@
 package net.thenextlvl.service.diagnostics;
 
+import dev.nonswag.effect.Context;
+import dev.nonswag.effect.Effect;
+import dev.nonswag.effect.EffectRuntime;
 import net.kyori.adventure.text.Component;
 import net.thenextlvl.diagnostics.Diagnostics;
 import net.thenextlvl.diagnostics.Impact;
@@ -9,9 +12,6 @@ import net.thenextlvl.diagnostics.Scenario;
 import net.thenextlvl.diagnostics.Selection;
 import net.thenextlvl.diagnostics.Status;
 import net.thenextlvl.diagnostics.StepResult;
-import net.thenextlvl.effect.Context;
-import net.thenextlvl.effect.Effect;
-import net.thenextlvl.effect.EffectRuntime;
 import net.thenextlvl.service.economy.AbstractAccount;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.PlayerAccount;

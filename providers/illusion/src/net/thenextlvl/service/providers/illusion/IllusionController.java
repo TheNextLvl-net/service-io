@@ -1,10 +1,10 @@
 package net.thenextlvl.service.providers.illusion;
 
+import dev.nonswag.effect.Effect;
 import me.filoghost.holographicdisplays.api.Position;
 import me.filoghost.holographicdisplays.plugin.HolographicDisplays;
 import me.filoghost.holographicdisplays.plugin.event.InternalHologramChangeEvent.ChangeType;
 import me.filoghost.holographicdisplays.plugin.internal.hologram.InternalHologram;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.effect.paper.PaperEffects;
 import net.thenextlvl.service.hologram.Hologram;
 import net.thenextlvl.service.hologram.HologramController;

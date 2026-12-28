@@ -1,6 +1,6 @@
 package net.thenextlvl.service.economy.bank.feature;
 
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.service.Feature;
 import net.thenextlvl.service.economy.bank.Bank;
 import org.jetbrains.annotations.CheckReturnValue;

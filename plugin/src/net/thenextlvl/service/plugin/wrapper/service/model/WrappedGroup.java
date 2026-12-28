@@ -1,8 +1,8 @@
 package net.thenextlvl.service.plugin.wrapper.service.model;
 
+import dev.nonswag.effect.Effect;
 import net.milkbowl.vault.chat.Chat;
 import net.milkbowl.vault.permission.Permission;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.permission.Group;
 import org.bukkit.World;
 import org.jspecify.annotations.NullMarked;

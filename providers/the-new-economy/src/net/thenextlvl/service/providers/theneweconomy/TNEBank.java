@@ -1,6 +1,6 @@
 package net.thenextlvl.service.providers.theneweconomy;
 
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.service.economy.bank.Bank;
 import net.thenextlvl.service.economy.bank.BankAction;
 import net.thenextlvl.service.economy.bank.feature.BankMembers;

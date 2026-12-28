@@ -1,7 +1,7 @@
 package net.thenextlvl.service.plugin;
 
+import dev.nonswag.effect.Effect;
 import net.kyori.adventure.util.TriState;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.permission.Group;
 import net.thenextlvl.service.permission.PermissionController;
 import net.thenextlvl.service.permission.PermissionHolder;

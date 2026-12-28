@@ -1,12 +1,12 @@
 package net.thenextlvl.service.plugin.listeners;
 
+import dev.nonswag.effect.Effect;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import net.milkbowl.vault.economy.Economy;
 import net.milkbowl.vault2.chat.ChatUnlocked;
 import net.milkbowl.vault2.permission.Permission;
 import net.milkbowl.vault2.permission.PermissionUnlocked;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.DoNotWrap;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.PlayerAccount;

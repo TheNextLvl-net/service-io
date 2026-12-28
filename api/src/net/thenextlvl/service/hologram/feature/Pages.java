@@ -1,6 +1,6 @@
 package net.thenextlvl.service.hologram.feature;
 
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.service.Feature;
 import net.thenextlvl.service.hologram.line.HologramLine;
 import org.bukkit.entity.Player;

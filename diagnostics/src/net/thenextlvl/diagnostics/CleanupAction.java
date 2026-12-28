@@ -1,6 +1,6 @@
 package net.thenextlvl.diagnostics;
 
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 
 /**
  * Removes one thing a scenario created, given the value an earlier step stored under a {@link Key}.

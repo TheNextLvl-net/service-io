@@ -1,7 +1,7 @@
 package net.thenextlvl.service.plugin.converter;
 
+import dev.nonswag.effect.Effect;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.Feature;
 import net.thenextlvl.service.character.Character;
 import net.thenextlvl.service.character.CharacterController;

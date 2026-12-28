@@ -1,6 +1,6 @@
 package net.thenextlvl.service.character.feature;
 
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.service.Feature;
 import net.thenextlvl.service.character.Skin;
 import org.jetbrains.annotations.CheckReturnValue;

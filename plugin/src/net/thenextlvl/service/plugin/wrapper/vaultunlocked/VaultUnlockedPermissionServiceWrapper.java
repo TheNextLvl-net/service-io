@@ -1,8 +1,8 @@
 package net.thenextlvl.service.plugin.wrapper.vaultunlocked;
 
+import dev.nonswag.effect.Effect;
 import net.kyori.adventure.util.TriState;
 import net.milkbowl.vault2.permission.Permission;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.permission.Group;
 import net.thenextlvl.service.permission.PermissionController;
 import net.thenextlvl.service.permission.PermissionHolder;

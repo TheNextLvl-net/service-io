@@ -1,9 +1,9 @@
 package net.thenextlvl.service.providers.essentials;
 
 import com.earth2me.essentials.api.Economy;
+import dev.nonswag.effect.Effect;
 import net.ess3.api.IEssentials;
 import net.essentialsx.api.v2.services.BalanceTop;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.DoNotWrap;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.PlayerAccount;

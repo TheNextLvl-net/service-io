@@ -1,7 +1,7 @@
 package net.thenextlvl.service.providers.totaleconomy;
 
 import com.ericgrandt.totaleconomy.api.service.EconomyService;
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.service.DoNotWrap;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.PlayerAccount;

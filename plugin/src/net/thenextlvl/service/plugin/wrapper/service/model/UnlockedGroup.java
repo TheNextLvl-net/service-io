@@ -1,9 +1,9 @@
 package net.thenextlvl.service.plugin.wrapper.service.model;
 
+import dev.nonswag.effect.Effect;
 import net.milkbowl.vault2.chat.ChatUnlocked;
 import net.milkbowl.vault2.helper.subject.Subject;
 import net.milkbowl.vault2.permission.PermissionUnlocked;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.permission.Group;
 import net.thenextlvl.service.permission.feature.Inheritance;
 import org.bukkit.World;

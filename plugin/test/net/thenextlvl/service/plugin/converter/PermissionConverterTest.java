@@ -1,6 +1,6 @@
 package net.thenextlvl.service.plugin.converter;
 
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.service.permission.PermissionController;
 import net.thenextlvl.service.permission.User;
 import net.thenextlvl.service.permission.feature.GroupMember;

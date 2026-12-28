@@ -1,12 +1,12 @@
 package net.thenextlvl.service.plugin.wrapper.service.model;
 
+import dev.nonswag.effect.Effect;
 import net.kyori.adventure.util.TriState;
 import net.milkbowl.vault2.chat.ChatUnlocked;
 import net.milkbowl.vault2.chat.InfoKey;
 import net.milkbowl.vault2.helper.context.Context;
 import net.milkbowl.vault2.helper.subject.Subject;
 import net.milkbowl.vault2.permission.PermissionUnlocked;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.Feature;
 import net.thenextlvl.service.permission.PermissionHolder;
 import net.thenextlvl.service.permission.feature.Metadata;

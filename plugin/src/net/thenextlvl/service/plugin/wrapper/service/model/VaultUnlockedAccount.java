@@ -1,10 +1,10 @@
 package net.thenextlvl.service.plugin.wrapper.service.model;
 
+import dev.nonswag.effect.Effect;
+import dev.nonswag.effect.KeyedLock;
 import net.milkbowl.vault2.economy.AsyncEconomy;
 import net.milkbowl.vault2.economy.Economy;
 import net.milkbowl.vault2.economy.EconomyResponse;
-import net.thenextlvl.effect.Effect;
-import net.thenextlvl.effect.KeyedLock;
 import net.thenextlvl.service.economy.AbstractAccount;
 import net.thenextlvl.service.economy.PlayerAccount;
 import net.thenextlvl.service.economy.TransactionResult;

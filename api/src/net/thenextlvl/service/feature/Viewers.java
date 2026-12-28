@@ -1,6 +1,6 @@
 package net.thenextlvl.service.feature;
 
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.service.Feature;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.CheckReturnValue;

@@ -1,10 +1,10 @@
 package net.thenextlvl.service.providers.advanceddisplays;
 
+import dev.nonswag.effect.Effect;
 import me.lucaaa.advanceddisplays.api.displays.BaseDisplay;
 import me.lucaaa.advanceddisplays.api.displays.TextDisplay;
 import me.lucaaa.advanceddisplays.api.displays.visibility.Visibility;
 import me.lucaaa.advanceddisplays.displays.ADBaseEntity;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.effect.paper.PaperEffects;
 import net.thenextlvl.service.Feature;
 import net.thenextlvl.service.action.ClickType;

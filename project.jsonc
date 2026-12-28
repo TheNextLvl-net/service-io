@@ -12,7 +12,6 @@
     "compat/vault-unlocked-legacy",
     "diagnostics",
     "diagnostics-plugin",
-    "effect",
     "effect-paper",
     "plugin",
     "providers",

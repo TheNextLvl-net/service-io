@@ -1,6 +1,6 @@
 package net.thenextlvl.service.economy;
 
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 
 import java.util.Iterator;
 import java.util.Set;

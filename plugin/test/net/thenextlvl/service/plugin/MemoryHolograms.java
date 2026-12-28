@@ -1,6 +1,6 @@
 package net.thenextlvl.service.plugin;
 
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.service.action.ClickAction;
 import net.thenextlvl.service.action.ClickType;
 import net.thenextlvl.service.feature.Persistence;

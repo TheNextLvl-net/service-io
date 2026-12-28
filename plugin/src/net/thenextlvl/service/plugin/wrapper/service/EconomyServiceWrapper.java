@@ -1,7 +1,7 @@
 package net.thenextlvl.service.plugin.wrapper.service;
 
+import dev.nonswag.effect.Effect;
 import net.milkbowl.vault.economy.Economy;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.PlayerAccount;
 import net.thenextlvl.service.economy.currency.Currency;

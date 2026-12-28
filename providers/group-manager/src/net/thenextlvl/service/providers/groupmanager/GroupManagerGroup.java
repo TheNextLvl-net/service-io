@@ -1,6 +1,6 @@
 package net.thenextlvl.service.providers.groupmanager;
 
-import net.thenextlvl.effect.Effect;
+import dev.nonswag.effect.Effect;
 import net.thenextlvl.service.permission.feature.Inheritance;
 import net.thenextlvl.service.providers.temporary.TemporaryData;
 import org.anjocaido.groupmanager.GroupManager;

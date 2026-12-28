@@ -1,5 +1,6 @@
 package net.thenextlvl.service.providers.coreprotect;
 
+import dev.nonswag.effect.Effect;
 import net.coreprotect.CoreProtect;
 import net.coreprotect.CoreProtectAPI;
 import net.coreprotect.api.BlockAction;
@@ -8,7 +9,6 @@ import net.coreprotect.api.LookupOptions;
 import net.coreprotect.api.result.BlockResult;
 import net.coreprotect.api.result.ContainerResult;
 import net.coreprotect.api.result.CoreProtectResult;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.service.blocklog.Actor;
 import net.thenextlvl.service.blocklog.BlockLogController;
 import net.thenextlvl.service.blocklog.EntityActor;

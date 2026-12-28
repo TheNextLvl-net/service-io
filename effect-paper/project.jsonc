@@ -5,7 +5,7 @@
     "--add-reads", "net.thenextlvl.effect.paper=ALL-UNNAMED"
   ],
   "runtime": {
-    "workspace:effect": "*"
+    "github:NonSwag/effect4j": "e2f9e01ab8e35f7849d330b9651e91b293af4c00"
   },
   "dev": {
     "io.papermc.paper:paper-api": "26.4+",

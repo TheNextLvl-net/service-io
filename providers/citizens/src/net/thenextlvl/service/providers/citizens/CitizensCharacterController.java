@@ -1,10 +1,10 @@
 package net.thenextlvl.service.providers.citizens;
 
+import dev.nonswag.effect.Effect;
 import net.citizensnpcs.api.CitizensAPI;
 import net.citizensnpcs.api.npc.NPC;
 import net.citizensnpcs.api.npc.NPCRegistry;
 import net.citizensnpcs.api.trait.trait.MobType;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.effect.paper.PaperEffects;
 import net.thenextlvl.service.character.Character;
 import net.thenextlvl.service.character.CharacterController;

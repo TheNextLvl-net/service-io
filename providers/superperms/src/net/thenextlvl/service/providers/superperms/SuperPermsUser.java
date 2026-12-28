@@ -1,7 +1,7 @@
 package net.thenextlvl.service.providers.superperms;
 
+import dev.nonswag.effect.Effect;
 import net.kyori.adventure.util.TriState;
-import net.thenextlvl.effect.Effect;
 import net.thenextlvl.effect.paper.PaperEffects;
 import net.thenextlvl.service.permission.User;
 import org.bukkit.World;
