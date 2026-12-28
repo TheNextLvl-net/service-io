@@ -18,7 +18,7 @@
     "io.papermc.paper:paper-api": "26.4+",
     "org.junit.jupiter:junit-jupiter": "^6.0.0",
     "workspace:api": "*",
-    "github:NonSwag/effect4j": "1d45ddaf9b56e7a91d215f7ff49e41f1bf9e31b9"
+    "github:NonSwag/effect4j/effect4j": "279d0a78cf3e4169cfd8e6e2cee8680099b14b6d"
   },
   "repositories": [
     "https://repo.papermc.io/repository/maven-public/"
