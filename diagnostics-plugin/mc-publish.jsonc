@@ -1,4 +1,4 @@
 {
   "$schema": "https://github.com/java-package-manager/mc-publish/releases/latest/download/mc-publish.schema.json",
-  "github": {}
+  "github": { "tag": "plugin@{version}" }
 }
