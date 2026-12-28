@@ -55,4 +55,3 @@ The library [effect4j](https://github.com/NonSwag/effect4j) (`dev.nonswag.effect
 - Plugins that are only known through their Vault or VaultUnlocked hook are called on the thread of the caller, see [ADR 25](0025-threads-of-hooked-plugins.md).
 - An API caller that drops an effect does nothing; only static analysis warns about it.
 - Effects run before `ServicePlugin` is enabled, for example by plugins that call ServiceIO in `onLoad`, use the default runtime: `Effect.sync` steps fail there.
-- ServiceIO depends on a commit of effect4j until effect4j is published to a Maven repository. maven-publish refuses Git dependencies, because Maven users cannot resolve them, so ServiceIO cannot be released before that.

@@ -2,8 +2,6 @@
 
 Sorted by priority, highest first.
 
-- [ ] Publish `dev.nonswag:effect4j` and depend on the published version instead of a commit; no module that uses it can be
-      released before
 - [ ] Remove 3.0.0 from `maven-metadata.xml` on repo.thenextlvl.net; it is listed as `latest` and `release`, but its
       files were removed, so `3.0.0-rc.N` sorts below a version that returns 404
 - [ ] Release TheNextLvl Holograms with its support for the new hologram API, once `3.0.0-rc.0` is published, and pin it

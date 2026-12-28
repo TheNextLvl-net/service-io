@@ -67,6 +67,7 @@
     "providers/znpcs-plus"
   ],
   "repositories": [
+    "https://repo.thenextlvl.net/releases",
     "https://repo.opencollab.dev/maven-releases",
     "https://repo.opencollab.dev/maven-snapshots"
   ],
