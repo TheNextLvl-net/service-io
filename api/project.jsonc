@@ -2,7 +2,7 @@
   "$schema": "https://github.com/java-package-manager/jpm/releases/latest/download/project.schema.json",
   "name": "api",
   "runtime": {
-    "github:NonSwag/effect4j": "e2f9e01ab8e35f7849d330b9651e91b293af4c00"
+    "github:NonSwag/effect4j": "1d45ddaf9b56e7a91d215f7ff49e41f1bf9e31b9"
   },
   "dev": {
     "io.papermc.paper:paper-api": "26.4+"
