@@ -81,7 +81,7 @@
   },
   "extensions": {
     "github:java-package-manager/jpm-changeset": "^0.10.1",
-    "github:java-package-manager/jpm-format": "main",
+    "github:java-package-manager/jpm-format": "^0.26.0",
     "github:java-package-manager/maven-publish": "^0.10.0",
     "github:java-package-manager/mc-publish": "^0.8.0"
   }
