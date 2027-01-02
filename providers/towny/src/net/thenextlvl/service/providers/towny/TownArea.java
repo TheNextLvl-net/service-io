@@ -3,6 +3,7 @@ package net.thenextlvl.service.providers.towny;
 import com.palmergames.bukkit.towny.object.Resident;
 import com.palmergames.bukkit.towny.object.Town;
 import net.thenextlvl.service.protection.Area;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.Objects;
@@ -19,13 +20,13 @@ record TownArea(Town town) implements Area {
     }
 
     @Override
-    public Set<UUID> getOwners() {
+    public @Unmodifiable Set<UUID> getOwners() {
         final var mayor = town.getMayor();
         return mayor != null && mayor.getUUID() != null ? Set.of(mayor.getUUID()) : Set.of();
     }
 
     @Override
-    public Set<UUID> getMembers() {
+    public @Unmodifiable Set<UUID> getMembers() {
         final var owners = getOwners();
         return town.getResidents().stream().map(Resident::getUUID).filter(Objects::nonNull)
                 .filter(id -> !owners.contains(id)).collect(Collectors.toUnmodifiableSet());

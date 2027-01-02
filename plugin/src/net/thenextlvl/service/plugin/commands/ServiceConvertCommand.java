@@ -41,14 +41,18 @@ final class ServiceConvertCommand extends BrigadierCommand {
                 .then(command.converter("permissions", Converters.permissions()));
     }
 
-    private <C extends Controller> LiteralArgumentBuilder<CommandSourceStack> converter(final String name, final Converters.Entry<C> entry) {
+    private <C extends Controller> LiteralArgumentBuilder<CommandSourceStack> converter(
+            final String name, final Converters.Entry<C> entry
+    ) {
         return Commands.literal(name).then(converter(entry.type(), entry.factory()));
     }
 
-    private <C extends Controller> ArgumentBuilder<CommandSourceStack, ?> converter(final Class<C> type, final Converters.ConverterFactory<C> factory) {
+    private <C extends Controller> ArgumentBuilder<CommandSourceStack, ?> converter(
+            final Class<C> type, final Converters.ConverterFactory<C> factory
+    ) {
         return Commands.argument("source", new ControllerArgumentType<>(plugin, type, (c, e) -> true))
                 .then(Commands.argument("target", new ControllerArgumentType<>(plugin, type, (context, controller) ->
-                        !context.getLastChild().getArgument("source", type).equals(controller)))
+                                !context.getLastChild().getArgument("source", type).equals(controller)))
                         .executes(context -> convert(context, type, factory)));
     }
 
@@ -56,7 +60,9 @@ final class ServiceConvertCommand extends BrigadierCommand {
         final var logger = plugin.getComponentLogger();
         if (report.isBlocked()) {
             final var blockers = report.blockers();
-            plugin.bundle().sendMessage(sender, "service.convert.blocked", Placeholder.parsed("count", String.valueOf(blockers.size())));
+            plugin.bundle().sendMessage(
+                    sender, "service.convert.blocked", Placeholder.parsed("count", String.valueOf(blockers.size()))
+            );
             blockers.forEach(blocker -> logger.warn("Conversion blocked: {}", blocker));
             details(sender, blockers);
             return;
@@ -68,13 +74,15 @@ final class ServiceConvertCommand extends BrigadierCommand {
         failures.forEach(failure -> logger.error("Failed to convert {}", failure.item(), failure.cause()));
 
         final var resolvers = new TagResolver[]{
-                Placeholder.parsed("time", time),
-                Placeholder.parsed("warnings", String.valueOf(warnings.size())),
-                Placeholder.parsed("failures", String.valueOf(failures.size()))
+            Placeholder.parsed("time", time),
+            Placeholder.parsed("warnings", String.valueOf(warnings.size())),
+            Placeholder.parsed("failures", String.valueOf(failures.size()))
         };
         if (!failures.isEmpty()) {
             plugin.bundle().sendMessage(sender, "service.convert.incomplete", resolvers);
-            details(sender, failures.stream().map(failure -> failure.item() + ": " + failure.cause().getMessage()).toList());
+            details(sender, failures.stream()
+                    .map(failure -> failure.item() + ": " + failure.cause().getMessage())
+                    .toList());
         } else if (!warnings.isEmpty()) {
             plugin.bundle().sendMessage(sender, "service.convert.done-warnings", resolvers);
             details(sender, warnings);
@@ -88,7 +96,10 @@ final class ServiceConvertCommand extends BrigadierCommand {
                 Placeholder.parsed("count", String.valueOf(lines.size() - MAX_DETAILS)));
     }
 
-    private <C extends Controller> int convert(final CommandContext<CommandSourceStack> context, final Class<C> type, final Converters.ConverterFactory<C> factory) {
+    private <C extends Controller> int convert(
+            final CommandContext<CommandSourceStack> context,
+            final Class<C> type, final Converters.ConverterFactory<C> factory
+    ) {
         final var sender = context.getSource().getSender();
 
         final var source = context.getArgument("source", type);
@@ -106,11 +117,11 @@ final class ServiceConvertCommand extends BrigadierCommand {
 
         final var now = System.currentTimeMillis();
         Effect.async(() -> {
-                    plugin.bundle().sendMessage(sender, "service.convert.start",
-                            Placeholder.parsed("source", source.getName()),
-                            Placeholder.parsed("target", target.getName()));
-                    return factory.create(plugin, source, target);
-                })
+            plugin.bundle().sendMessage(sender, "service.convert.start",
+                    Placeholder.parsed("source", source.getName()),
+                    Placeholder.parsed("target", target.getName()));
+            return factory.create(plugin, source, target);
+        })
                 .flatMap(converter -> converter.convert().map(ignored -> converter.report()))
                 .exit()
                 .map(exit -> {
@@ -118,8 +129,10 @@ final class ServiceConvertCommand extends BrigadierCommand {
                     switch (exit) {
                         case Exit.Success<ConversionReport>(final var report) -> report(sender, report, time);
                         case Exit.Failure<ConversionReport>(final var cause) -> {
-                            plugin.bundle().sendMessage(sender, "service.convert.failed", Placeholder.parsed("time", time));
-                            plugin.getComponentLogger().error("Data conversion failed after {} seconds", time, cause.error());
+                            plugin.bundle()
+                                    .sendMessage(sender, "service.convert.failed", Placeholder.parsed("time", time));
+                            plugin.getComponentLogger()
+                                    .error("Data conversion failed after {} seconds", time, cause.error());
                         }
                     }
                     return null;

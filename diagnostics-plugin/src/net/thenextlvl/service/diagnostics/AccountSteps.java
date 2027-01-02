@@ -55,15 +55,19 @@ final class AccountSteps {
                         .map(ignored -> result));
     }
 
-    private static Effect<BigDecimal> change(final Scope scope, final Account account, final BigDecimal amount, final boolean deposit) {
+    private static Effect<BigDecimal> change(
+            final Scope scope, final Account account, final BigDecimal amount, final boolean deposit
+    ) {
         final var currency = currency(account);
         final var what = (deposit ? "deposit(" : "withdraw(") + amount + ")";
         return account.getBalance(currency).flatMap(before ->
                 (deposit ? account.deposit(amount, currency) : account.withdraw(amount, currency))
                         .tap(result -> succeeded(what, result))
                         .flatMap(result -> account.getBalance(currency).tap(after -> {
-                            sameAmount(deposit ? before.add(amount) : before.subtract(amount), after, "balance after " + what);
-                            result.balance().ifPresent(balance -> sameAmount(after, balance, "balance reported by " + what));
+                            sameAmount(deposit ? before.add(amount) : before.subtract(amount), after,
+                                    "balance after " + what);
+                            result.balance()
+                                    .ifPresent(balance -> sameAmount(after, balance, "balance reported by " + what));
                             scope.note("balance: " + before.toPlainString() + " -> " + after.toPlainString());
                         })));
     }

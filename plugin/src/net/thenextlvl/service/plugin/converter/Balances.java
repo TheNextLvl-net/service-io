@@ -36,11 +36,15 @@ final class Balances {
                 match -> mapping.put(currency, match),
                 () -> {
                     if (currency.getName().equals(sourceDefault.getName())) {
-                        report.warn("Currency '" + currency.getName() + "' does not exist in the target, its balances are copied into the target default currency '" + targetDefault.getName() + "'");
+                        report.warn("Currency '" + currency.getName()
+                                + "' does not exist in the target, its balances are copied into the target default currency '"
+                                + targetDefault.getName() + "'");
                         mapping.put(currency, targetDefault);
                     } else
-                        report.block("Currency '" + currency.getName() + "' does not exist in the target, create it there first");
-                }));
+                        report.block("Currency '" + currency.getName()
+                                + "' does not exist in the target, create it there first");
+                }
+        ));
 
         mapping.keySet().stream()
                 .collect(Collectors.groupingBy(currency -> mapping.get(currency).getName(),
@@ -59,7 +63,8 @@ final class Balances {
      * @return a lazy effect that completes once every balance is copied or rejected
      */
     static Effect<@Nullable Void> copy(
-            final Account source, final Account target, final Map<Currency, Currency> currencies, final ConversionReport report
+            final Account source, final Account target,
+            final Map<Currency, Currency> currencies, final ConversionReport report
     ) {
         Effect<@Nullable Void> copied = Effect.succeed(null);
         for (final var entry : currencies.entrySet()) {

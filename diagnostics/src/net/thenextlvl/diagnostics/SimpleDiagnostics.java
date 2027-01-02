@@ -3,6 +3,7 @@ package net.thenextlvl.diagnostics;
 import dev.nonswag.effect.Effect;
 import dev.nonswag.effect.EffectException;
 import dev.nonswag.effect.Handle;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.Nullable;
 
 import java.lang.System.Logger.Level;
@@ -59,28 +60,30 @@ final class SimpleDiagnostics implements Diagnostics {
     }
 
     @Override
-    public List<Scenario> scenarios() {
+    public @Unmodifiable List<Scenario> scenarios() {
         synchronized (scenarios) {
             return List.copyOf(scenarios);
         }
     }
 
     @Override
-    public List<Scenario> scenarios(final Selection selection) {
+    public @Unmodifiable List<Scenario> scenarios(final Selection selection) {
         Objects.requireNonNull(selection, "selection");
         final var selected = new ArrayList<Scenario>();
         for (final var scenario : scenarios()) {
             try {
                 if (selection.includes(scenario)) selected.add(scenario);
             } catch (final Throwable t) {
-                Publisher.LOGGER.log(Level.ERROR, "A diagnostics selection failed for " + scenario + "; it is left out", t);
+                Publisher.LOGGER.log(
+                        Level.ERROR, "A diagnostics selection failed for " + scenario + "; it is left out", t
+                );
             }
         }
         return List.copyOf(selected);
     }
 
     @Override
-    public Set<String> subjects() {
+    public @Unmodifiable Set<String> subjects() {
         final var subjects = new LinkedHashSet<String>();
         for (final var scenario : scenarios()) subjects.add(scenario.subject());
         return Collections.unmodifiableSet(subjects);
@@ -108,7 +111,9 @@ final class SimpleDiagnostics implements Diagnostics {
         return start(selection, options, Objects.requireNonNull(sink, "sink"));
     }
 
-    private Effect<RunReport> start(final Selection selection, final RunOptions options, @Nullable final ReportSink extra) {
+    private Effect<RunReport> start(
+            final Selection selection, final RunOptions options, @Nullable final ReportSink extra
+    ) {
         Objects.requireNonNull(selection, "selection");
         Objects.requireNonNull(options, "options");
         return Effect.defer(() -> {
@@ -119,12 +124,12 @@ final class SimpleDiagnostics implements Diagnostics {
     }
 
     @Override
-    public List<Scenario> running() {
+    public @Unmodifiable List<Scenario> running() {
         return List.copyOf(active.values());
     }
 
     @Override
-    public List<Scenario> awaitIdle(final Duration timeout) {
+    public @Unmodifiable List<Scenario> awaitIdle(final Duration timeout) {
         Objects.requireNonNull(timeout, "timeout");
         final var deadline = System.nanoTime() + Durations.nanos(timeout);
         while (true) {

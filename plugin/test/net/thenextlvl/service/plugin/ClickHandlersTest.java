@@ -97,6 +97,8 @@ class ClickHandlersTest {
     }
 
     private static Plugin plugin(final String name, final AtomicBoolean enabled, final Logger logger) {
-        return Fakes.fake(Plugin.class, name, Map.of("isEnabled", arguments -> enabled.get(), "getLogger", arguments -> logger));
+        return Fakes.fake(
+                Plugin.class, name, Map.of("isEnabled", arguments -> enabled.get(), "getLogger", arguments -> logger)
+        );
     }
 }

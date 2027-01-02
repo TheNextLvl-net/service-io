@@ -88,7 +88,8 @@ final class ZEssentialsAccount extends AbstractAccount implements PlayerAccount 
 
     @Override
     protected Effect<TransactionResult> applyWithdraw(final BigDecimal amount, final Currency currency) {
-        return transact(new Transaction(amount, currency, Status.INSUFFICIENT_FUNDS, balance -> balance.subtract(amount),
+        return transact(new Transaction(amount, currency, Status.INSUFFICIENT_FUNDS,
+                balance -> balance.subtract(amount),
                 economy -> controller.manager().withdraw(owner, economy, amount, REASON)));
     }
 
@@ -152,8 +153,12 @@ final class ZEssentialsAccount extends AbstractAccount implements PlayerAccount 
         return Effect.async(() -> stored(economy))
                 .repeatUntil(balance -> balance.compareTo(target) == 0, INTERVAL)
                 .timeout(TIMEOUT)
-                .mapError(problem -> new IllegalStateException("The balance of " + owner + " did not become "
-                        + target.toPlainString() + " " + economy.getName() + ", the transaction may still be completed", problem))
+                .mapError(problem -> new IllegalStateException(
+                        "The balance of " + owner + " did not become "
+                                + target.toPlainString() + " " + economy.getName()
+                                + ", the transaction may still be completed",
+                        problem
+                ))
                 .map(balance -> Optional.of(transaction.success(balance)));
     }
 
@@ -202,7 +207,9 @@ final class ZEssentialsAccount extends AbstractAccount implements PlayerAccount 
          * The minimum of the default configuration is far below zero, and the plugin leaves it to its callers whether
          * a player has enough money.
          */
-        private @Nullable TransactionResult refuse(final Economy economy, final BigDecimal before, final BigDecimal target) {
+        private @Nullable TransactionResult refuse(
+                final Economy economy, final BigDecimal before, final BigDecimal target
+        ) {
             if (belowMinimum == Status.INSUFFICIENT_FUNDS && target.signum() < 0) return refused(belowMinimum, before);
             if (target.compareTo(economy.getMinValue()) < 0) return refused(belowMinimum, before);
             if (target.compareTo(economy.getMaxValue()) > 0) return refused(Status.LIMIT_REACHED, before);

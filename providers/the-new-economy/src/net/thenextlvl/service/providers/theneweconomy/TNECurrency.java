@@ -43,7 +43,8 @@ record TNECurrency(String identifier) implements Currency {
     @Override
     public Component format(final BigDecimal amount, final Locale locale) {
         return find().map(currency -> new HoldingsEntry(
-                        TNECore.eco().region().defaultRegion(), currency.getUid(), amount, EconomyManager.NORMAL))
+                        TNECore.eco().region().defaultRegion(), currency.getUid(), amount, EconomyManager.NORMAL
+                ))
                 .flatMap(entry -> parse(CurrencyFormatter.format(null, entry)))
                 .orElseGet(() -> Component.text(amount.toPlainString()));
     }

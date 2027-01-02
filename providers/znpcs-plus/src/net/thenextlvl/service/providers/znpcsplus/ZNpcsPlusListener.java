@@ -20,8 +20,12 @@ public final class ZNpcsPlusListener implements Listener {
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onInteract(final NpcInteractEvent event) {
-        final var type = ClickType.of(event.getClickType() == InteractionType.LEFT_CLICK, event.getPlayer().isSneaking());
-        final var interactEvent = new PlayerInteractCharacterEvent(controller, new ZNpcCharacter(event.getEntry()), event.getPlayer(), type);
+        final var type = ClickType.of(
+                event.getClickType() == InteractionType.LEFT_CLICK, event.getPlayer().isSneaking()
+        );
+        final var interactEvent = new PlayerInteractCharacterEvent(
+                controller, new ZNpcCharacter(event.getEntry()), event.getPlayer(), type
+        );
         interactEvent.setCancelled(event.isCancelled());
         event.setCancelled(!interactEvent.callEvent());
     }

@@ -18,7 +18,8 @@ import java.util.stream.Collectors;
 @NullMarked
 final class TNEBank extends TNEAccount implements Bank, BankMembers {
     private static final Set<MemberPermissions> MEMBER_PERMISSIONS = Set.of(
-            MemberPermissions.BALANCE, MemberPermissions.DEPOSIT, MemberPermissions.WITHDRAW);
+            MemberPermissions.BALANCE, MemberPermissions.DEPOSIT, MemberPermissions.WITHDRAW
+    );
 
     private final String name;
 
@@ -59,11 +60,13 @@ final class TNEBank extends TNEAccount implements Bank, BankMembers {
 
     @Override
     public Effect<Set<UUID>> getMembers() {
-        return Effect.of(() -> find().map(account -> account.getMembers().values().stream()
-                .filter(TNEBank::isActive)
-                .map(Member::getId)
-                .filter(member -> !isOwner(account, member))
-                .collect(Collectors.toUnmodifiableSet())).orElseGet(Set::of));
+        return Effect.of(() -> find()
+                .map(account -> account.getMembers().values().stream()
+                        .filter(TNEBank::isActive)
+                        .map(Member::getId)
+                        .filter(member -> !isOwner(account, member))
+                        .collect(Collectors.toUnmodifiableSet()))
+                .orElseGet(Set::of));
     }
 
     @Override

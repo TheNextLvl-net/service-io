@@ -14,6 +14,7 @@ import net.thenextlvl.service.hologram.line.ItemLine;
 import net.thenextlvl.service.hologram.line.LineSettings;
 import net.thenextlvl.service.hologram.line.PagedLine;
 import net.thenextlvl.service.hologram.line.TextLine;
+import org.jetbrains.annotations.Unmodifiable;
 import org.joml.Vector3f;
 import org.jspecify.annotations.NullMarked;
 
@@ -26,16 +27,22 @@ import java.util.stream.Stream;
  */
 @NullMarked
 final class DecentLines {
-    private static final LegacyComponentSerializer WRITER = LegacyComponentSerializer.builder().character('&').hexColors().build();
-    private static final LegacyComponentSerializer READER = LegacyComponentSerializer.builder().hexColors().useUnusualXRepeatedCharacterHexFormat().build();
+    private static final LegacyComponentSerializer WRITER = LegacyComponentSerializer.builder()
+            .character('&')
+            .hexColors()
+            .build();
+    private static final LegacyComponentSerializer READER = LegacyComponentSerializer.builder()
+            .hexColors()
+            .useUnusualXRepeatedCharacterHexFormat()
+            .build();
 
     private DecentLines() {
     }
 
     static boolean canDisplay(final HologramLine line) {
-        return !(line instanceof PagedLine) && line.settings().style() == null && (!(line instanceof EntityLine(
-                final var type, final var ignored
-        )) || type.isSpawnable());
+        return !(line instanceof PagedLine)
+                && line.settings().style() == null
+                && (!(line instanceof EntityLine(final var type, final var ignored)) || type.isSpawnable());
     }
 
     static Component readText(final String text) {
@@ -52,9 +59,11 @@ final class DecentLines {
         });
     }
 
-    static List<HologramLine> read(final Hologram hologram, final int page) {
+    static @Unmodifiable List<HologramLine> read(final Hologram hologram, final int page) {
         final var lines = hologram.getPage(page);
-        return lines == null ? List.of() : lines.getLines().stream().map(line -> read(line).withSettings(settings(line))).toList();
+        return lines == null
+                ? List.of()
+                : lines.getLines().stream().map(line -> read(line).withSettings(settings(line))).toList();
     }
 
     private static HologramLine read(final eu.decentsoftware.holograms.api.holograms.HologramLine line) {
@@ -63,7 +72,8 @@ final class DecentLines {
             case HEAD, SMALLHEAD -> {
                 final var item = line.getItem().parse(null);
                 yield item.getType().isBlock() && !item.hasItemMeta()
-                        ? HologramLine.block(item.getType().createBlockData()) : HologramLine.item(item);
+                        ? HologramLine.block(item.getType().createBlockData())
+                        : HologramLine.item(item);
             }
             case ENTITY -> HologramLine.entity(line.getEntity().getType());
             default -> HologramLine.text(readText(line.getContent()));
@@ -72,8 +82,10 @@ final class DecentLines {
 
     private static LineSettings settings(final eu.decentsoftware.holograms.api.holograms.HologramLine line) {
         final var permission = line.getPermission();
-        return new LineSettings(new Vector3f((float) line.getOffsetX(), (float) line.getOffsetY(), (float) line.getOffsetZ()),
-                null, permission != null && !permission.isBlank() ? permission : null);
+        return new LineSettings(
+                new Vector3f((float) line.getOffsetX(), (float) line.getOffsetY(), (float) line.getOffsetZ()),
+                null, permission != null && !permission.isBlank() ? permission : null
+        );
     }
 
     static void apply(final Hologram hologram, final int page, final List<Row> rows) {
@@ -87,7 +99,9 @@ final class DecentLines {
         DecentHologramsAPI.get().getHologramManager().updateVisibility(hologram);
     }
 
-    private static boolean apply(final eu.decentsoftware.holograms.api.holograms.HologramLine line, final LineSettings settings) {
+    private static boolean apply(
+            final eu.decentsoftware.holograms.api.holograms.HologramLine line, final LineSettings settings
+    ) {
         if (settings.equals(settings(line))) return false;
         line.setOffsetX(settings.offset().x());
         line.setOffsetY(settings.offset().y());
@@ -106,12 +120,16 @@ final class DecentLines {
      * Describes the lines. Lines that are already there keep their description, which can say more than a line does,
      * such as an animation.
      */
-    static List<Row> write(final List<eu.decentsoftware.holograms.api.holograms.HologramLine> existing, final List<? extends HologramLine> lines) {
+    static @Unmodifiable List<Row> write(
+            final List<eu.decentsoftware.holograms.api.holograms.HologramLine> existing,
+            final List<? extends HologramLine> lines
+    ) {
         final var known = new HashMap<HologramLine, String>();
         existing.forEach(line -> known.putIfAbsent(read(line), line.getContent()));
         return lines.stream().flatMap(line -> {
             final var plain = line.withSettings(LineSettings.DEFAULT);
-            return (known.containsKey(plain) ? Stream.of(known.get(plain)) : write(line)).map(content -> new Row(content, line.settings()));
+            return (known.containsKey(plain) ? Stream.of(known.get(plain)) : write(line))
+                    .map(content -> new Row(content, line.settings()));
         }).toList();
     }
 

@@ -33,8 +33,10 @@ public class PlayerInteractCharacterEvent extends CharacterEvent implements Canc
      * @param type       how the player clicked
      * @since 3.0.0
      */
-    public PlayerInteractCharacterEvent(final CharacterController controller, final Character character,
-                                        final Player player, final ClickType type) {
+    public PlayerInteractCharacterEvent(
+            final CharacterController controller, final Character character,
+            final Player player, final ClickType type
+    ) {
         super(controller, character);
         this.player = player;
         this.type = type;

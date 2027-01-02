@@ -33,7 +33,9 @@ abstract class DiagnosticsTestBase {
     void installRuntime() {
         syncExecutor = Executors.newSingleThreadExecutor(runnable -> new Thread(runnable, "fake-sync"));
         final var counter = new AtomicInteger();
-        asyncExecutor = Executors.newFixedThreadPool(16, runnable -> new Thread(runnable, "fake-async-" + counter.incrementAndGet()));
+        asyncExecutor = Executors.newFixedThreadPool(
+                16, runnable -> new Thread(runnable, "fake-async-" + counter.incrementAndGet())
+        );
         final var sync = Context.of("sync", syncExecutor, () -> thread().equals("fake-sync"));
         final var async = Context.of("async", asyncExecutor, () -> thread().startsWith("fake-async-"));
         runtime = EffectRuntime.builder().sync(sync).async(async).reporter(unobserved::add).build().install();
@@ -64,7 +66,9 @@ abstract class DiagnosticsTestBase {
 
     Report runOne(final Scenario scenario) {
         diagnostics.register(scenario);
-        final var report = run(Selection.scenario(scenario.subject(), scenario.name()), RunOptions.defaults().allowMutating());
+        final var report = run(
+                Selection.scenario(scenario.subject(), scenario.name()), RunOptions.defaults().allowMutating()
+        );
         assertEquals(1, report.reports().size());
         return report.reports().getFirst();
     }

@@ -25,6 +25,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.block.BlockState;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -76,7 +77,10 @@ public final class CoreProtectBlockLog implements BlockLogController, Recording,
             if (!containers.isEmpty())
                 for (final var result : api().containerLookup(options(query).containerActions(containers).build()))
                     toEntry(result, query).ifPresent(entries::add);
-            return entries.stream().sorted(Comparator.comparing(LogEntry::time).reversed()).limit(query.limit()).toList();
+            return entries.stream()
+                    .sorted(Comparator.comparing(LogEntry::time).reversed())
+                    .limit(query.limit())
+                    .toList();
         });
     }
 
@@ -103,7 +107,7 @@ public final class CoreProtectBlockLog implements BlockLogController, Recording,
     }
 
     private static int seconds(final LogQuery query) {
-        return (int) Math.clamp(query.age().toSeconds(), 1, Integer.MAX_VALUE);
+        return Math.clamp(query.age().toSeconds(), 1, Integer.MAX_VALUE);
     }
 
     private static Optional<LogEntry> toEntry(final BlockResult result, final LogQuery query) {
@@ -121,7 +125,8 @@ public final class CoreProtectBlockLog implements BlockLogController, Recording,
         if (world == null || item == null) return Optional.empty();
         final var action = result.getActionId() == ContainerAction.ADD.id() ? LogAction.DEPOSIT : LogAction.WITHDRAW;
         return Optional.of(new LogEntry.Item(Instant.ofEpochMilli(result.getTimestamp()), actor(result, query), action,
-                new Location(world, result.getX(), result.getY(), result.getZ()), result.isRolledBack(), item, result.getAmount()));
+                new Location(world, result.getX(), result.getY(), result.getZ()), result.isRolledBack(), item,
+                result.getAmount()));
     }
 
     private static Actor actor(final CoreProtectResult result, final LogQuery query) {
@@ -159,7 +164,7 @@ public final class CoreProtectBlockLog implements BlockLogController, Recording,
     }
 
     @Override
-    public Set<LogAction> getActions() {
+    public @Unmodifiable Set<LogAction> getActions() {
         return Set.of(LogAction.PLACE, LogAction.DESTROY);
     }
 
@@ -178,7 +183,8 @@ public final class CoreProtectBlockLog implements BlockLogController, Recording,
      */
     private Effect<Integer> change(final LogQuery query, final Change change) {
         if (query.center() != null && query.radius() == 0) return Effect.fail(
-                new UnsupportedOperationException("CoreProtect needs a radius of at least one block"));
+                new UnsupportedOperationException("CoreProtect needs a radius of at least one block")
+        );
         final var actions = blockActions(query).stream().map(BlockAction::id).toList();
         if (actions.isEmpty()) return Effect.succeed(0);
         return Effect.async(() -> {
@@ -192,8 +198,10 @@ public final class CoreProtectBlockLog implements BlockLogController, Recording,
 
     @FunctionalInterface
     private interface Change {
-        @Nullable List<String[]> apply(CoreProtectAPI api, int time, List<String> users, List<String> excludedUsers,
-                                       List<Object> blocks, List<Object> excludedBlocks, List<Integer> actions, int radius,
-                                       @Nullable Location location);
+        @Nullable List<String[]> apply(
+                CoreProtectAPI api, int time, List<String> users, List<String> excludedUsers,
+                List<Object> blocks, List<Object> excludedBlocks, List<Integer> actions, int radius,
+                @Nullable Location location
+        );
     }
 }

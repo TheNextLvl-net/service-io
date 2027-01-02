@@ -14,6 +14,7 @@ import net.thenextlvl.service.hologram.line.HologramLine;
 import net.thenextlvl.service.hologram.line.ItemLine;
 import net.thenextlvl.service.hologram.line.LineSettings;
 import net.thenextlvl.service.hologram.line.TextLine;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.List;
@@ -34,7 +35,8 @@ final class HologramLibLines {
     static boolean canDisplay(final List<? extends HologramLine> lines) {
         return lines.stream().allMatch(line -> line.settings().equals(LineSettings.DEFAULT))
                 && (lines.stream().allMatch(TextLine.class::isInstance)
-                || lines.size() == 1 && (lines.getFirst() instanceof ItemLine || lines.getFirst() instanceof BlockLine));
+                        || lines.size() == 1
+                                && (lines.getFirst() instanceof ItemLine || lines.getFirst() instanceof BlockLine));
     }
 
     static Hologram<?> create(final String name, final RenderMode mode, final List<HologramLine> lines) {
@@ -46,13 +48,14 @@ final class HologramLibLines {
         };
     }
 
-    static List<HologramLine> read(final Hologram<?> hologram) {
+    static @Unmodifiable List<HologramLine> read(final Hologram<?> hologram) {
         return switch (hologram) {
             case final TextHologram text -> read(text.getTextAsComponent());
             case final ItemHologram item ->
                     List.of(HologramLine.item(SpigotConversionUtil.toBukkitItemStack(item.getItem())));
             case final BlockHologram block -> List.of(HologramLine.block(
-                    SpigotConversionUtil.toBukkitBlockData(WrappedBlockState.getByGlobalId(block.getBlock()))));
+                    SpigotConversionUtil.toBukkitBlockData(WrappedBlockState.getByGlobalId(block.getBlock()))
+            ));
             default -> List.of();
         };
     }
@@ -64,7 +67,9 @@ final class HologramLibLines {
     static <H extends Hologram<?>> H write(final H hologram, final List<HologramLine> lines) {
         if (canDisplay(lines)) switch (hologram) {
             case final TextHologram text when lines.stream().allMatch(TextLine.class::isInstance) -> {
-                text.setText(Component.join(JoinConfiguration.newlines(), lines.stream().map(line -> ((TextLine) line).text()).toList()));
+                text.setText(Component.join(
+                        JoinConfiguration.newlines(), lines.stream().map(line -> ((TextLine) line).text()).toList()
+                ));
                 return hologram;
             }
             case final ItemHologram item when !lines.isEmpty() && lines.getFirst() instanceof ItemLine(
@@ -82,7 +87,9 @@ final class HologramLibLines {
             default -> {
             }
         }
-        throw new UnsupportedOperationException("A HologramLib hologram shows either text or one item or block and cannot"
-                + " switch between them; this one is a " + hologram.getClass().getSimpleName());
+        throw new UnsupportedOperationException(
+                "A HologramLib hologram shows either text or one item or block and cannot"
+                        + " switch between them; this one is a " + hologram.getClass().getSimpleName()
+        );
     }
 }

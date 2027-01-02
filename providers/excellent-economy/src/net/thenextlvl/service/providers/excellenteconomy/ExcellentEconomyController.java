@@ -74,7 +74,9 @@ public final class ExcellentEconomyController implements EconomyController, Lead
     }
 
     @Override
-    public Effect<@Unmodifiable List<RankedAccount>> getTopAccounts(final Currency currency, final int offset, final int limit) {
+    public Effect<@Unmodifiable List<RankedAccount>> getTopAccounts(
+            final Currency currency, final int offset, final int limit
+    ) {
         if (offset < 0) throw new IllegalArgumentException("The offset cannot be negative");
         if (limit < 0) throw new IllegalArgumentException("The limit cannot be negative");
         return Effect.of(() -> api().topManager()

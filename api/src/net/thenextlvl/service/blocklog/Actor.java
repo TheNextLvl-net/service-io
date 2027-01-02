@@ -54,7 +54,9 @@ public sealed interface Actor permits PlayerActor, EntityActor, PluginActor, Nam
      */
     @Contract(value = "_ -> new", pure = true)
     static Actor of(final Entity entity) {
-        return entity instanceof final Player player ? of(player) : new EntityActor(entity.getUniqueId(), entity.getType());
+        return entity instanceof final Player player
+                ? of(player)
+                : new EntityActor(entity.getUniqueId(), entity.getType());
     }
 
     /**
@@ -76,6 +78,7 @@ public sealed interface Actor permits PlayerActor, EntityActor, PluginActor, Nam
      * @return a {@link PluginActor} if a plugin with this name is installed, or else a {@link NamedActor}
      * @since 3.0.0
      */
+    @Contract("_ -> new")
     static Actor named(final String name) {
         final var plugin = Bukkit.getPluginManager().getPlugin(name);
         return plugin != null ? new PluginActor(plugin) : new NamedActor(name);

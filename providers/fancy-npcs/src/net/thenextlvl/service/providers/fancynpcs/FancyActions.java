@@ -9,6 +9,7 @@ import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.thenextlvl.service.action.ClickAction;
 import net.thenextlvl.service.action.ClickType;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.ArrayList;
@@ -41,12 +42,13 @@ final class FancyActions {
         return copy;
     }
 
-    static Map<ClickType, List<ClickAction>> read(final NpcData data) {
+    static @Unmodifiable Map<ClickType, List<ClickAction>> read(final NpcData data) {
         final var actions = new EnumMap<ClickType, List<ClickAction>>(ClickType.class);
         TRIGGERS.forEach((type, trigger) -> {
-            final var list = Stream.of(ActionTrigger.ANY_CLICK, trigger).flatMap(source -> data.getActions(source).stream()
-                            .sorted(Comparator.comparingInt(NpcActionData::order)))
-                    .flatMap(action -> read(action).stream()).toList();
+            final var list = Stream.of(ActionTrigger.ANY_CLICK, trigger).flatMap(
+                    source -> data.getActions(source).stream()
+                            .sorted(Comparator.comparingInt(NpcActionData::order))
+            ).flatMap(action -> read(action).stream()).toList();
             if (!list.isEmpty()) actions.put(type, list);
         });
         return Map.copyOf(actions);
@@ -65,7 +67,8 @@ final class FancyActions {
         TRIGGERS.forEach((type, trigger) -> {
             final var list = actions.getOrDefault(type, List.of()).stream().map(FancyActions::write).toList();
             if (!list.isEmpty()) written.put(trigger, new ArrayList<>(IntStream.range(0, list.size())
-                    .mapToObj(index -> new NpcActionData(index + 1, list.get(index).action(), list.get(index).value())).toList()));
+                    .mapToObj(index -> new NpcActionData(index + 1, list.get(index).action(), list.get(index).value()))
+                    .toList()));
         });
         final var before = new HashMap<>(data.getActions());
         before.keySet().removeIf(trigger -> trigger == ActionTrigger.CUSTOM);
@@ -84,8 +87,9 @@ final class FancyActions {
             case "player_command" -> new ClickAction.PlayerCommand(value);
             case "console_command" -> new ClickAction.ConsoleCommand(value);
             case "send_to_server" -> new ClickAction.Connect(value);
-            case "play_sound" ->
-                    Key.parseable(value) ? new ClickAction.PlaySound(Sound.sound(Key.key(value), Sound.Source.MASTER, 1, 1)) : null;
+            case "play_sound" -> Key.parseable(value)
+                    ? new ClickAction.PlaySound(Sound.sound(Key.key(value), Sound.Source.MASTER, 1, 1))
+                    : null;
             default -> null;
         });
     }

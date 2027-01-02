@@ -15,6 +15,7 @@ import net.thenextlvl.service.hologram.feature.Styling;
 import net.thenextlvl.service.hologram.line.HologramLine;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -55,7 +56,7 @@ record GHoloHologram(GHolo holo) implements Hologram, ViewPermission, Styling {
     }
 
     @Override
-    public List<HologramLine> getLines() {
+    public @Unmodifiable List<HologramLine> getLines() {
         return GHoloLines.read(holo.getRows());
     }
 

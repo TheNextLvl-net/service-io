@@ -64,67 +64,106 @@ public final class PermissionUnlockedServiceWrapper implements PermissionUnlocke
     }
 
     @Override
-    public net.milkbowl.vault2.helper.TriState has(final Context context, final Subject subject, final String permission) {
+    public net.milkbowl.vault2.helper.TriState has(
+            final Context context, final Subject subject, final String permission
+    ) {
         final var user = subjects.user(context, subject);
         final var cached = user.flatMap(found -> found.getCachedPermission(permission));
-        return state(cached.orElseGet(() -> await(user.map(found -> found.checkPermission(permission))
-                .orElseGet(() -> check(subjects.find(context, subject), permission)), TriState.NOT_SET)));
+        return state(cached.orElseGet(() -> await(
+                user.map(found -> found.checkPermission(permission))
+                        .orElseGet(() -> check(subjects.find(context, subject), permission)),
+                TriState.NOT_SET
+        )));
     }
 
     @Override
-    public CompletableFuture<net.milkbowl.vault2.helper.TriState> hasAsync(final Context context, final Subject subject, final String permission) {
+    public CompletableFuture<net.milkbowl.vault2.helper.TriState> hasAsync(
+            final Context context, final Subject subject, final String permission
+    ) {
         final var cached = subjects.user(context, subject).flatMap(found -> found.getCachedPermission(permission));
         if (cached.isPresent()) return CompletableFuture.completedFuture(state(cached.get()));
-        return check(subjects.find(context, subject), permission).map(PermissionUnlockedServiceWrapper::state).toFuture();
+        return check(subjects.find(context, subject), permission)
+                .map(PermissionUnlockedServiceWrapper::state)
+                .toFuture();
     }
 
     @Override
-    public net.milkbowl.vault2.helper.TriState groupHas(final Context context, final String group, final String permission) {
+    public net.milkbowl.vault2.helper.TriState groupHas(
+            final Context context, final String group, final String permission
+    ) {
         return state(await(check(subjects.group(context, group), permission), TriState.NOT_SET));
     }
 
     @Override
-    public CompletableFuture<net.milkbowl.vault2.helper.TriState> groupHasAsync(final Context context, final String group, final String permission) {
-        return check(subjects.group(context, group), permission).map(PermissionUnlockedServiceWrapper::state).toFuture();
+    public CompletableFuture<net.milkbowl.vault2.helper.TriState> groupHasAsync(
+            final Context context, final String group, final String permission
+    ) {
+        return check(subjects.group(context, group), permission)
+                .map(PermissionUnlockedServiceWrapper::state)
+                .toFuture();
     }
 
     @Override
-    public boolean setPermission(final Context context, final Subject subject, final String permission, final net.milkbowl.vault2.helper.TriState value) {
+    public boolean setPermission(
+            final Context context, final Subject subject, final String permission,
+            final net.milkbowl.vault2.helper.TriState value
+    ) {
         return await(set(subjects.find(context, subject), permission, value), false);
     }
 
     @Override
-    public CompletableFuture<Boolean> setPermissionAsync(final Context context, final Subject subject, final String permission, final net.milkbowl.vault2.helper.TriState value) {
+    public CompletableFuture<Boolean> setPermissionAsync(
+            final Context context, final Subject subject, final String permission,
+            final net.milkbowl.vault2.helper.TriState value
+    ) {
         return set(subjects.find(context, subject), permission, value).toFuture();
     }
 
     @Override
-    public boolean groupSetPermission(final Context context, final String group, final String permission, final net.milkbowl.vault2.helper.TriState value) {
+    public boolean groupSetPermission(
+            final Context context, final String group, final String permission,
+            final net.milkbowl.vault2.helper.TriState value
+    ) {
         return await(set(subjects.group(context, group), permission, value), false);
     }
 
     @Override
-    public CompletableFuture<Boolean> groupSetPermissionAsync(final Context context, final String group, final String permission, final net.milkbowl.vault2.helper.TriState value) {
+    public CompletableFuture<Boolean> groupSetPermissionAsync(
+            final Context context, final String group, final String permission,
+            final net.milkbowl.vault2.helper.TriState value
+    ) {
         return set(subjects.group(context, group), permission, value).toFuture();
     }
 
     @Override
-    public boolean setTransientPermission(final Context context, final Subject subject, final String permission, final net.milkbowl.vault2.helper.TriState value) {
+    public boolean setTransientPermission(
+            final Context context, final Subject subject, final String permission,
+            final net.milkbowl.vault2.helper.TriState value
+    ) {
         return await(setTransient(subject, permission, value), false);
     }
 
     @Override
-    public CompletableFuture<Boolean> setTransientPermissionAsync(final Context context, final Subject subject, final String permission, final net.milkbowl.vault2.helper.TriState value) {
+    public CompletableFuture<Boolean> setTransientPermissionAsync(
+            final Context context, final Subject subject, final String permission,
+            final net.milkbowl.vault2.helper.TriState value
+    ) {
         return setTransient(subject, permission, value).toFuture();
     }
 
     @Override
-    public boolean groupSetTransientPermission(final Context context, final String group, final String permission, final net.milkbowl.vault2.helper.TriState value) {
+    public boolean groupSetTransientPermission(
+            final Context context, final String group, final String permission,
+            final net.milkbowl.vault2.helper.TriState value
+    ) {
         return false;
     }
 
     @Override
-    public CompletableFuture<Boolean> groupSetTransientPermissionAsync(final Context context, final String group, final String permission, final net.milkbowl.vault2.helper.TriState value) {
+    public CompletableFuture<Boolean> groupSetTransientPermissionAsync(
+            final Context context, final String group, final String permission,
+            final net.milkbowl.vault2.helper.TriState value
+    ) {
         return CompletableFuture.completedFuture(false);
     }
 
@@ -134,26 +173,33 @@ public final class PermissionUnlockedServiceWrapper implements PermissionUnlocke
      * Permission plugins do not tell which permissions are transient, so those are never copied.
      */
     @Override
-    public boolean copyPermissions(final Context context, final Subject from, final Subject to, final boolean includeTransient) {
+    public boolean copyPermissions(
+            final Context context, final Subject from, final Subject to, final boolean includeTransient
+    ) {
         return await(copyPermissions(context, from, to), false);
     }
 
     @Override
-    public CompletableFuture<Boolean> copyPermissionsAsync(final Context context, final Subject from, final Subject to, final boolean includeTransient) {
+    public CompletableFuture<Boolean> copyPermissionsAsync(
+            final Context context, final Subject from, final Subject to, final boolean includeTransient
+    ) {
         return copyPermissions(context, from, to).toFuture();
     }
 
     @Override
     public String[] groups() {
         return controller.getFeature(Groups.class)
-                .map(groups -> await(groups.getGroups().map(found -> found.stream()
-                        .map(Group::getName).toArray(String[]::new)), new String[0]))
+                .map(groups -> await(
+                        groups.getGroups().map(found -> found.stream()
+                                .map(Group::getName).toArray(String[]::new)),
+                        new String[0]
+                ))
                 .orElseGet(() -> new String[0]);
     }
 
     @Override
     public @Nullable String primaryGroup(final Context context, final Subject subject) {
-        return await(primary(context, subject), Optional.<String>empty()).orElse(null);
+        return await(primary(context, subject), Optional.empty()).orElse(null);
     }
 
     @Override
@@ -163,7 +209,7 @@ public final class PermissionUnlockedServiceWrapper implements PermissionUnlocke
 
     @Override
     public String[] getGroups(final Context context, final Subject subject) {
-        return await(names(context, subject), Set.<String>of()).toArray(String[]::new);
+        return await(names(context, subject), Set.of()).toArray(String[]::new);
     }
 
     @Override
@@ -183,7 +229,7 @@ public final class PermissionUnlockedServiceWrapper implements PermissionUnlocke
 
     @Override
     public boolean inGroup(final Context context, final Subject subject) {
-        return !await(names(context, subject), Set.<String>of()).isEmpty();
+        return !await(names(context, subject), Set.of()).isEmpty();
     }
 
     @Override
@@ -217,7 +263,9 @@ public final class PermissionUnlockedServiceWrapper implements PermissionUnlocke
     }
 
     @Override
-    public CompletableFuture<Boolean> removeGroupAsync(final Context context, final Subject subject, final String group) {
+    public CompletableFuture<Boolean> removeGroupAsync(
+            final Context context, final Subject subject, final String group
+    ) {
         return remove(context, subject, group).toFuture();
     }
 
@@ -230,13 +278,20 @@ public final class PermissionUnlockedServiceWrapper implements PermissionUnlocke
 
     @CheckReturnValue
     @Contract(pure = true)
-    private static Effect<Boolean> set(final Effect<Optional<PermissionHolder>> holder, final String permission, final net.milkbowl.vault2.helper.TriState value) {
-        return holder.flatMap(found -> found.map(present -> set(present, permission, value)).orElseGet(() -> Effect.succeed(false)));
+    private static Effect<Boolean> set(
+            final Effect<Optional<PermissionHolder>> holder, final String permission,
+            final net.milkbowl.vault2.helper.TriState value
+    ) {
+        return holder.flatMap(
+                found -> found.map(present -> set(present, permission, value)).orElseGet(() -> Effect.succeed(false))
+        );
     }
 
     @CheckReturnValue
     @Contract(pure = true)
-    private static Effect<Boolean> set(final PermissionHolder holder, final String permission, final net.milkbowl.vault2.helper.TriState value) {
+    private static Effect<Boolean> set(
+            final PermissionHolder holder, final String permission, final net.milkbowl.vault2.helper.TriState value
+    ) {
         return switch (value) {
             case TRUE -> holder.setPermission(permission, true);
             case FALSE -> holder.setPermission(permission, false);
@@ -246,7 +301,9 @@ public final class PermissionUnlockedServiceWrapper implements PermissionUnlocke
 
     @CheckReturnValue
     @Contract(pure = true)
-    private Effect<Boolean> setTransient(final Subject subject, final String permission, final net.milkbowl.vault2.helper.TriState value) {
+    private Effect<Boolean> setTransient(
+            final Subject subject, final String permission, final net.milkbowl.vault2.helper.TriState value
+    ) {
         return Effect.defer(() -> Optional.of(subject).filter(Subject::isPlayer).flatMap(Subject::uuid)
                 .map(player -> set(transientPermissions.getUser(player), permission, value))
                 .orElseGet(() -> Effect.succeed(false)));
@@ -257,9 +314,12 @@ public final class PermissionUnlockedServiceWrapper implements PermissionUnlocke
     private Effect<Boolean> copyPermissions(final Context context, final Subject from, final Subject to) {
         return subjects.find(context, from).zip(subjects.find(context, to), (source, target) -> {
             if (source.isEmpty() || target.isEmpty()) return Effect.succeed(false);
-            return source.get().getPermissions().flatMap(permissions -> Effect.all(permissions.entrySet().stream()
-                    .map(entry -> target.get().setPermission(entry.getKey(), entry.getValue()))
-                    .toList())).map(ignored -> true);
+            return source.get()
+                    .getPermissions()
+                    .flatMap(permissions -> Effect.all(permissions.entrySet().stream()
+                            .map(entry -> target.get().setPermission(entry.getKey(), entry.getValue()))
+                            .toList()))
+                    .map(ignored -> true);
         }).flatMap(Function.identity());
     }
 
@@ -267,8 +327,9 @@ public final class PermissionUnlockedServiceWrapper implements PermissionUnlocke
     @Contract(pure = true)
     private Effect<Boolean> copy(final Context context, final Subject from, final Subject to) {
         return names(context, from).flatMap(groups -> Effect.all(groups.stream()
-                .map(group -> add(context, to, group))
-                .toList()).map(ignored -> !groups.isEmpty()));
+                        .map(group -> add(context, to, group))
+                        .toList())
+                .map(ignored -> !groups.isEmpty()));
     }
 
     @CheckReturnValue
@@ -302,7 +363,9 @@ public final class PermissionUnlockedServiceWrapper implements PermissionUnlocke
     @CheckReturnValue
     @Contract(pure = true)
     private Effect<Boolean> remove(final Context context, final Subject subject, final String group) {
-        return groups(context, subject, member -> member.removeGroup(group), parents -> parents.removeParent(group), false);
+        return groups(
+                context, subject, member -> member.removeGroup(group), parents -> parents.removeParent(group), false
+        );
     }
 
     @CheckReturnValue

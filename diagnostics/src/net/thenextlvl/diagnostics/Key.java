@@ -44,6 +44,7 @@ public final class Key<T> {
     }
 
     @Override
+    @Contract(pure = true)
     public String toString() {
         return "Key[" + name + "]";
     }

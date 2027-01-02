@@ -25,8 +25,10 @@ import java.util.Set;
  * @param limit   how many entries to look up at most. It does not apply to rollbacks
  * @since 3.0.0
  */
-public record LogQuery(@Nullable Location center, int radius, Duration age, @Nullable OfflinePlayer player,
-                       Set<LogAction> actions, int limit) {
+public record LogQuery(
+        @Nullable Location center, int radius, Duration age, @Nullable OfflinePlayer player,
+        Set<LogAction> actions, int limit
+) {
     /**
      * The limit of queries that do not set one.
      *

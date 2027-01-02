@@ -90,7 +90,9 @@ class VaultUnlockedBridgeTest {
         assertEquals(TriState.TRUE, permission.has(new Context("nether"), player, "portal"));
         assertTrue(permission.setPermission(Context.GLOBAL, player, "fly", TriState.UNDEFINED));
         assertEquals(TriState.UNDEFINED, permission.has(Context.GLOBAL, player, "fly"));
-        assertFalse(permission.setTransientPermission(Context.GLOBAL, player, "fly", TriState.TRUE), "the player is offline");
+        assertFalse(
+                permission.setTransientPermission(Context.GLOBAL, player, "fly", TriState.TRUE), "the player is offline"
+        );
     }
 
     @Test
@@ -167,7 +169,9 @@ class VaultUnlockedBridgeTest {
     @Test
     void offersAndWrapsAnAsynchronousEconomy() {
         final var coins = new Coins(plugin);
-        final var offered = new net.thenextlvl.service.plugin.wrapper.vaultunlocked.VaultUnlockedEconomyServiceWrapper(coins, plugin);
+        final var offered = new net.thenextlvl.service.plugin.wrapper.vaultunlocked.VaultUnlockedEconomyServiceWrapper(
+                coins, plugin
+        );
         assertTrue(offered.supportsAsync());
         final var async = offered.async().orElseThrow();
         assertFalse(async.deposit("Test", alice.getUniqueId(), BigDecimal.TEN).join().transactionSuccess());
@@ -178,22 +182,29 @@ class VaultUnlockedBridgeTest {
         assertEquals(Optional.of(new BigDecimal(6)), transfer.balance(alice.getUniqueId()));
         assertEquals(Optional.of(new BigDecimal(4)), transfer.balance(bob.getUniqueId()));
         assertFalse(async.withdraw("Test", alice.getUniqueId(), BigDecimal.TEN).join().transactionSuccess());
-        assertFalse(async.deposit("Test", alice.getUniqueId(), "world", "gems", BigDecimal.TEN).join().transactionSuccess());
+        assertFalse(
+                async.deposit("Test", alice.getUniqueId(), "world", "gems", BigDecimal.TEN).join().transactionSuccess()
+        );
         assertTrue(async.canWithdraw("Test", alice.getUniqueId(), new BigDecimal(6)).join().transactionSuccess());
         assertFalse(offered.canWithdraw("Test", alice.getUniqueId(), BigDecimal.TEN).transactionSuccess());
-        assertEquals(ResponseType.SUCCESS, offered.transfer("Test", bob.getUniqueId(), alice.getUniqueId(), new BigDecimal(4)).type());
+        assertEquals(ResponseType.SUCCESS,
+                offered.transfer("Test", bob.getUniqueId(), alice.getUniqueId(), new BigDecimal(4)).type());
 
         final var wrapped = new VaultUnlockedEconomyServiceWrapper(offered, plugin);
         final var account = wrapped.getAccount(alice.getUniqueId());
         assertTrue(await(account.exists()));
         assertEquals(BigDecimal.TEN, await(account.getBalance()));
-        final var results = await(Effect.all(IntStream.range(0, 30).mapToObj(ignored -> account.withdraw(BigDecimal.ONE)).toList()));
+        final var results = await(
+                Effect.all(IntStream.range(0, 30).mapToObj(ignored -> account.withdraw(BigDecimal.ONE)).toList())
+        );
         assertEquals(10, results.stream().filter(TransactionResult::successful).count());
         assertEquals(20, results.stream().filter(result -> result.status() == Status.INSUFFICIENT_FUNDS).count());
         assertEquals(0, await(account.getBalance()).signum());
         assertTrue(await(account.setBalance(BigDecimal.TWO)).successful());
         assertEquals(BigDecimal.TWO, await(account.getBalance()));
-        assertEquals(Status.ACCOUNT_NOT_FOUND, await(wrapped.getAccount(UUID.randomUUID()).deposit(BigDecimal.ONE)).status());
+        assertEquals(
+                Status.ACCOUNT_NOT_FOUND, await(wrapped.getAccount(UUID.randomUUID()).deposit(BigDecimal.ONE)).status()
+        );
     }
 
     private static <T> T await(final Effect<T> effect) {
@@ -293,7 +304,9 @@ class VaultUnlockedBridgeTest {
                         : TransactionResult.refused(Status.ACCOUNT_NOT_FOUND, currency, balance));
             }
 
-            private Effect<TransactionResult> change(final BigDecimal amount, final BigDecimal difference, final Currency currency) {
+            private Effect<TransactionResult> change(
+                    final BigDecimal amount, final BigDecimal difference, final Currency currency
+            ) {
                 return Effect.async(() -> {
                     synchronized (balances) {
                         final var before = balances.get(owner);

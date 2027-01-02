@@ -94,11 +94,11 @@ final class ServiceInfoCommand extends SimpleCommand {
     private <C extends Controller> int info(
             final CommandContext<CommandSourceStack> context, final Class<C> type, final ServiceSource... legacy
     ) {
-        final var sources = Stream.concat(Stream.of(source(type, "ServiceIO", Controller::getName)), Stream.of(legacy)).toList();
+        final var sources = Stream.concat(Stream.of(source(type, "ServiceIO", Controller::getName)), Stream.of(legacy))
+                .toList();
         sendServiceInfo(context.getSource().getSender(), buildSection(type, sources));
         return SINGLE_SUCCESS;
     }
-
 
     private static final Map<Class<? extends Controller>, String> translations = Map.ofEntries(
             Map.entry(BankController.class, "service.name.bank"),
@@ -121,13 +121,17 @@ final class ServiceInfoCommand extends SimpleCommand {
             Map.entry(ProtectionController.class, "service.section.type.protection")
     );
 
-    static Component translate(final ServicePlugin plugin, final Audience audience, final Class<? extends Controller> type) {
+    static Component translate(
+            final ServicePlugin plugin, final Audience audience, final Class<? extends Controller> type
+    ) {
         final var translation = translations.get(type);
         if (translation != null) return plugin.bundle().component(translation, audience);
         throw new IllegalStateException("Unexpected controller: " + type);
     }
 
-    private static Component translateSection(final ServicePlugin plugin, final Audience audience, final Class<? extends Controller> type) {
+    private static Component translateSection(
+            final ServicePlugin plugin, final Audience audience, final Class<? extends Controller> type
+    ) {
         final var translation = sectionTranslations.get(type);
         if (translation != null) return plugin.bundle().component(translation, audience);
         throw new IllegalStateException("Unexpected controller: " + type);
@@ -148,7 +152,8 @@ final class ServiceInfoCommand extends SimpleCommand {
     private int infoEconomy(final CommandContext<CommandSourceStack> context) {
         return info(context, EconomyController.class,
                 source(Economy.class, "Vault", Economy::getName),
-                source(net.milkbowl.vault2.economy.Economy.class, "VaultUnlocked", net.milkbowl.vault2.economy.Economy::getName));
+                source(net.milkbowl.vault2.economy.Economy.class, "VaultUnlocked",
+                        net.milkbowl.vault2.economy.Economy::getName));
     }
 
     private int infoHolograms(final CommandContext<CommandSourceStack> context) {
@@ -159,8 +164,10 @@ final class ServiceInfoCommand extends SimpleCommand {
         return info(context, PermissionController.class,
                 source(Permission.class, "Vault", Permission::getName),
                 source(Chat.class, "Vault Chat", Chat::getName),
-                source(net.milkbowl.vault2.permission.Permission.class, "VaultUnlocked", net.milkbowl.vault2.permission.Permission::getName),
-                source(net.milkbowl.vault2.chat.Chat.class, "VaultUnlocked Chat", net.milkbowl.vault2.chat.Chat::getName),
+                source(net.milkbowl.vault2.permission.Permission.class, "VaultUnlocked",
+                        net.milkbowl.vault2.permission.Permission::getName),
+                source(net.milkbowl.vault2.chat.Chat.class, "VaultUnlocked Chat",
+                        net.milkbowl.vault2.chat.Chat::getName),
                 source(PermissionUnlocked.class, "PermissionUnlocked", PermissionUnlocked::getName),
                 source(ChatUnlocked.class, "ChatUnlocked", ChatUnlocked::getName));
     }
@@ -195,7 +202,9 @@ final class ServiceInfoCommand extends SimpleCommand {
     ) {
         return plugin.getServer().getServicesManager().getRegistrations((Class<Object>) source.type())
                 .stream()
-                .map(registration -> createRegistration(source, registration, registration.getProvider() == activeProvider));
+                .map(registration -> createRegistration(
+                        source, registration, registration.getProvider() == activeProvider
+                ));
     }
 
     private ServiceGroup buildGroup(final List<ServiceRegistration> registrations) {
@@ -249,7 +258,9 @@ final class ServiceInfoCommand extends SimpleCommand {
         }
     }
 
-    private static <T> ServiceSource source(final Class<T> type, final String source, final Function<T, String> nameMapper) {
+    private static <T> ServiceSource source(
+            final Class<T> type, final String source, final Function<T, String> nameMapper
+    ) {
         return new ServiceSource(type, source, value -> nameMapper.apply(type.cast(value)));
     }
 

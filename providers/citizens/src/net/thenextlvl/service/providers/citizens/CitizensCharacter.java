@@ -39,6 +39,7 @@ import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -57,7 +58,8 @@ import java.util.stream.Stream;
  * An NPC of Citizens. Most properties belong to traits, which are only added when a property is set.
  */
 @NullMarked
-record CitizensCharacter(NPC npc) implements Character, Persistence, Viewers, ViewDistance, Skinnable, Equipment,
+record CitizensCharacter(NPC npc)
+        implements Character, Persistence, Viewers, ViewDistance, Skinnable, Equipment,
         Glowing, LookAtPlayers, Collision, TabList, Invulnerability, Scale {
     private static final UUID NOBODY = new UUID(0, 0);
 
@@ -186,7 +188,9 @@ record CitizensCharacter(NPC npc) implements Character, Persistence, Viewers, Vi
         return change(() -> {
             if (persistent == isPersistent()) return false;
             if (!persistent)
-                throw new UnsupportedOperationException("Citizens cannot remove an NPC from its file without deleting it");
+                throw new UnsupportedOperationException(
+                        "Citizens cannot remove an NPC from its file without deleting it"
+                );
             npc.data().setPersistent(NPC.Metadata.SHOULD_SAVE, true);
             return true;
         });
@@ -199,8 +203,11 @@ record CitizensCharacter(NPC npc) implements Character, Persistence, Viewers, Vi
      */
     @Override
     public boolean isVisibleByDefault() {
-        return trait(PlayerFilter.class).map(filter -> filter.isDenylist() || filter.getPlayerUUIDs() == null
-                && filter.getGroups() == null && filter.getPermissions() == null).orElse(true);
+        return trait(PlayerFilter.class)
+                .map(filter -> filter.isDenylist()
+                        || filter.getPlayerUUIDs() == null
+                                && filter.getGroups() == null && filter.getPermissions() == null)
+                .orElse(true);
     }
 
     /**
@@ -227,7 +234,7 @@ record CitizensCharacter(NPC npc) implements Character, Persistence, Viewers, Vi
     }
 
     @Override
-    public Set<Player> getViewers() {
+    public @Unmodifiable Set<Player> getViewers() {
         if (isVisibleByDefault()) return Set.of();
         return Bukkit.getOnlinePlayers().stream().filter(this::canSee).collect(Collectors.toUnmodifiableSet());
     }
@@ -252,7 +259,7 @@ record CitizensCharacter(NPC npc) implements Character, Persistence, Viewers, Vi
 
     @Override
     public Optional<Integer> getViewDistance() {
-        return Optional.ofNullable(npc.data().<Integer>get(NPC.Metadata.TRACKING_RANGE));
+        return Optional.ofNullable(npc.data().get(NPC.Metadata.TRACKING_RANGE));
     }
 
     @Override
@@ -290,7 +297,8 @@ record CitizensCharacter(NPC npc) implements Character, Persistence, Viewers, Vi
 
     @Override
     public ItemStack getItem(final EquipmentSlot slot) {
-        return trait(net.citizensnpcs.api.trait.trait.Equipment.class).flatMap(equipment -> citizens(slot).map(equipment::get))
+        return trait(net.citizensnpcs.api.trait.trait.Equipment.class)
+                .flatMap(equipment -> citizens(slot).map(equipment::get))
                 .map(ItemStack::clone).orElseGet(ItemStack::empty);
     }
 
@@ -298,14 +306,18 @@ record CitizensCharacter(NPC npc) implements Character, Persistence, Viewers, Vi
     public Effect<Boolean> setItem(final EquipmentSlot slot, @Nullable final ItemStack item) {
         final var copy = item != null ? item.clone() : ItemStack.empty();
         return change(() -> {
-            final var target = citizens(slot).orElseThrow(() -> new UnsupportedOperationException("Citizens has no slot " + slot));
+            final var target = citizens(slot)
+                    .orElseThrow(() -> new UnsupportedOperationException("Citizens has no slot " + slot));
             if (copy.equals(getItem(slot))) return false;
-            npc.getOrAddTrait(net.citizensnpcs.api.trait.trait.Equipment.class).set(target, copy.isEmpty() ? null : copy.clone());
+            npc.getOrAddTrait(net.citizensnpcs.api.trait.trait.Equipment.class)
+                    .set(target, copy.isEmpty() ? null : copy.clone());
             return true;
         });
     }
 
-    private static Optional<net.citizensnpcs.api.trait.trait.Equipment.EquipmentSlot> citizens(final EquipmentSlot slot) {
+    private static Optional<net.citizensnpcs.api.trait.trait.Equipment.EquipmentSlot> citizens(
+            final EquipmentSlot slot
+    ) {
         return Arrays.stream(net.citizensnpcs.api.trait.trait.Equipment.EquipmentSlot.values())
                 .filter(value -> value.toBukkit() == slot).findFirst();
     }

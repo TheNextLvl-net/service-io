@@ -35,8 +35,10 @@ import java.util.stream.Stream;
  * plugin does when someone edits an NPC.
  */
 @NullMarked
-record CustomNpcCharacter(CustomNpcsStorage storage,
-                          InternalNpc npc) implements Character, Persistence, Skinnable, Equipment {
+record CustomNpcCharacter(
+        CustomNpcsStorage storage,
+        InternalNpc npc
+) implements Character, Persistence, Skinnable, Equipment {
     /**
      * Returns the lines above the NPC that show a name.
      */
@@ -136,8 +138,10 @@ record CustomNpcCharacter(CustomNpcsStorage storage,
     public boolean canSee(final Player player) {
         if (!isSpawned() || !player.getWorld().equals(npc.getWorld())) return false;
         final var conditions = npc.evaluateInjectionConditions(player).values();
-        return conditions.isEmpty() || (npc.getInjectionSelector() == Selector.ALL
-                ? !conditions.contains(false) : conditions.contains(true));
+        return conditions.isEmpty()
+                || (npc.getInjectionSelector() == Selector.ALL
+                        ? !conditions.contains(false)
+                        : conditions.contains(true));
     }
 
     @Override
@@ -152,11 +156,13 @@ record CustomNpcCharacter(CustomNpcsStorage storage,
             npc.getSettings().setResilient(false);
             return true;
         }).flatMap(changed -> changed ? storage.remove(npc) : Effect.succeed(false));
-        return Effect.defer(() -> isPersistent() ? Effect.succeed(false) : storage.loaded().andThen(edit(() -> {
-            if (isPersistent()) return false;
-            npc.getSettings().setResilient(true);
-            return true;
-        })));
+        return Effect.defer(() -> isPersistent()
+                ? Effect.succeed(false)
+                : storage.loaded().andThen(edit(() -> {
+                    if (isPersistent()) return false;
+                    npc.getSettings().setResilient(true);
+                    return true;
+                })));
     }
 
     /**

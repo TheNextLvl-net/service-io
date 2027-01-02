@@ -40,7 +40,9 @@ public final class DiagnosticsPlugin extends JavaPlugin implements Listener {
     private final Set<Handle<?>> runs = ConcurrentHashMap.newKeySet();
     private final Diagnostics diagnostics = Diagnostics.create();
     private final Players players = new Players(() -> getServer().getOnlinePlayers());
-    private final ServiceScenarios scenarios = new ServiceScenarios(diagnostics, players, () -> getServer().getWorlds());
+    private final ServiceScenarios scenarios = new ServiceScenarios(
+            diagnostics, players, () -> getServer().getWorlds()
+    );
 
     @Override
     public void onEnable() {
@@ -59,7 +61,8 @@ public final class DiagnosticsPlugin extends JavaPlugin implements Listener {
         diagnostics.awaitIdle(SHUTDOWN_GRACE).forEach(scenario -> getComponentLogger().warn(
                 "Diagnostics scenario {} / {} did not finish within {}s of shutting down and is interrupted; "
                         + "its cleanup may not have run, so it may have left state behind",
-                scenario.subject(), scenario.name(), SHUTDOWN_GRACE.toSeconds()));
+                scenario.subject(), scenario.name(), SHUTDOWN_GRACE.toSeconds()
+        ));
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -105,7 +108,9 @@ public final class DiagnosticsPlugin extends JavaPlugin implements Listener {
      * @param player    the player that scenarios use if they need one, or {@code null} for any
      * @return the running diagnostics
      */
-    Handle<RunReport> run(final Selection selection, final boolean mutating, final ReportSink sink, @Nullable final UUID player) {
+    Handle<RunReport> run(
+            final Selection selection, final boolean mutating, final ReportSink sink, @Nullable final UUID player
+    ) {
         final Runnable release = player == null ? () -> {
         } : players.prefer(player);
         final var options = mutating ? RunOptions.defaults().allowMutating() : RunOptions.defaults();

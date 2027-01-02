@@ -22,6 +22,7 @@ import org.bukkit.entity.Villager;
 import org.bukkit.entity.WaterMob;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -68,7 +69,8 @@ public final class RedProtectController implements ProtectionController, Areas, 
 
     private static boolean canBuildInWorld(final @Nullable Entity entity, final Location location) {
         if (entity != null && entity.hasPermission("redprotect.bypass.world")) return true;
-        final var world = RedProtect.get().getConfigManager().globalFlagsRoot().worlds.get(location.getWorld().getName());
+        final var world = RedProtect.get().getConfigManager().globalFlagsRoot()
+                .worlds.get(location.getWorld().getName());
         return world == null || world.build;
     }
 
@@ -90,7 +92,10 @@ public final class RedProtectController implements ProtectionController, Areas, 
         if (Tag.BUTTONS.isTagged(type)) return isAllowed(entity, region, "button", Region::canButton);
         if (Tag.DOORS.isTagged(type) || Tag.TRAPDOORS.isTagged(type) || Tag.FENCE_GATES.isTagged(type))
             return isAllowed(entity, region, "door", Region::canDoor);
-        if (type == Material.DAYLIGHT_DETECTOR || type == Material.COMPARATOR || type == Material.REPEATER || type == Material.REDSTONE_WIRE)
+        if (type == Material.DAYLIGHT_DETECTOR
+                || type == Material.COMPARATOR
+                || type == Material.REPEATER
+                || type == Material.REDSTONE_WIRE)
             return isAllowed(entity, region, "redstone", Region::canRedstone);
         if (Tag.CAMPFIRES.isTagged(type) || block.getState(false) instanceof InventoryHolder)
             return isAllowed(entity, region, "chest", Region::canChest);
@@ -112,7 +117,10 @@ public final class RedProtectController implements ProtectionController, Areas, 
     }
 
     private static boolean isPassive(final Entity entity) {
-        return entity instanceof Animals || entity instanceof Villager || entity instanceof Golem || entity instanceof WaterMob;
+        return entity instanceof Animals
+                || entity instanceof Villager
+                || entity instanceof Golem
+                || entity instanceof WaterMob;
     }
 
     @Override
@@ -126,7 +134,8 @@ public final class RedProtectController implements ProtectionController, Areas, 
     public boolean canAttack(final Entity attacker, final Entity victim) {
         final var region = region(victim.getLocation());
         if (attacker instanceof final Player player && victim instanceof final Player other)
-            return player.equals(other) || canAttack(region, player, other) && canAttack(region(player.getLocation()), player, other);
+            return player.equals(other)
+                    || canAttack(region, player, other) && canAttack(region(player.getLocation()), player, other);
         if (victim instanceof ArmorStand) return canAttackArmorStand(region, attacker, victim);
         if (region == null || !(attacker instanceof final Player player)) return true;
         if (victim instanceof Hanging) return region.canBuild(player) || region.canBreak(victim.getType());
@@ -134,9 +143,12 @@ public final class RedProtectController implements ProtectionController, Areas, 
         return !isPassive(victim) || region.canInteractPassives(player);
     }
 
-    private static boolean canAttackArmorStand(final @Nullable Region region, final Entity attacker, final Entity victim) {
+    private static boolean canAttackArmorStand(
+            final @Nullable Region region, final Entity attacker, final Entity victim
+    ) {
         if (region == null) return !(attacker instanceof Player) || canBuildInWorld(attacker, victim.getLocation());
-        return attacker instanceof final Player player && (region.canBuild(player) || region.canBreak(victim.getType()));
+        return attacker instanceof final Player player
+                && (region.canBuild(player) || region.canBreak(victim.getType()));
     }
 
     private static boolean canAttack(final @Nullable Region region, final Player attacker, final Player victim) {
@@ -158,13 +170,16 @@ public final class RedProtectController implements ProtectionController, Areas, 
     }
 
     @Override
-    public List<Area> getAreas(final Location location) {
+    public @Unmodifiable List<Area> getAreas(final Location location) {
         return RedProtect.get().getAPI().getGroupRegions(location).values().stream()
                 .sorted((first, second) -> Integer.compare(second.getPrior(), first.getPrior()))
                 .<Area>map(RedProtectArea::new).toList();
     }
 
-    private static boolean isAllowed(final @Nullable Entity entity, final Region region, final String flag, final BiPredicate<Region, Player> check) {
+    private static boolean isAllowed(
+            final @Nullable Entity entity, final Region region,
+            final String flag, final BiPredicate<Region, Player> check
+    ) {
         return entity instanceof final Player player ? check.test(region, player) : region.getFlagBool(flag);
     }
 

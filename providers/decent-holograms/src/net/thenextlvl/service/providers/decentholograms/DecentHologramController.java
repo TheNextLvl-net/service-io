@@ -11,6 +11,7 @@ import net.thenextlvl.service.hologram.line.HologramLine;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -22,12 +23,15 @@ import java.util.Optional;
 public final class DecentHologramController implements HologramController, PrivateHolograms {
     @Override
     public Optional<Hologram> getHologram(final String name) {
-        return Optional.ofNullable(eu.decentsoftware.holograms.api.holograms.Hologram.getCachedHologram(name)).map(DecentHologram::new);
+        return Optional.ofNullable(eu.decentsoftware.holograms.api.holograms.Hologram.getCachedHologram(name))
+                .map(DecentHologram::new);
     }
 
     @Override
-    public List<Hologram> getHolograms() {
-        return eu.decentsoftware.holograms.api.holograms.Hologram.getCachedHolograms().stream().<Hologram>map(DecentHologram::new).toList();
+    public @Unmodifiable List<Hologram> getHolograms() {
+        return eu.decentsoftware.holograms.api.holograms.Hologram.getCachedHolograms().stream()
+                .<Hologram>map(DecentHologram::new)
+                .toList();
     }
 
     @Override
@@ -41,21 +45,31 @@ public final class DecentHologramController implements HologramController, Priva
      * A hologram can only be saved later if it is created with a file, so it gets one that is deleted right away.
      */
     @Override
-    public Effect<Hologram> createHologram(final String name, final Location location, final List<? extends HologramLine> lines) {
+    public Effect<Hologram> createHologram(
+            final String name, final Location location, final List<? extends HologramLine> lines
+    ) {
         return create(name, location, lines, null);
     }
 
     @Override
-    public Effect<Hologram> createPrivateHologram(final String name, final Location location, final Collection<? extends Player> viewers, final List<? extends HologramLine> lines) {
+    public Effect<Hologram> createPrivateHologram(
+            final String name, final Location location,
+            final Collection<? extends Player> viewers, final List<? extends HologramLine> lines
+    ) {
         return create(name, location, lines, List.copyOf(viewers));
     }
 
-    private Effect<Hologram> create(final String name, final Location location, final List<? extends HologramLine> lines, @Nullable final List<Player> viewers) {
+    private Effect<Hologram> create(
+            final String name, final Location location,
+            final List<? extends HologramLine> lines, @Nullable final List<Player> viewers
+    ) {
         final var position = location.clone();
         final var content = List.<HologramLine>copyOf(lines);
         return Effect.on(PaperEffects.region(position), () -> {
             if (!name.matches(Common.NAME_REGEX))
-                throw new IllegalArgumentException("A name can only have letters, digits, dashes and underscores: " + name);
+                throw new IllegalArgumentException(
+                        "A name can only have letters, digits, dashes and underscores: " + name
+                );
             if (eu.decentsoftware.holograms.api.holograms.Hologram.getCachedHologram(name) != null)
                 throw new IllegalArgumentException("There already is a hologram with the name " + name);
             if (!canDisplay(content))

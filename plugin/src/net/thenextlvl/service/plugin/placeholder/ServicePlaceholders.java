@@ -60,9 +60,14 @@ public final class ServicePlaceholders {
                 .player("bank_balance", placeholders.with(BankController.class, (controller, player) ->
                         Component.text(placeholders.bankBalance(controller, player).toPlainString())))
                 .player("bank_balance_formatted", placeholders.with(BankController.class, (controller, player) ->
-                        Balances.format(controller.getDefaultCurrency(), placeholders.bankBalance(controller, player), player)))
-                .player("banks", placeholders.with(BankController.class, (controller, player) ->
-                        Component.text(placeholders.banks(controller, player).stream().map(Bank::getName).collect(Collectors.joining(", ")))))
+                        Balances.format(
+                                controller.getDefaultCurrency(), placeholders.bankBalance(controller, player), player
+                        )))
+                .player("banks", placeholders.with(BankController.class, (controller, player) -> Component.text(
+                        placeholders.banks(controller, player).stream()
+                                .map(Bank::getName)
+                                .collect(Collectors.joining(", "))
+                )))
                 .player("prefix", placeholders.with(PermissionController.class, placeholders::prefix))
                 .player("suffix", placeholders.with(PermissionController.class, placeholders::suffix))
                 .player("group", placeholders.with(PermissionController.class, placeholders::group))
@@ -85,10 +90,11 @@ public final class ServicePlaceholders {
     private List<Bank> banks(final BankController controller, final OfflinePlayer player) {
         final var id = player.getUniqueId();
         return banks.get(new Key(controller, id), controller.getBanks(id).map(found -> found.stream()
-                .sorted(Comparator.comparing((Bank bank) -> bank.getOwner().filter(id::equals).isEmpty())
-                        .thenComparing(Bank::getName)
-                        .thenComparing(Bank::getId))
-                .toList())).orElse(List.of());
+                        .sorted(Comparator.comparing((Bank bank) -> bank.getOwner().filter(id::equals).isEmpty())
+                                .thenComparing(Bank::getName)
+                                .thenComparing(Bank::getId))
+                        .toList()))
+                .orElse(List.of());
     }
 
     private Optional<Bank> bank(final BankController controller, final OfflinePlayer player) {

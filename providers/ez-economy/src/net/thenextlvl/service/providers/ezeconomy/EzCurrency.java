@@ -4,6 +4,7 @@ import com.skyblockexp.ezeconomy.core.EzEconomyPlugin;
 import net.kyori.adventure.text.Component;
 import net.thenextlvl.service.economy.currency.Currency;
 import org.bukkit.configuration.ConfigurationSection;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 
 import java.math.BigDecimal;
@@ -26,7 +27,7 @@ record EzCurrency(EzEconomyPlugin plugin, String id) implements Currency {
      * The ids are in lower case, because the commands of EzEconomy use them like this. Only the default currency is
      * used as it is written in the configuration.
      */
-    static Set<Currency> getAll(final EzEconomyPlugin plugin) {
+    static @Unmodifiable Set<Currency> getAll(final EzEconomyPlugin plugin) {
         final var defaultCurrency = getDefault(plugin);
         final var currencies = new LinkedHashSet<Currency>();
         currencies.add(defaultCurrency);

@@ -47,6 +47,7 @@ public final class PaperEffects {
      * @return the installed runtime
      * @throws IllegalStateException if a runtime is already installed
      */
+    @Contract("_ -> new")
     public static synchronized EffectRuntime install(final Plugin plugin) {
         Objects.requireNonNull(plugin, "plugin");
         if (runtime != null) throw new IllegalStateException("PaperEffects is already installed");

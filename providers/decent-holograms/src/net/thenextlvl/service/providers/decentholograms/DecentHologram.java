@@ -19,6 +19,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -35,7 +36,8 @@ import java.util.stream.IntStream;
 
 @NullMarked
 record DecentHologram(
-        eu.decentsoftware.holograms.api.holograms.Hologram hologram) implements Hologram, Persistence, Viewers, ViewPermission, Pages, Clickable, ClickActions {
+        eu.decentsoftware.holograms.api.holograms.Hologram hologram
+) implements Hologram, Persistence, Viewers, ViewPermission, Pages, Clickable, ClickActions {
     @Override
     public String getName() {
         return hologram.getName();
@@ -60,7 +62,7 @@ record DecentHologram(
     }
 
     @Override
-    public List<HologramLine> getLines() {
+    public @Unmodifiable List<HologramLine> getLines() {
         return DecentLines.read(hologram, 0);
     }
 
@@ -89,14 +91,16 @@ record DecentHologram(
     }
 
     @Override
-    public Map<ClickType, List<ClickAction>> getClickActions(final int page) {
+    public @Unmodifiable Map<ClickType, List<ClickAction>> getClickActions(final int page) {
         Objects.checkIndex(page, Math.max(1, hologram.size()));
         final var holder = hologram.getPage(page);
         return holder == null ? Map.of() : DecentActions.read(holder);
     }
 
     @Override
-    public Effect<Boolean> setClickActions(final int page, final Map<ClickType, ? extends List<? extends ClickAction>> actions) {
+    public Effect<Boolean> setClickActions(
+            final int page, final Map<ClickType, ? extends List<? extends ClickAction>> actions
+    ) {
         final var copy = DecentActions.copy(actions);
         return change(() -> {
             Objects.checkIndex(page, Math.max(1, hologram.size()));
@@ -117,13 +121,17 @@ record DecentHologram(
     }
 
     @Override
-    public List<List<HologramLine>> getPages() {
-        return IntStream.range(0, Math.max(1, hologram.size())).mapToObj(page -> DecentLines.read(hologram, page)).toList();
+    public @Unmodifiable List<List<HologramLine>> getPages() {
+        return IntStream.range(0, Math.max(1, hologram.size()))
+                .mapToObj(page -> DecentLines.read(hologram, page))
+                .toList();
     }
 
     @Override
     public Effect<Boolean> setPages(final List<? extends List<? extends HologramLine>> pages) {
-        final var copy = pages.isEmpty() ? List.of(List.<HologramLine>of()) : pages.stream().map(List::<HologramLine> copyOf).toList();
+        final var copy = pages.isEmpty()
+                ? List.of(List.<HologramLine>of())
+                : pages.stream().map(List::<HologramLine>copyOf).toList();
         return change(() -> {
             if (copy.equals(getPages())) return false;
             copy.forEach(DecentLines::requireDisplayable);
@@ -204,8 +212,11 @@ record DecentHologram(
     }
 
     @Override
-    public Set<Player> getViewers() {
-        return hologram.getShowPlayers().stream().map(Bukkit::getPlayer).filter(Objects::nonNull).collect(Collectors.toUnmodifiableSet());
+    public @Unmodifiable Set<Player> getViewers() {
+        return hologram.getShowPlayers().stream()
+                .map(Bukkit::getPlayer)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     @Override

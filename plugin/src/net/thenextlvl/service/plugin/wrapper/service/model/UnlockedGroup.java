@@ -20,7 +20,10 @@ import java.util.Set;
 public final class UnlockedGroup extends UnlockedHolder implements Group, Inheritance {
     private final String name;
 
-    public UnlockedGroup(final PermissionUnlocked permission, @Nullable final ChatUnlocked chat, final String name, @Nullable final World world) {
+    public UnlockedGroup(
+            final PermissionUnlocked permission, @Nullable final ChatUnlocked chat,
+            final String name, @Nullable final World world
+    ) {
         super(permission, chat, Subject.group(name), world);
         this.name = name;
     }
@@ -42,7 +45,8 @@ public final class UnlockedGroup extends UnlockedHolder implements Group, Inheri
 
     @Override
     public Effect<Set<String>> getParents() {
-        return Effect.fromFuture(() -> permission.getGroupsAsync(context, subject)).map(groups -> Set.copyOf(Arrays.asList(groups)));
+        return Effect.fromFuture(() -> permission.getGroupsAsync(context, subject))
+                .map(groups -> Set.copyOf(Arrays.asList(groups)));
     }
 
     @Override

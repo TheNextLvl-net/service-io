@@ -18,6 +18,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.entity.Vehicle;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -99,7 +100,7 @@ public final class SkylliaController implements ProtectionController, Areas, Mov
     }
 
     @Override
-    public List<Area> getAreas(final Location location) {
+    public @Unmodifiable List<Area> getAreas(final Location location) {
         final var island = island(location);
         return island != null && island.isInside(location) ? List.of(new SkylliaArea(island)) : List.of();
     }
@@ -107,7 +108,9 @@ public final class SkylliaController implements ProtectionController, Areas, Mov
     @Override
     public boolean canEnter(final @Nullable Entity entity, final Location location) {
         final var island = island(location);
-        return island == null || !island.isPrivateIsland() || hasPermission(entity, island, "player.teleport", "teleport");
+        return island == null
+                || !island.isPrivateIsland()
+                || hasPermission(entity, island, "player.teleport", "teleport");
     }
 
     @Override
@@ -115,13 +118,17 @@ public final class SkylliaController implements ProtectionController, Areas, Mov
         return true;
     }
 
-    private boolean canBuild(final @Nullable Entity entity, final Location location, final String permission, final String bypass) {
+    private boolean canBuild(
+            final @Nullable Entity entity, final Location location, final String permission, final String bypass
+    ) {
         final var island = island(location);
         if (island == null || hasBypass(entity, "skyllia.player." + bypass + ".bypass")) return true;
         return hasPermission(entity, island, permission, bypass) && island.isInside(location);
     }
 
-    private boolean hasPermission(final @Nullable Entity entity, final Island island, final String key, final String bypass) {
+    private boolean hasPermission(
+            final @Nullable Entity entity, final Island island, final String key, final String bypass
+    ) {
         final var registry = SkylliaAPI.getPermissionRegistry();
         final var permission = registry.getIfPresent(new NamespacedKey(plugin, key));
         if (permission == null) return true;

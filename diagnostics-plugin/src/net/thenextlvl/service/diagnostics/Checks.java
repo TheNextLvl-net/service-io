@@ -95,17 +95,22 @@ final class Checks {
      */
     static Effect<?> removePermission(final PermissionHolder holder) {
         return holder.checkPermission(PERMISSION)
-                .flatMap(state -> state == TriState.NOT_SET ? Effect.succeed(true) : holder.removePermission(PERMISSION))
+                .flatMap(
+                        state -> state == TriState.NOT_SET ? Effect.succeed(true) : holder.removePermission(PERMISSION)
+                )
                 .andThen(permission(holder, TriState.NOT_SET, "after cleaning up"));
     }
 
     /**
      * Vault answers only yes or no, so a permission that is not set can read as denied.
      */
-    private static Effect<TriState> permission(final PermissionHolder holder, final TriState expected, final String when) {
+    private static Effect<TriState> permission(
+            final PermissionHolder holder, final TriState expected, final String when
+    ) {
         return holder.checkPermission(PERMISSION).tap(state -> Expect.that(
                 expected == TriState.TRUE ? state == expected : state != TriState.TRUE,
-                "checkPermission('" + PERMISSION + "') is " + state + " instead of " + expected + " " + when));
+                "checkPermission('" + PERMISSION + "') is " + state + " instead of " + expected + " " + when
+        ));
     }
 
     /**
@@ -138,7 +143,9 @@ final class Checks {
         return metadata.setMetadata(INFO_NODE, null).andThen(metadata(metadata, null, "after cleaning up"));
     }
 
-    private static Effect<Optional<String>> metadata(final Metadata metadata, @Nullable final String expected, final String when) {
+    private static Effect<Optional<String>> metadata(
+            final Metadata metadata, @Nullable final String expected, final String when
+    ) {
         return metadata.getMetadata(INFO_NODE).tap(value ->
                 Expect.equal(Optional.ofNullable(expected), value, "getMetadata('" + INFO_NODE + "') " + when));
     }
@@ -159,10 +166,12 @@ final class Checks {
      */
     static Effect<?> priorities(final PrefixPriorities priorities) {
         return changes(priorities.setPrefix(VALUE, PRIORITY), "setPrefix(priority)")
-                .andThen(priorities.getPrefixes().tap(prefixes -> Expect.equal(VALUE, prefixes.get(PRIORITY), "getPrefixes")))
+                .andThen(priorities.getPrefixes()
+                        .tap(prefixes -> Expect.equal(VALUE, prefixes.get(PRIORITY), "getPrefixes")))
                 .andThen(removePriorities(priorities))
                 .andThen(changes(priorities.setSuffix(VALUE, PRIORITY), "setSuffix(priority)"))
-                .andThen(priorities.getSuffixes().tap(suffixes -> Expect.equal(VALUE, suffixes.get(PRIORITY), "getSuffixes")))
+                .andThen(priorities.getSuffixes()
+                        .tap(suffixes -> Expect.equal(VALUE, suffixes.get(PRIORITY), "getSuffixes")))
                 .andThen(removePriorities(priorities));
     }
 
@@ -174,7 +183,9 @@ final class Checks {
                 .andThen(priorities.setSuffix(null, PRIORITY))
                 .andThen(priorities.getPrefixes().zip(priorities.getSuffixes(), (prefixes, suffixes) ->
                         !prefixes.containsKey(PRIORITY) && !suffixes.containsKey(PRIORITY)))
-                .tap(removed -> Expect.that(removed, "the prefix or suffix with priority " + PRIORITY + " could not be removed"));
+                .tap(removed -> Expect.that(
+                        removed, "the prefix or suffix with priority " + PRIORITY + " could not be removed"
+                ));
     }
 
     /**
@@ -190,7 +201,6 @@ final class Checks {
     static Effect<Boolean> unchanged(final Effect<Boolean> change, final String what) {
         return change.tap(changed -> Expect.that(!changed, what + " returned true"));
     }
-
 
     /**
      * Provides a location at the bottom of the first world, below its spawn point, where no player sees what is created there.

@@ -58,8 +58,10 @@ public final class MiniPlaceholdersController implements PlaceholderController {
                 (arguments, context) -> tag(expansion.resolve(placeholder, null, list(arguments)))));
         expansion.getPlayerPlaceholders().forEach(placeholder -> builder.audiencePlaceholder(Player.class, placeholder,
                 (player, arguments, context) -> tag(expansion.resolve(placeholder, player, list(arguments)))));
-        expansion.getRelationalPlaceholders().forEach(placeholder -> builder.relationalPlaceholder(Player.class, placeholder,
-                (player, other, arguments, context) -> tag(expansion.resolveRelational(placeholder, player, other, list(arguments)))));
+        expansion.getRelationalPlaceholders().forEach(placeholder -> builder.relationalPlaceholder(Player.class,
+                placeholder, (player, other, arguments, context) -> tag(
+                        expansion.resolveRelational(placeholder, player, other, list(arguments))
+                )));
         final var registered = builder.build();
         registered.register();
         expansions.put(expansion, registered);
@@ -75,7 +77,10 @@ public final class MiniPlaceholdersController implements PlaceholderController {
     }
 
     @Override
-    public String prepare(final String text, @Nullable final OfflinePlayer player, @Nullable final Player other, final TagResolver.Builder tags) {
+    public String prepare(
+            final String text, @Nullable final OfflinePlayer player,
+            @Nullable final Player other, final TagResolver.Builder tags
+    ) {
         tags.resolver(new PlayerTags(player != null ? player.getPlayer() : null, other));
         return text;
     }
@@ -103,7 +108,9 @@ public final class MiniPlaceholdersController implements PlaceholderController {
                     .findFirst().orElse(null);
         }
 
-        private @Nullable Tag resolve(final Placeholder placeholder, final String name, final ArgumentQueue arguments, final Context context) {
+        private @Nullable Tag resolve(
+                final Placeholder placeholder, final String name, final ArgumentQueue arguments, final Context context
+        ) {
             return switch (placeholder) {
                 case final AudiencePlaceholder<?> audience -> resolve(audience, arguments, context);
                 case final RelationalPlaceholder<?> relational -> resolve(relational, arguments, context);
@@ -111,12 +118,16 @@ public final class MiniPlaceholdersController implements PlaceholderController {
             };
         }
 
-        private <A extends Audience> @Nullable Tag resolve(final AudiencePlaceholder<A> placeholder, final ArgumentQueue arguments, final Context context) {
+        private <A extends Audience> @Nullable Tag resolve(
+                final AudiencePlaceholder<A> placeholder, final ArgumentQueue arguments, final Context context
+        ) {
             if (player == null || !accepts(placeholder.targetClass(), player)) return null;
             return placeholder.resolver().tag(cast(player), arguments, context);
         }
 
-        private <A extends Audience> @Nullable Tag resolve(final RelationalPlaceholder<A> placeholder, final ArgumentQueue arguments, final Context context) {
+        private <A extends Audience> @Nullable Tag resolve(
+                final RelationalPlaceholder<A> placeholder, final ArgumentQueue arguments, final Context context
+        ) {
             if (player == null || !accepts(placeholder.targetClass(), player)) return null;
             if (other == null || !accepts(placeholder.targetClass(), other)) return null;
             return placeholder.resolver().tag(cast(player), cast(other), arguments, context);
@@ -141,9 +152,11 @@ public final class MiniPlaceholdersController implements PlaceholderController {
          */
         private static Stream<Placeholder> placeholders() {
             return MiniPlaceholders.expansionsAvailable().stream()
-                    .flatMap(expansion -> Stream.of(expansion.globalPlaceholders(), expansion.audiencePlaceholders(), expansion.relationalPlaceholders()))
+                    .flatMap(expansion -> Stream.of(expansion.globalPlaceholders(), expansion.audiencePlaceholders(),
+                            expansion.relationalPlaceholders()))
                     .flatMap(resolver -> resolver instanceof PlaceholderTagResolver(final var placeholders)
-                            ? Stream.of(placeholders) : Stream.empty());
+                            ? Stream.of(placeholders)
+                            : Stream.empty());
         }
     }
 }

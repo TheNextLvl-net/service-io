@@ -3,6 +3,7 @@ package net.thenextlvl.service.providers.dominion;
 import cn.lunadeer.dominion.api.dtos.DominionDTO;
 import cn.lunadeer.dominion.api.dtos.MemberDTO;
 import net.thenextlvl.service.protection.Area;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.Optional;
@@ -18,12 +19,12 @@ record DominionArea(DominionDTO dominion) implements Area {
     }
 
     @Override
-    public Set<UUID> getOwners() {
+    public @Unmodifiable Set<UUID> getOwners() {
         return Set.of(dominion.getOwner());
     }
 
     @Override
-    public Set<UUID> getMembers() {
+    public @Unmodifiable Set<UUID> getMembers() {
         return dominion.getMembers().stream()
                 .map(MemberDTO::getPlayerUUID)
                 .filter(id -> !id.equals(dominion.getOwner()))

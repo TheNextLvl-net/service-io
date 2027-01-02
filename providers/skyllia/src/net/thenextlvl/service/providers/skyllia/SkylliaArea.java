@@ -4,6 +4,7 @@ import fr.euphyllia.skyllia.api.skyblock.Island;
 import fr.euphyllia.skyllia.api.skyblock.Players;
 import fr.euphyllia.skyllia.api.skyblock.model.RoleType;
 import net.thenextlvl.service.protection.Area;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.Optional;
@@ -20,12 +21,12 @@ record SkylliaArea(Island island) implements Area {
     }
 
     @Override
-    public Set<UUID> getOwners() {
+    public @Unmodifiable Set<UUID> getOwners() {
         return players(role -> role == RoleType.OWNER);
     }
 
     @Override
-    public Set<UUID> getMembers() {
+    public @Unmodifiable Set<UUID> getMembers() {
         return players(role -> role != RoleType.OWNER && role != RoleType.VISITOR && role != RoleType.BAN);
     }
 

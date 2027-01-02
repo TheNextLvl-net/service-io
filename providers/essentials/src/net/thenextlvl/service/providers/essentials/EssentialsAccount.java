@@ -91,7 +91,9 @@ final class EssentialsAccount extends AbstractAccount implements PlayerAccount {
         return transact(Operation.REPLACEMENT, balance, currency);
     }
 
-    private Effect<TransactionResult> transact(final Operation operation, final BigDecimal amount, final Currency currency) {
+    private Effect<TransactionResult> transact(
+            final Operation operation, final BigDecimal amount, final Currency currency
+    ) {
         return exists().flatMap(exists -> exists
                 ? Effect.sync(() -> perform(operation, amount, currency))
                 : Effect.succeed(TransactionResult.refused(Status.ACCOUNT_NOT_FOUND, currency, amount)));

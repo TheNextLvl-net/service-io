@@ -41,7 +41,8 @@ public final class ExpansionListener implements Listener {
         try {
             if (!controller.register(expansion)) plugin.getComponentLogger().warn(
                     "{} did not accept the placeholders of {}, the name '{}' might be taken",
-                    controller.getName(), expansion.getPlugin().getName(), expansion.getName());
+                    controller.getName(), expansion.getPlugin().getName(), expansion.getName()
+            );
         } catch (final Exception | LinkageError e) {
             plugin.getComponentLogger().error("Failed to register the placeholders of {} in {}",
                     expansion.getPlugin().getName(), controller.getName(), e);

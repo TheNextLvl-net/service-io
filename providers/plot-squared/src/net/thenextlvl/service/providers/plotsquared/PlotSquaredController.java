@@ -53,6 +53,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.entity.Tameable;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -122,7 +123,8 @@ public final class PlotSquaredController implements ProtectionController, Areas,
     @Override
     public boolean canInteractPhysical(final @Nullable Entity entity, final Location location) {
         return location.getBlock().getType() == Material.FARMLAND
-                ? canTrample(entity, location) : canUse(entity, location, true);
+                ? canTrample(entity, location)
+                : canUse(entity, location, true);
     }
 
     /**
@@ -156,7 +158,9 @@ public final class PlotSquaredController implements ProtectionController, Areas,
     }
 
     private static boolean isEditableSign(final Plot plot, final BlockType type) {
-        return BlockCategories.ALL_SIGNS != null && BlockCategories.ALL_SIGNS.contains(type) && plot.getFlag(EditSignFlag.class);
+        return BlockCategories.ALL_SIGNS != null
+                && BlockCategories.ALL_SIGNS.contains(type)
+                && plot.getFlag(EditSignFlag.class);
     }
 
     @Override
@@ -178,13 +182,15 @@ public final class PlotSquaredController implements ProtectionController, Areas,
         final var type = BukkitAdapter.adapt(entity.getType());
         return EntityCategories.HOSTILE.contains(type) && isSet(HostileInteractFlag.class, plot, area)
                 || EntityCategories.ANIMAL.contains(type) && isSet(AnimalInteractFlag.class, plot, area)
-                || entity instanceof final Tameable tameable && tameable.isTamed() && isSet(TamedInteractFlag.class, plot, area)
+                || entity instanceof final Tameable tameable
+                        && tameable.isTamed()
+                        && isSet(TamedInteractFlag.class, plot, area)
                 || EntityCategories.VEHICLE.contains(type) && isSet(VehicleUseFlag.class, plot, area)
                 || EntityCategories.PLAYER.contains(type) && isSet(PlayerInteractFlag.class, plot, area)
                 || EntityCategories.INTERACTION.contains(type) && isSet(InteractionInteractFlag.class, plot, area)
                 || EntityCategories.VILLAGER.contains(type) && isSet(VillagerInteractFlag.class, plot, area)
                 || (EntityCategories.HANGING.contains(type) || EntityCategories.OTHER.contains(type))
-                && isSet(MiscInteractFlag.class, plot, area);
+                        && isSet(MiscInteractFlag.class, plot, area);
     }
 
     /**
@@ -195,10 +201,13 @@ public final class PlotSquaredController implements ProtectionController, Areas,
     @Override
     public boolean canAttack(final Entity attacker, final Entity victim) {
         final var source = attacker instanceof final Projectile projectile
-                && projectile.getShooter() instanceof final Player shooter ? shooter : attacker;
+                && projectile.getShooter() instanceof final Player shooter
+                ? shooter
+                : attacker;
         if (!(source instanceof final Player player)) return BukkitEntityUtil.entityDamage(source, victim);
         final var type = victim.getType() == EntityType.UNKNOWN
-                ? BukkitEntityUtil.FAKE_ENTITY_TYPE : BukkitAdapter.adapt(victim.getType());
+                ? BukkitEntityUtil.FAKE_ENTITY_TYPE
+                : BukkitAdapter.adapt(victim.getType());
         if (isVehicle(type)) return canDestroyVehicle(player, victim.getLocation());
 
         final var sourceArea = plotArea(player.getLocation());
@@ -207,8 +216,9 @@ public final class PlotSquaredController implements ProtectionController, Areas,
         final var victimPlot = victimArea != null ? plot(victimArea, victim.getLocation()) : null;
         if (sourceArea == null && victimPlot == null) return true;
         final var area = victimArea != null ? victimArea : sourceArea;
-        final var preferSource = victimPlot == null || sourcePlot != null && victim instanceof Player
-                && victim.getTicksLived() > attacker.getTicksLived();
+        final var preferSource = victimPlot == null
+                || sourcePlot != null && victim instanceof Player
+                        && victim.getTicksLived() > attacker.getTicksLived();
         final var plot = preferSource ? sourcePlot : victimPlot;
         final var place = plot == null ? "road" : plot.hasOwner() ? "other" : "unowned";
 
@@ -234,7 +244,9 @@ public final class PlotSquaredController implements ProtectionController, Areas,
     /**
      * On roads, PlotSquared reads the {@code pve} flag for mobs from the plots of the area instead of the road.
      */
-    private static boolean isAttackable(final com.sk89q.worldedit.world.entity.EntityType type, final @Nullable Plot plot, final PlotArea area) {
+    private static boolean isAttackable(
+            final com.sk89q.worldedit.world.entity.EntityType type, final @Nullable Plot plot, final PlotArea area
+    ) {
         final Class<? extends BooleanFlag<?>> flag;
         if (EntityCategories.HOSTILE.contains(type)) flag = HostileAttackFlag.class;
         else if (EntityCategories.TAMEABLE.contains(type)) flag = TamedAttackFlag.class;
@@ -274,7 +286,9 @@ public final class PlotSquaredController implements ProtectionController, Areas,
     @Override
     public boolean canLeave(final @Nullable Entity entity, final Location location) {
         final var plot = movementPlot(entity, location);
-        return plot == null || !plot.getFlag(DenyExitFlag.class) || has(entity, Permission.PERMISSION_ADMIN_EXIT_DENIED);
+        return plot == null
+                || !plot.getFlag(DenyExitFlag.class)
+                || has(entity, Permission.PERMISSION_ADMIN_EXIT_DENIED);
     }
 
     private static @Nullable Plot movementPlot(final @Nullable Entity entity, final Location location) {
@@ -284,7 +298,7 @@ public final class PlotSquaredController implements ProtectionController, Areas,
     }
 
     @Override
-    public List<Area> getAreas(final Location location) {
+    public @Unmodifiable List<Area> getAreas(final Location location) {
         final var area = plotArea(location);
         final var plot = area != null ? plot(area, location) : null;
         return plot != null && plot.hasOwner() ? List.of(new PlotSquaredArea(plot.getBasePlot(false))) : List.of();
@@ -306,16 +320,23 @@ public final class PlotSquaredController implements ProtectionController, Areas,
         return types.stream().anyMatch(wrapper -> wrapper.accepts(BlockTypes.AIR) || wrapper.accepts(type));
     }
 
-    private static boolean isSet(final Class<? extends BooleanFlag<?>> flag, final @Nullable Plot plot, final PlotArea area) {
+    private static boolean isSet(
+            final Class<? extends BooleanFlag<?>> flag, final @Nullable Plot plot, final PlotArea area
+    ) {
         return plot != null ? plot.getFlag(flag) : area.isRoadFlags() && area.getRoadFlag(flag);
     }
 
-    private static boolean isOutsideBuildHeight(final @Nullable Entity entity, final PlotArea area, final Location location) {
-        return !area.buildRangeContainsY(location.getBlockY()) && !has(entity, Permission.PERMISSION_ADMIN_BUILD_HEIGHT_LIMIT);
+    private static boolean isOutsideBuildHeight(
+            final @Nullable Entity entity, final PlotArea area, final Location location
+    ) {
+        return !area.buildRangeContainsY(location.getBlockY())
+                && !has(entity, Permission.PERMISSION_ADMIN_BUILD_HEIGHT_LIMIT);
     }
 
     private static boolean canChangeDone(final @Nullable Entity entity, final Plot plot) {
-        return !Settings.Done.RESTRICT_BUILDING || !DoneFlag.isDone(plot) || has(entity, Permission.PERMISSION_ADMIN_BUILD_OTHER);
+        return !Settings.Done.RESTRICT_BUILDING
+                || !DoneFlag.isDone(plot)
+                || has(entity, Permission.PERMISSION_ADMIN_BUILD_OTHER);
     }
 
     private static boolean isAdded(final @Nullable Entity entity, final Plot plot) {

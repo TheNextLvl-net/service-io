@@ -21,6 +21,7 @@ import net.thenextlvl.service.plugin.wrapper.Wrapper;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.Nullable;
 
 import java.math.BigDecimal;
@@ -71,7 +72,8 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
     @Override
     public String format(final double amount) {
         if (!Double.isFinite(amount)) return String.valueOf(amount);
-        return PlainTextComponentSerializer.plainText().serialize(getCurrency().format(BigDecimal.valueOf(amount), Locale.US));
+        return PlainTextComponentSerializer.plainText()
+                .serialize(getCurrency().format(BigDecimal.valueOf(amount), Locale.US));
     }
 
     @Override
@@ -128,7 +130,8 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
     @Override
     public double getBalance(@Nullable final OfflinePlayer player, @Nullable final String worldName) {
         if (player == null) return 0;
-        return Blocking.balance(economyController.getAccount(player), getCurrency(), economyController.getName()).doubleValue();
+        return Blocking.balance(economyController.getAccount(player), getCurrency(), economyController.getName())
+                .doubleValue();
     }
 
     @Override
@@ -162,13 +165,17 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
     }
 
     @Override
-    public EconomyResponse withdrawPlayer(@Nullable final String playerName, @Nullable final String worldName, final double amount) {
+    public EconomyResponse withdrawPlayer(
+            @Nullable final String playerName, @Nullable final String worldName, final double amount
+    ) {
         final var player = playerName != null ? plugin.getServer().getOfflinePlayerIfCached(playerName) : null;
         return withdrawPlayer(player, worldName, amount);
     }
 
     @Override
-    public EconomyResponse withdrawPlayer(@Nullable final OfflinePlayer player, @Nullable final String worldName, final double amount) {
+    public EconomyResponse withdrawPlayer(
+            @Nullable final OfflinePlayer player, @Nullable final String worldName, final double amount
+    ) {
         if (player == null) return new EconomyResponse(amount, 0, FAILURE, "Player not found");
         return transact(economyController.getAccount(player), amount, Account::withdraw);
     }
@@ -184,13 +191,17 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
     }
 
     @Override
-    public EconomyResponse depositPlayer(@Nullable final String name, @Nullable final String worldName, final double amount) {
+    public EconomyResponse depositPlayer(
+            @Nullable final String name, @Nullable final String worldName, final double amount
+    ) {
         final var player = name != null ? plugin.getServer().getOfflinePlayerIfCached(name) : null;
         return depositPlayer(player, worldName, amount);
     }
 
     @Override
-    public EconomyResponse depositPlayer(@Nullable final OfflinePlayer player, @Nullable final String worldName, final double amount) {
+    public EconomyResponse depositPlayer(
+            @Nullable final OfflinePlayer player, @Nullable final String worldName, final double amount
+    ) {
         if (player == null) return new EconomyResponse(amount, 0, FAILURE, "Player not found");
         return transact(economyController.getAccount(player), amount, Account::deposit);
     }
@@ -263,18 +274,19 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
     @Override
     public EconomyResponse isBankMember(final String name, @Nullable final OfflinePlayer player) {
         return withBank(name, bank -> {
-            final var member = player != null && bank.getFeature(BankMembers.class)
-                    .map(members -> resolve(members.getMembers()).contains(player.getUniqueId()))
-                    .orElse(false);
+            final var member = player != null
+                    && bank.getFeature(BankMembers.class)
+                            .map(members -> resolve(members.getMembers()).contains(player.getUniqueId()))
+                            .orElse(false);
             return new EconomyResponse(0, balance(bank), member ? SUCCESS : FAILURE, null);
         });
     }
 
     @Override
-    public List<String> getBanks() {
+    public @Unmodifiable List<String> getBanks() {
         final var banks = Services.find(BankController.class).orElse(null);
         if (banks == null) return List.of();
-        return tryResolve(banks.getBanks(), Set.<Bank>of()).stream()
+        return tryResolve(banks.getBanks(), Set.of()).stream()
                 .map(Bank::getName)
                 .toList();
     }
@@ -315,12 +327,14 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
      */
     private EconomyResponse withBank(final String name, final Function<Bank, EconomyResponse> function) {
         return withBanks(banks -> {
-            final var exact = resolve(banks.getBank(name)).filter(bank -> bank.getName().equals(name) && bank.getId().equals(name));
+            final var exact = resolve(banks.getBank(name))
+                    .filter(bank -> bank.getName().equals(name) && bank.getId().equals(name));
             if (exact.isPresent()) return function.apply(exact.get());
             final var named = resolve(banks.getBanks()).stream().filter(bank -> bank.getName().equals(name)).toList();
             if (named.size() == 1) return function.apply(named.getFirst());
             return new EconomyResponse(0, 0, FAILURE, named.isEmpty()
-                    ? "Bank not found" : "There are " + named.size() + " banks with this name");
+                    ? "Bank not found"
+                    : "There are " + named.size() + " banks with this name");
         });
     }
 
@@ -330,7 +344,8 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
         try {
             return function.apply(banks);
         } catch (final RuntimeException e) {
-            plugin.getComponentLogger().error("Bank request to {} failed, the Vault caller receives a failure response", banks.getName(), e);
+            plugin.getComponentLogger().error("Bank request to {} failed, the Vault caller receives a failure response",
+                    banks.getName(), e);
             return new EconomyResponse(0, 0, FAILURE, e.getMessage());
         }
     }
@@ -343,9 +358,12 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
         if (!Double.isFinite(amount)) return new EconomyResponse(amount, 0, FAILURE, "Invalid amount");
         final var currency = account.getCurrencyProvider().getDefaultCurrency();
         final var rounded = Amounts.round(BigDecimal.valueOf(amount), currency);
-        final var result = Blocking.transact(transaction.apply(account, rounded, currency), economyController.getName());
+        final var result = Blocking.transact(
+                transaction.apply(account, rounded, currency), economyController.getName()
+        );
         if (result == null) return new EconomyResponse(amount, 0, FAILURE, "The economy did not answer");
-        final var balance = result.balance().orElseGet(() -> Blocking.balance(account, currency, economyController.getName()));
+        final var balance = result.balance()
+                .orElseGet(() -> Blocking.balance(account, currency, economyController.getName()));
         return new EconomyResponse(rounded.doubleValue(), balance.doubleValue(),
                 result.successful() ? SUCCESS : FAILURE, Messages.of(result));
     }

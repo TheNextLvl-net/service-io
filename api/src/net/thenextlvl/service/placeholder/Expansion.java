@@ -135,7 +135,9 @@ public final class Expansion {
      * @return the value, or empty if there is no such placeholder or it has no value
      * @since 3.0.0
      */
-    public Optional<ComponentLike> resolve(final String placeholder, @Nullable final OfflinePlayer player, final List<String> arguments) {
+    public Optional<ComponentLike> resolve(
+            final String placeholder, @Nullable final OfflinePlayer player, final List<String> arguments
+    ) {
         final var global = this.global.get(placeholder);
         if (global != null) return resolve(placeholder, () -> global.resolve(arguments));
         final var resolver = this.player.get(placeholder);
@@ -153,13 +155,17 @@ public final class Expansion {
      * @return the value, or empty if there is no such placeholder or it has no value
      * @since 3.0.0
      */
-    public Optional<ComponentLike> resolveRelational(final String placeholder, final Player player, final Player other, final List<String> arguments) {
+    public Optional<ComponentLike> resolveRelational(
+            final String placeholder, final Player player, final Player other, final List<String> arguments
+    ) {
         final var resolver = relational.get(placeholder);
         if (resolver == null) return Optional.empty();
         return resolve(placeholder, () -> resolver.resolve(player, other, arguments));
     }
 
-    private Optional<ComponentLike> resolve(final String placeholder, final Supplier<? extends @Nullable ComponentLike> resolver) {
+    private Optional<ComponentLike> resolve(
+            final String placeholder, final Supplier<? extends @Nullable ComponentLike> resolver
+    ) {
         try {
             return Optional.ofNullable(resolver.get());
         } catch (final RuntimeException e) {
@@ -175,6 +181,7 @@ public final class Expansion {
      * @return this expansion
      * @since 3.0.0
      */
+    @Contract("-> this")
     public Expansion register() {
         plugin.getServer().getServicesManager().register(Expansion.class, this, plugin, ServicePriority.Normal);
         return this;

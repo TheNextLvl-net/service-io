@@ -31,6 +31,7 @@ import org.bukkit.entity.minecart.RideableMinecart;
 import org.bukkit.entity.minecart.StorageMinecart;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import world.bentobox.bentobox.BentoBox;
@@ -87,7 +88,9 @@ public final class BentoBoxController implements ProtectionController, Areas, Mo
     public boolean canInteract(final @Nullable Entity entity, final Location location) {
         final var type = location.getBlock().getType();
         final var candle = Tag.CANDLES.isTagged(type) || Tag.CANDLE_CAKES.isTagged(type);
-        final var flag = candle ? Flags.CANDLES : type == Material.ROOTED_DIRT ? Flags.BREAK_BLOCKS : interactFlag(location.getBlock());
+        final var flag = candle
+                ? Flags.CANDLES
+                : type == Material.ROOTED_DIRT ? Flags.BREAK_BLOCKS : interactFlag(location.getBlock());
         return flag == null || isAllowed(entity, location, flag);
     }
 
@@ -159,7 +162,8 @@ public final class BentoBoxController implements ProtectionController, Areas, Mo
         if (isPvpAllowed(victim.getLocation(), pvp)) return true;
         final var cause = attacker instanceof Projectile ? DamageCause.PROJECTILE : DamageCause.ENTITY_ATTACK;
         if (worlds.getIvSettings(world).contains(cause.name())
-                && !BentoBox.getInstance().getIslands().userIsOnIsland(world, User.getInstance(victim))) return false;
+                && !BentoBox.getInstance().getIslands().userIsOnIsland(world, User.getInstance(victim)))
+            return false;
         final var actor = actor(attacker);
         return !(actor instanceof Player) || actor.equals(victim) || isSet(attacker.getLocation(), pvp);
     }
@@ -184,7 +188,7 @@ public final class BentoBoxController implements ProtectionController, Areas, Mo
     }
 
     @Override
-    public List<Area> getAreas(final Location location) {
+    public @Unmodifiable List<Area> getAreas(final Location location) {
         if (!BentoBox.getInstance().getIWM().inWorld(location)) return List.of();
         return island(location).<Area>map(BentoBoxArea::new).stream().toList();
     }
@@ -211,7 +215,8 @@ public final class BentoBoxController implements ProtectionController, Areas, Mo
         final var player = actor(entity) instanceof final Player found ? found : null;
         final var island = island(location);
         if (island.isEmpty())
-            return flag.isSetForWorld(location.getWorld()) || player != null && canBypass(player, location, flag, false);
+            return flag.isSetForWorld(location.getWorld())
+                    || player != null && canBypass(player, location, flag, false);
         if (island.get().isDeleted() || island.get().isDeletable())
             return player != null && canBypass(player, location, flag, false);
         return isAllowed(island.get(), player, flag) || player != null && canBypass(player, location, flag, true);
@@ -223,7 +228,9 @@ public final class BentoBoxController implements ProtectionController, Areas, Mo
         return RanksManager.VISITOR_RANK >= island.getFlag(flag);
     }
 
-    private static boolean canBypass(final Player player, final Location location, final Flag flag, final boolean island) {
+    private static boolean canBypass(
+            final Player player, final Location location, final Flag flag, final boolean island
+    ) {
         final var user = User.getInstance(player);
         if (user.getMetaData(AdminSwitchCommand.META_TAG).map(MetaDataValue::asBoolean).orElse(false)) return false;
         final var prefix = BentoBox.getInstance().getIWM().getPermissionPrefix(location.getWorld()) + "mod.bypass";
@@ -245,7 +252,10 @@ public final class BentoBoxController implements ProtectionController, Areas, Mo
      */
     private static Optional<Flag> breakFlag(final Location location) {
         try {
-            return BentoBox.getInstance().getIWM().getAddon(location.getWorld()).flatMap(addon -> addon.getBreakFlag(location));
+            return BentoBox.getInstance()
+                    .getIWM()
+                    .getAddon(location.getWorld())
+                    .flatMap(addon -> addon.getBreakFlag(location));
         } catch (final NoSuchMethodError e) {
             return Optional.empty();
         }

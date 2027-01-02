@@ -12,7 +12,9 @@ final class Existing {
     private Existing() {
     }
 
-    static Effect<Set<PlayerAccount>> collect(final Iterator<PlayerAccount> accounts, final Set<PlayerAccount> existing) {
+    static Effect<Set<PlayerAccount>> collect(
+            final Iterator<PlayerAccount> accounts, final Set<PlayerAccount> existing
+    ) {
         return Effect.defer(() -> {
             if (!accounts.hasNext()) return Effect.succeed(Set.copyOf(existing));
             final var account = accounts.next();

@@ -69,9 +69,11 @@ public final class PlaceholderExpansionBuilder extends PlaceholderExpansion {
 
     @Override
     public @Nullable String onRequest(@Nullable final OfflinePlayer player, final String params) {
-        return player == null ? null : stores.stream()
-                .map(store -> store.resolve(player, params))
-                .filter(Objects::nonNull)
-                .findFirst().orElse(null);
+        return player == null
+                ? null
+                : stores.stream()
+                        .map(store -> store.resolve(player, params))
+                        .filter(Objects::nonNull)
+                        .findFirst().orElse(null);
     }
 }

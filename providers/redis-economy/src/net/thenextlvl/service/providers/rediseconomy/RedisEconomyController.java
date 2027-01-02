@@ -15,6 +15,7 @@ import net.thenextlvl.service.economy.feature.Leaderboard;
 import net.thenextlvl.service.economy.feature.TransactionHistory;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -31,7 +32,8 @@ import java.util.stream.Collectors;
 
 @DoNotWrap
 @NullMarked
-public final class RedisEconomyController implements EconomyController, AccountCreation, Leaderboard, TransactionHistory {
+public final class RedisEconomyController
+        implements EconomyController, AccountCreation, Leaderboard, TransactionHistory {
     private static final int RECORDED_NAME_LENGTH = 8;
 
     private final KeyedLock<UUID> locks = new KeyedLock<>();
@@ -57,7 +59,7 @@ public final class RedisEconomyController implements EconomyController, AccountC
     }
 
     @Override
-    public Set<Currency> getCurrencies() {
+    public @Unmodifiable Set<Currency> getCurrencies() {
         return api().getCurrencies().stream()
                 .map(currency -> new RedisCurrency(currency.getCurrencyName()))
                 .collect(Collectors.toUnmodifiableSet());
@@ -102,12 +104,14 @@ public final class RedisEconomyController implements EconomyController, AccountC
     public Effect<List<RankedAccount>> getTopAccounts(final Currency currency, final int offset, final int limit) {
         if (offset < 0) throw new IllegalArgumentException("The offset is negative: " + offset);
         if (limit < 0) throw new IllegalArgumentException("The limit is negative: " + limit);
-        return Effect.async(() -> RedisCurrency.find(currency).map(redis -> redis.getAccounts().entrySet().stream()
-                .map(account -> new RankedAccount(account.getKey(), BigDecimal.valueOf(account.getValue())))
-                .sorted(Comparator.comparing(RankedAccount::balance).reversed())
-                .skip(offset)
-                .limit(limit)
-                .toList()).orElseGet(List::of));
+        return Effect.async(() -> RedisCurrency.find(currency)
+                .map(redis -> redis.getAccounts().entrySet().stream()
+                        .map(account -> new RankedAccount(account.getKey(), BigDecimal.valueOf(account.getValue())))
+                        .sorted(Comparator.comparing(RankedAccount::balance).reversed())
+                        .skip(offset)
+                        .limit(limit)
+                        .toList())
+                .orElseGet(List::of));
     }
 
     @Override
@@ -127,9 +131,11 @@ public final class RedisEconomyController implements EconomyController, AccountC
      */
     @Override
     public <T extends Feature> Optional<T> getFeature(final Class<T> type) {
-        if (type == TransactionHistory.class && Optional.ofNullable(RedisEconomyAPI.getAPI()).stream()
-                .flatMap(api -> api.getCurrencies().stream())
-                .noneMatch(dev.unnm3d.rediseconomy.currency.Currency::shouldSaveTransactions)) return Optional.empty();
+        if (type == TransactionHistory.class
+                && Optional.ofNullable(RedisEconomyAPI.getAPI()).stream()
+                        .flatMap(api -> api.getCurrencies().stream())
+                        .noneMatch(dev.unnm3d.rediseconomy.currency.Currency::shouldSaveTransactions))
+            return Optional.empty();
         return EconomyController.super.getFeature(type);
     }
 
@@ -159,8 +165,11 @@ public final class RedisEconomyController implements EconomyController, AccountC
     private Optional<HistoryEntry> entry(final Transaction transaction) {
         return findRecorded(transaction.getCurrencyName()).map(currency -> new HistoryEntry(
                 Instant.ofEpochMilli(transaction.getTimestamp()), currency, BigDecimal.valueOf(transaction.getAmount()),
-                Optional.of(transaction.getActor()).filter(actor -> actor.isPlayer() && !actor.isServer()).map(AccountID::getUUID),
-                Optional.ofNullable(transaction.getReason()).filter(reason -> !reason.isBlank())));
+                Optional.of(transaction.getActor())
+                        .filter(actor -> actor.isPlayer() && !actor.isServer())
+                        .map(AccountID::getUUID),
+                Optional.ofNullable(transaction.getReason()).filter(reason -> !reason.isBlank())
+        ));
     }
 
     /**
@@ -176,6 +185,8 @@ public final class RedisEconomyController implements EconomyController, AccountC
 
     private static String truncate(final String name) {
         final var bytes = name.getBytes(StandardCharsets.ISO_8859_1);
-        return new String(Arrays.copyOf(bytes, Math.min(bytes.length, RECORDED_NAME_LENGTH)), StandardCharsets.ISO_8859_1);
+        return new String(
+                Arrays.copyOf(bytes, Math.min(bytes.length, RECORDED_NAME_LENGTH)), StandardCharsets.ISO_8859_1
+        );
     }
 }

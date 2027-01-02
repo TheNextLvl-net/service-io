@@ -64,16 +64,17 @@ class AccountLocksTest {
     void serializesTransactionsOnTheSameAccountAcrossContexts() {
         final var inside = new AtomicInteger();
         final var overlaps = new AtomicInteger();
-        final Effect<TransactionResult> transaction = Effect.of(() -> AccountLocks.withLock(economy, "account", CURRENCY, BigDecimal.ONE, () -> {
-            if (inside.incrementAndGet() > 1) overlaps.incrementAndGet();
-            try {
-                Thread.sleep(5);
-            } catch (final InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-            inside.decrementAndGet();
-            return success();
-        }));
+        final Effect<TransactionResult> transaction = Effect.of(() -> AccountLocks.withLock(economy, "account",
+                CURRENCY, BigDecimal.ONE, () -> {
+                    if (inside.incrementAndGet() > 1) overlaps.incrementAndGet();
+                    try {
+                        Thread.sleep(5);
+                    } catch (final InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                    inside.decrementAndGet();
+                    return success();
+                }));
         final var results = Effect.all(
                 transaction.on(first), transaction.on(second),
                 transaction.on(first), transaction.on(second),
@@ -99,7 +100,8 @@ class AccountLocksTest {
         assertTrue(held.await(5, TimeUnit.SECONDS));
         try {
             final var started = System.nanoTime();
-            final var rejected = Effect.on(second, () -> AccountLocks.withLock(economy, "account", CURRENCY, BigDecimal.TEN, this::success))
+            final var rejected = Effect.on(second,
+                            () -> AccountLocks.withLock(economy, "account", CURRENCY, BigDecimal.TEN, this::success))
                     .await(Duration.ofSeconds(10));
             final var waited = Duration.ofNanos(System.nanoTime() - started);
             assertEquals(TransactionResult.Status.FAILURE, rejected.status());
@@ -125,7 +127,8 @@ class AccountLocksTest {
         })).fork();
         assertTrue(held.await(5, TimeUnit.SECONDS));
         try {
-            final var other = Effect.on(second, () -> AccountLocks.withLock(economy, "other", CURRENCY, BigDecimal.ONE, this::success))
+            final var other = Effect.on(second,
+                            () -> AccountLocks.withLock(economy, "other", CURRENCY, BigDecimal.ONE, this::success))
                     .await(Duration.ofMillis(500));
             assertEquals(TransactionResult.Status.SUCCESS, other.status());
         } finally {

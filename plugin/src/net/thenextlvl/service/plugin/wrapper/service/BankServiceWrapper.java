@@ -67,7 +67,8 @@ public final class BankServiceWrapper implements BankController, BankManagement,
         return Effect.of(() -> {
             final var response = economy.createBank(name, provider.getServer().getOfflinePlayer(owner));
             if (!response.transactionSuccess()) throw new IllegalStateException(
-                    "Failed to create bank '" + name + "': " + response.errorMessage);
+                    "Failed to create bank '" + name + "': " + response.errorMessage
+            );
             return bank(name, owner);
         });
     }
@@ -83,7 +84,8 @@ public final class BankServiceWrapper implements BankController, BankManagement,
             if (!WrappedBank.exists(economy, id)) return Effect.succeed(false);
             final var response = economy.deleteBank(id);
             if (!response.transactionSuccess()) throw new IllegalStateException(
-                    "Failed to delete bank '" + id + "': " + response.errorMessage);
+                    "Failed to delete bank '" + id + "': " + response.errorMessage
+            );
             return Effect.of(() -> !WrappedBank.exists(economy, id))
                     .repeatUntil(deleted -> deleted, DELETION_INTERVAL)
                     .timeout(DELETION_TIMEOUT);

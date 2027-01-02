@@ -33,11 +33,15 @@ public final class BankConverter extends Converter<BankController> {
      * Leaves out banks that exist in the target, so that converting again does not duplicate them.
      */
     private Effect<@Nullable Void> convert(
-            final Bank bank, final BankManagement management, final Map<Currency, Currency> currencies, final Set<Bank> existing
+            final Bank bank, final BankManagement management,
+            final Map<Currency, Currency> currencies, final Set<Bank> existing
     ) {
         final var owner = bank.getOwner().orElseThrow(() -> new IllegalStateException("the owner is unknown"));
-        if (existing.stream().anyMatch(other -> other.getName().equals(bank.getName()) && other.getOwner().filter(owner::equals).isPresent())) {
-            report.warn(Balances.describe(bank) + " was not copied, its owner already has a bank with this name in " + target.getName());
+        if (existing.stream().anyMatch(
+                other -> other.getName().equals(bank.getName()) && other.getOwner().filter(owner::equals).isPresent()
+        )) {
+            report.warn(Balances.describe(bank)
+                    + " was not copied, its owner already has a bank with this name in " + target.getName());
             return Effect.succeed(null);
         }
         return management.createBank(bank.getName(), owner).flatMap(created ->
@@ -47,17 +51,21 @@ public final class BankConverter extends Converter<BankController> {
     private Effect<@Nullable Void> copyMembers(final Bank bank, final Bank created) {
         final var members = bank.getFeature(BankMembers.class);
         if (members.isEmpty()) {
-            report.warn("If " + Balances.describe(bank) + " has members, they were not copied, " + source.getName() + " cannot list them");
+            report.warn("If " + Balances.describe(bank) + " has members, they were not copied, " + source.getName()
+                    + " cannot list them");
             return Effect.succeed(null);
         }
         return members.get().getMembers().flatMap(all -> {
             if (all.isEmpty()) return Effect.succeed(null);
             final var target = created.getFeature(BankMembers.class);
             if (target.isEmpty()) {
-                report.warn("The members of " + Balances.describe(bank) + " were not copied, the target does not support members");
+                report.warn("The members of " + Balances.describe(bank)
+                        + " were not copied, the target does not support members");
                 return Effect.succeed(null);
             }
-            return isolateAll(all, member -> "member " + member + " of " + Balances.describe(bank), target.get()::addMember);
+            return isolateAll(
+                    all, member -> "member " + member + " of " + Balances.describe(bank), target.get()::addMember
+            );
         });
     }
 }

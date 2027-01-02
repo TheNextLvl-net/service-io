@@ -40,5 +40,7 @@ public interface PrivateHolograms extends Feature {
      */
     @CheckReturnValue
     @Contract(pure = true)
-    Effect<Hologram> createPrivateHologram(String name, Location location, Collection<? extends Player> viewers, List<? extends HologramLine> lines);
+    Effect<Hologram> createPrivateHologram(
+            String name, Location location, Collection<? extends Player> viewers, List<? extends HologramLine> lines
+    );
 }

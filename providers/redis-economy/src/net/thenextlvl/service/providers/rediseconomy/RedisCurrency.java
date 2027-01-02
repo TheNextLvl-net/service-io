@@ -41,8 +41,10 @@ record RedisCurrency(String name) implements Currency {
     public Component format(final BigDecimal amount, final Locale locale) {
         return find().map(currency -> {
             final var format = (DecimalFormat) currency.getDecimalFormat().clone();
-            return parse(format.format(amount) + (amount.compareTo(BigDecimal.ONE) == 0
-                    ? currency.getCurrencySingular() : currency.getCurrencyPlural()));
+            return parse(format.format(amount)
+                    + (amount.compareTo(BigDecimal.ONE) == 0
+                            ? currency.getCurrencySingular()
+                            : currency.getCurrencyPlural()));
         }).orElseGet(() -> Component.text(amount.toPlainString()));
     }
 

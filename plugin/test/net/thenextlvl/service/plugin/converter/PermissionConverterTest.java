@@ -59,7 +59,8 @@ class PermissionConverterTest {
         assertEquals(Optional.of("[VIP] "), await(converted.require(Prefixes.class).getPrefix()));
 
         await(target.getGroup("vip").require(Prefixes.class).setPrefix(null));
-        assertEquals(Optional.empty(), await(converted.require(Prefixes.class).getPrefix()), "the user got a copy of the prefix of the group");
+        assertEquals(Optional.empty(), await(converted.require(Prefixes.class).getPrefix()),
+                "the user got a copy of the prefix of the group");
     }
 
     @Test
@@ -67,10 +68,14 @@ class PermissionConverterTest {
         final var user = source.getUser(alice);
         await(user.addPermission("home"));
         await(user.addPermission("trial"));
-        final var permanent = Fakes.fake(User.class, "permanent", Map.of("in", arguments -> user.in((World) arguments[0]),
+        final var permanent = Fakes.fake(User.class, "permanent", Map.of(
+                "in", arguments -> user.in((World) arguments[0]),
                 "getWorld", arguments -> Optional.empty(), "getUniqueId", arguments -> alice.getUniqueId(),
-                "getPermissions", arguments -> Effect.succeed(Map.of("home", true)), "getFeature", arguments -> Optional.empty()));
-        final var temporary = (User) Proxy.newProxyInstance(User.class.getClassLoader(), new Class<?>[]{User.class, TemporaryData.class},
+                "getPermissions", arguments -> Effect.succeed(Map.of("home", true)),
+                "getFeature", arguments -> Optional.empty()
+        ));
+        final var temporary = (User) Proxy.newProxyInstance(User.class.getClassLoader(),
+                new Class<?>[]{User.class, TemporaryData.class},
                 (proxy, method, arguments) -> switch (method.getName()) {
                     case "permanent" -> permanent;
                     case "getTemporary" -> Effect.succeed(Set.of("Permission trial"));
@@ -89,7 +94,9 @@ class PermissionConverterTest {
     void writesNothingIfTheTargetHasNoGroups() {
         await(source.createGroup(source.getGroup("vip")));
         await(source.getUser(alice).addPermission("home"));
-        final var groupless = Fakes.fake(PermissionController.class, "Groupless", Map.of("getUser", arguments -> target.getUser(alice)));
+        final var groupless = Fakes.fake(
+                PermissionController.class, "Groupless", Map.of("getUser", arguments -> target.getUser(alice))
+        );
         assertEquals(1, convert(groupless).blockers().size());
         assertTrue(await(target.getUser(alice).getPermissions()).isEmpty());
         assertFalse(groupless.hasFeature(Groups.class));

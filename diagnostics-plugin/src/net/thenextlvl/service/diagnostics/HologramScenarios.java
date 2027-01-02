@@ -32,6 +32,7 @@ import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Duration;
@@ -62,7 +63,7 @@ final class HologramScenarios {
     private HologramScenarios() {
     }
 
-    static List<Scenario> create(
+    static @Unmodifiable List<Scenario> create(
             final String subject, final HologramController controller, final Players players,
             final Supplier<? extends List<World>> worlds
     ) {
@@ -79,26 +80,35 @@ final class HologramScenarios {
                     final var holograms = controller.getHolograms();
                     holograms.forEach(hologram -> Expect.present(controller.getHologram(hologram.getName()),
                             "getHologram('" + hologram.getName() + "')"));
-                    scope.note(holograms.size() + " hologram(s) with " + holograms.stream().mapToInt(hologram ->
-                            hologram.getLines().size()).sum() + " line(s)");
+                    scope.note(holograms.size() + " hologram(s) with "
+                            + holograms.stream().mapToInt(hologram -> hologram.getLines().size()).sum() + " line(s)");
                     return null;
                 }))
                 .build();
     }
 
-    private static Scenario lifecycle(final String subject, final HologramController controller, final Requirement<Location> hidden) {
-        return disposableHologram(Scenario.builder(subject, "hologram lifecycle")
-                .description("Creates a disposable hologram where nobody sees it, changes everything about it and deletes it")
-                .selfCleaning()
-                .requires(hidden), controller, scope -> Effect.succeed(scope.get(hidden).clone()))
+    private static Scenario lifecycle(
+            final String subject, final HologramController controller, final Requirement<Location> hidden
+    ) {
+        return disposableHologram(
+                Scenario.builder(subject, "hologram lifecycle")
+                        .description("Creates a disposable hologram where nobody sees it, changes everything about it and deletes it")
+                        .selfCleaning()
+                        .requires(hidden),
+                controller, scope -> Effect.succeed(scope.get(hidden).clone())
+        )
                 .step("hologram is registered", scope -> Effect.sync(() -> {
                     final var hologram = Expect.present(controller.getHologram(scope.get(NAME)), "getHologram(name)");
                     Expect.equal(scope.get(NAME), hologram.getName(), "getName()");
-                    Expect.that(controller.getHolograms().contains(hologram), "getHolograms() does not contain the hologram");
+                    Expect.that(
+                            controller.getHolograms().contains(hologram), "getHolograms() does not contain the hologram"
+                    );
                     expectAt(scope.get(LOCATION), hologram);
                     return null;
                 }))
-                .step("name is taken", scope -> Effect.defer(() -> controller.createHologram(scope.get(NAME), scope.get(LOCATION), FIRST))
+                .step("name is taken", scope -> Effect.defer(
+                                () -> controller.createHologram(scope.get(NAME), scope.get(LOCATION), FIRST)
+                        )
                         .map(ignored -> false).recover(IllegalArgumentException.class, taken -> true)
                         .tap(refused -> Expect.that(refused, "a second hologram with the same name was created")))
                 .step("lines", scope -> lines(scope.get(HOLOGRAM)))
@@ -117,9 +127,12 @@ final class HologramScenarios {
                 .step("pages", scope -> feature(scope, Pages.class, HologramScenarios::pages))
                 .step("view permission", scope -> feature(scope, ViewPermission.class, permission ->
                         Checks.changes(permission.setViewPermission("service.test.view"), "setViewPermission")
-                                .tap(ignored -> Expect.equal(Optional.of("service.test.view"), permission.getViewPermission(), "getViewPermission()"))
+                                .tap(ignored -> Expect.equal(Optional.of("service.test.view"),
+                                        permission.getViewPermission(), "getViewPermission()"))
                                 .andThen(Checks.changes(permission.setViewPermission(null), "setViewPermission(null)"))
-                                .tap(ignored -> Expect.absent(permission.getViewPermission(), "view permission after removing it"))))
+                                .tap(ignored -> Expect.absent(
+                                        permission.getViewPermission(), "view permission after removing it"
+                                ))))
                 .step("visibility", scope -> feature(scope, Viewers.class, viewers ->
                         visible(viewers, false).andThen(visible(viewers, true))))
                 .step("persistence", scope -> feature(scope, Persistence.class, persistence -> {
@@ -131,23 +144,34 @@ final class HologramScenarios {
                 .build();
     }
 
-    private static Scenario contents(final String subject, final HologramController controller, final Requirement<Location> hidden) {
+    private static Scenario contents(
+            final String subject, final HologramController controller, final Requirement<Location> hidden
+    ) {
         return Scenario.builder(subject, "hologram contents")
-                .description("Creates a disposable hologram with an item, a block and an entity each, where nobody sees them")
+                .description(
+                        "Creates a disposable hologram with an item, a block and an entity each, where nobody sees them"
+                )
                 .selfCleaning()
                 .requires(hidden)
                 .setup("pick an unused name", NAME, scope -> unusedName(controller))
-                .step("item", scope -> content(scope, controller, hidden, HologramLine.item(ItemStack.of(Material.DIAMOND))))
-                .step("block", scope -> content(scope, controller, hidden, HologramLine.block(Material.STONE.createBlockData())))
+                .step("item",
+                        scope -> content(scope, controller, hidden, HologramLine.item(ItemStack.of(Material.DIAMOND))))
+                .step("block", scope -> content(
+                        scope, controller, hidden, HologramLine.block(Material.STONE.createBlockData())
+                ))
                 .step("entity", scope -> content(scope, controller, hidden, HologramLine.entity(EntityType.PIG)))
-                .step("mixed", scope -> content(scope, controller, hidden, FIRST, HologramLine.item(ItemStack.of(Material.DIAMOND)), SECOND))
+                .step("mixed", scope -> content(
+                        scope, controller, hidden, FIRST, HologramLine.item(ItemStack.of(Material.DIAMOND)), SECOND
+                ))
                 .cleanup("delete a hologram that is left", NAME, name -> Effect.defer(() -> controller.getHologram(name)
-                        .<Effect<?>>map(hologram -> delete(controller, hologram)).orElseGet(() -> Effect.succeed(true))))
+                        .<Effect<?>>map(hologram -> delete(controller, hologram))
+                        .orElseGet(() -> Effect.succeed(true))))
                 .build();
     }
 
     private static Effect<?> content(
-            final Scope scope, final HologramController controller, final Requirement<Location> hidden, final HologramLine... lines
+            final Scope scope, final HologramController controller,
+            final Requirement<Location> hidden, final HologramLine... lines
     ) {
         final var expected = List.of(lines);
         final var creation = controller.createHologram(scope.get(NAME), scope.get(hidden).clone(), expected);
@@ -162,27 +186,40 @@ final class HologramScenarios {
         }).ensuring(delete(controller, hologram).andThen(gone(controller, hologram))));
     }
 
-    private static Scenario forPlayer(final String subject, final HologramController controller, final Players players) {
+    private static Scenario forPlayer(
+            final String subject, final HologramController controller, final Players players
+    ) {
         final var player = players.requirement();
-        return disposableHologram(Scenario.builder(subject, "hologram for a player")
-                .description("Creates a disposable hologram next to an online player, shows it to them and deletes it")
-                .mutating()
-                .requires(player), controller, scope -> {
+        return disposableHologram(
+                Scenario.builder(subject, "hologram for a player")
+                        .description("Creates a disposable hologram next to an online player, shows it to them and deletes it")
+                        .mutating()
+                        .requires(player),
+                controller, scope -> {
                     final var target = scope.get(player);
                     return Effect.on(PaperEffects.entity(target), () -> target.getLocation());
-                })
+                }
+        )
                 .step("visible by default", scope -> {
                     Expect.that(scope.get(HOLOGRAM).canSee(scope.get(player)), "the player cannot see a new hologram");
                     return Effect.succeed(true);
                 })
-                .step("viewers", scope -> feature(scope, Viewers.class, viewers -> viewers(viewers, scope.get(HOLOGRAM), scope.get(player))))
-                .step("click handler", scope -> feature(scope, Clickable.class, clickable -> clickHandler(clickable, controller.getPlugin())))
+                .step("viewers", scope -> feature(
+                        scope, Viewers.class, viewers -> viewers(viewers, scope.get(HOLOGRAM), scope.get(player))
+                ))
+                .step("click handler", scope -> feature(
+                        scope, Clickable.class, clickable -> clickHandler(clickable, controller.getPlugin())
+                ))
                 .step("page of the player", scope -> feature(scope, Pages.class, pages -> pages
                         .setPages(List.of(List.of(FIRST), List.of(SECOND)))
                         .andThen(Effect.defer(() -> pages.setPage(scope.get(player), 1)))
-                        .tap(changed -> scope.note(changed ? "shows page " + pages.getPage(scope.get(player)) : "page not changed"))))
+                        .tap(changed -> scope.note(
+                                changed ? "shows page " + pages.getPage(scope.get(player)) : "page not changed"
+                        ))))
                 .step("private hologram", scope -> controller.getFeature(PrivateHolograms.class)
-                        .<Effect<?>>map(holograms -> privateHologram(controller, holograms, scope.get(LOCATION), scope.get(player)))
+                        .<Effect<?>>map(holograms -> privateHologram(
+                                controller, holograms, scope.get(LOCATION), scope.get(player)
+                        ))
                         .orElseGet(() -> Effect.sync(() -> {
                             scope.note("not supported");
                             return true;
@@ -216,9 +253,13 @@ final class HologramScenarios {
     private static Effect<?> lines(final Hologram hologram) {
         Expect.equal(List.of(FIRST, SECOND), hologram.getLines(), "getLines()");
         return Checks.changes(hologram.editLines(lines -> lines.add(1, THIRD)), "editLines")
-                .tap(ignored -> Expect.equal(List.of(FIRST, THIRD, SECOND), hologram.getLines(), "getLines() after inserting a line"))
+                .tap(ignored -> Expect.equal(
+                        List.of(FIRST, THIRD, SECOND), hologram.getLines(), "getLines() after inserting a line"
+                ))
                 .andThen(Checks.changes(hologram.editLines(lines -> lines.set(0, SECOND)), "editLines"))
-                .tap(ignored -> Expect.equal(List.of(SECOND, THIRD, SECOND), hologram.getLines(), "getLines() after replacing a line"))
+                .tap(ignored -> Expect.equal(
+                        List.of(SECOND, THIRD, SECOND), hologram.getLines(), "getLines() after replacing a line"
+                ))
                 .andThen(Checks.unchanged(hologram.setLines(SECOND, THIRD, SECOND), "setLines with the same lines"))
                 .andThen(Checks.changes(hologram.setLines(FIRST), "setLines"))
                 .tap(ignored -> Expect.equal(List.of(FIRST), hologram.getLines(), "getLines() after setLines"));
@@ -240,7 +281,8 @@ final class HologramScenarios {
      */
     private static Effect<?> settings(final Scope scope, final HologramController controller, final Hologram hologram) {
         final var before = hologram.getLines();
-        final var settings = Map.of("offset", FIRST.withOffset(0, 0.5f, 0.25f), "view permission", FIRST.withViewPermission("service.test.line"),
+        final var settings = Map.of("offset", FIRST.withOffset(0, 0.5f, 0.25f),
+                "view permission", FIRST.withViewPermission("service.test.line"),
                 "style", FIRST.withStyle(HologramStyle.DEFAULT.withShadowed(true).withScale(2)));
         return Effect.defer(() -> {
             Effect<?> changes = Effect.succeed(true);
@@ -249,7 +291,9 @@ final class HologramScenarios {
                 if (!controller.canDisplay(lines)) scope.note("no " + setting.getKey());
                 else changes = changes.andThen(Effect.defer(() -> hologram.setLines(lines)))
                         .tap(ignored -> Expect.equal(lines, hologram.getLines(), "getLines() with settings"))
-                        .andThen(Effect.defer(() -> Checks.unchanged(hologram.setLines(lines), "setLines with the same settings")));
+                        .andThen(Effect.defer(
+                                () -> Checks.unchanged(hologram.setLines(lines), "setLines with the same settings")
+                        ));
             }
             return changes;
         }).andThen(Effect.defer(() -> hologram.setLines(before)))
@@ -260,12 +304,15 @@ final class HologramScenarios {
      * Waits until the plugin turned the pages of a line a few times, which must not change what the line is. A plugin
      * without such lines has to refuse them.
      */
-    private static Effect<?> pagedLine(final Scope scope, final HologramController controller, final Hologram hologram) {
+    private static Effect<?> pagedLine(
+            final Scope scope, final HologramController controller, final Hologram hologram
+    ) {
         final var before = hologram.getLines();
         final var lines = List.of(HologramLine.paged(Duration.ofMillis(100), FIRST, SECOND, THIRD), SECOND);
         if (!controller.canDisplay(lines)) {
             scope.note("no paged lines");
-            return hologram.setLines(lines).map(ignored -> false).recover(UnsupportedOperationException.class, unsupported -> true)
+            return hologram.setLines(lines).map(ignored -> false)
+                    .recover(UnsupportedOperationException.class, unsupported -> true)
                     .tap(refused -> {
                         Expect.that(refused, "a paged line that cannot be displayed was accepted");
                         Expect.equal(before, hologram.getLines(), "getLines() after refusing a paged line");
@@ -275,50 +322,69 @@ final class HologramScenarios {
                 .tap(ignored -> Expect.equal(lines, hologram.getLines(), "getLines() with a paged line"))
                 .andThen(Effect.sleep(Duration.ofMillis(350)))
                 .tap(ignored -> Expect.equal(lines, hologram.getLines(), "getLines() after the page turned"))
-                .andThen(Effect.defer(() -> Checks.unchanged(hologram.setLines(lines), "setLines with the same paged line")))
+                .andThen(Effect.defer(
+                        () -> Checks.unchanged(hologram.setLines(lines), "setLines with the same paged line")
+                ))
                 .andThen(Effect.defer(() -> Checks.changes(hologram.setLines(before), "setLines without a paged line")))
                 .tap(ignored -> Expect.equal(before, hologram.getLines(), "getLines() after removing the paged line"));
     }
 
     private static Effect<?> clickActions(final ClickActions clickable) {
         final var actions = Map.of(
-                ClickType.LEFT, List.of(new ClickAction.PlayerCommand("help"), new ClickAction.ConsoleCommand("say {player}")),
-                ClickType.SHIFT_RIGHT, List.<ClickAction>of(new ClickAction.Message(Component.text("Hello {player}", NamedTextColor.GOLD)),
-                        new ClickAction.NextPage(), new ClickAction.ShowPage(0))
+                ClickType.LEFT, List.of(
+                        new ClickAction.PlayerCommand("help"), new ClickAction.ConsoleCommand("say {player}")
+                ),
+                ClickType.SHIFT_RIGHT, List.<ClickAction>of(
+                        new ClickAction.Message(Component.text("Hello {player}", NamedTextColor.GOLD)),
+                        new ClickAction.NextPage(), new ClickAction.ShowPage(0)
+                )
         );
         Expect.equal(Map.of(), clickable.getClickActions(0), "getClickActions() of a new hologram");
         return Checks.changes(clickable.setClickActions(0, actions), "setClickActions")
                 .tap(ignored -> Expect.equal(actions, clickable.getClickActions(0), "getClickActions()"))
-                .andThen(Effect.defer(() -> Checks.unchanged(clickable.setClickActions(0, actions), "setClickActions with the same actions")))
+                .andThen(Effect.defer(() -> Checks.unchanged(
+                        clickable.setClickActions(0, actions), "setClickActions with the same actions"
+                )))
                 .andThen(Effect.defer(() -> Checks.changes(clickable.setClickActions(0, Map.of()), "setClickActions")))
-                .tap(ignored -> Expect.equal(Map.of(), clickable.getClickActions(0), "getClickActions() after removing them"));
+                .tap(ignored -> Expect.equal(
+                        Map.of(), clickable.getClickActions(0), "getClickActions() after removing them"
+                ));
     }
 
     private static Effect<?> clickHandler(final Clickable clickable, final Plugin plugin) {
         return Checks.changes(clickable.onClick(plugin, ignored -> {
-        }), "onClick").andThen(Checks.changes(clickable.removeClickHandler(plugin), "removeClickHandler"))
-                .andThen(Checks.unchanged(clickable.removeClickHandler(plugin), "removeClickHandler without a handler"));
+        }), "onClick")
+                .andThen(Checks.changes(clickable.removeClickHandler(plugin), "removeClickHandler"))
+                .andThen(
+                        Checks.unchanged(clickable.removeClickHandler(plugin), "removeClickHandler without a handler")
+                );
     }
 
     private static Effect<?> privateHologram(
-            final HologramController controller, final PrivateHolograms holograms, final Location location, final Player player
+            final HologramController controller, final PrivateHolograms holograms,
+            final Location location, final Player player
     ) {
-        return unusedName(controller).flatMap(name -> holograms.createPrivateHologram(name, location, List.of(player), List.of(FIRST)))
+        return unusedName(controller)
+                .flatMap(name -> holograms.createPrivateHologram(name, location, List.of(player), List.of(FIRST)))
                 .flatMap(hologram -> Effect.defer(() -> {
                     final var viewers = hologram.require(Viewers.class);
                     Expect.that(!viewers.isVisibleByDefault(), "a private hologram is visible by default");
                     Expect.that(hologram.canSee(player), "a viewer cannot see their private hologram");
                     Expect.equal(Set.of(player), viewers.getViewers(), "getViewers() of a private hologram");
                     return Checks.changes(viewers.removeViewer(player), "removeViewer");
-                }).tap(ignored -> Expect.that(!hologram.canSee(player), "a removed viewer still sees the private hologram"))
+                }).tap(ignored -> Expect.that(
+                                !hologram.canSee(player), "a removed viewer still sees the private hologram"
+                        ))
                         .ensuring(delete(controller, hologram)));
     }
 
     /**
      * Checks that a property either did not change, because the plugin does not have it, or has the new value.
      */
-    private static void kept(final StringJoiner kept, final String name, final HologramStyle before, final HologramStyle expected,
-                             final HologramStyle actual, final Function<HologramStyle, @Nullable Object> property) {
+    private static void kept(
+            final StringJoiner kept, final String name, final HologramStyle before, final HologramStyle expected,
+            final HologramStyle actual, final Function<HologramStyle, @Nullable Object> property
+    ) {
         if (Objects.equals(property.apply(before), property.apply(actual))) return;
         Expect.equal(property.apply(expected), property.apply(actual), name);
         kept.add(name);
@@ -329,7 +395,11 @@ final class HologramScenarios {
      */
     private static Effect<?> styles(final Scope scope, final Styling styling) {
         final var before = styling.getStyle();
-        final var style = before.withTextOpacity(200).withGlowColor(Color.fromRGB(0xFF5555)).withViewDistance(32).withLineWidth(120).withShadow(1, 0.5f);
+        final var style = before.withTextOpacity(200)
+                .withGlowColor(Color.fromRGB(0xFF5555))
+                .withViewDistance(32)
+                .withLineWidth(120)
+                .withShadow(1, 0.5f);
         return styling.editStyle(ignored -> style).tap(ignored -> {
             final var after = styling.getStyle();
             final var kept = new StringJoiner(", ", "keeps ", "").setEmptyValue("keeps none of the others");
@@ -377,8 +447,10 @@ final class HologramScenarios {
                 .tap(ignored -> Expect.equal(persistent, persistence.isPersistent(), "isPersistent()"));
     }
 
-    private static <T extends Feature> Effect<?> feature(final Scope scope, final Class<T> feature, final Function<T, Effect<?>> check) {
-        return Effect.defer(() -> scope.get(HOLOGRAM).getFeature(feature).<Effect<?>>map(check).orElseGet(() -> {
+    private static <T extends Feature> Effect<?> feature(
+            final Scope scope, final Class<T> feature, final Function<T, Effect<?>> check
+    ) {
+        return Effect.defer(() -> scope.get(HOLOGRAM).getFeature(feature).map(check).orElseGet(() -> {
             scope.note("not supported");
             return Effect.succeed(true);
         }));
@@ -397,8 +469,12 @@ final class HologramScenarios {
     }
 
     private static Effect<?> gone(final HologramController controller, final Hologram hologram) {
-        return Effect.sync(() -> Expect.absent(controller.getHologram(hologram.getName()), "hologram after deleting it"))
-                .andThen(Checks.unchanged(controller.deleteHologram(hologram), "deleteHologram for a deleted hologram"));
+        return Effect.sync(
+                        () -> Expect.absent(controller.getHologram(hologram.getName()), "hologram after deleting it")
+                )
+                .andThen(
+                        Checks.unchanged(controller.deleteHologram(hologram), "deleteHologram for a deleted hologram")
+                );
     }
 
     /**

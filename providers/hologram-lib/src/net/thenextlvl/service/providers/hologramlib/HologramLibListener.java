@@ -16,6 +16,7 @@ public final class HologramLibListener implements Listener {
     public void onHologramInteract(final HologramInteractEvent event) {
         event.getHologram().ifPresent(hologram -> HologramLibHologram.CLICKS.call(hologram.getId(), new HologramClick(
                 new HologramLibHologram(hologram), event.getPlayer(),
-                ClickType.of(event.isLeftClick(), event.getPlayer().isSneaking()), 0, null)));
+                ClickType.of(event.isLeftClick(), event.getPlayer().isSneaking()), 0, null
+        )));
     }
 }

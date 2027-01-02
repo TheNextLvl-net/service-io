@@ -20,7 +20,9 @@ public final class FancyNpcsListener implements Listener {
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onNPCInteract(final NpcInteractEvent event) {
-        final var type = ClickType.of(event.getInteractionType() != ActionTrigger.RIGHT_CLICK, event.getPlayer().isSneaking());
+        final var type = ClickType.of(
+                event.getInteractionType() != ActionTrigger.RIGHT_CLICK, event.getPlayer().isSneaking()
+        );
         final var interactEvent = new PlayerInteractCharacterEvent(
                 controller, new FancyCharacter(event.getNpc()),
                 event.getPlayer(), type

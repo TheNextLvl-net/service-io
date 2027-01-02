@@ -28,7 +28,9 @@ public abstract class BrigadierCommand {
         return source.getSender().hasPermission(permission);
     }
 
-    protected <T> Optional<T> tryGetArgument(final CommandContext<CommandSourceStack> context, final String name, final Class<T> type) {
+    protected <T> Optional<T> tryGetArgument(
+            final CommandContext<CommandSourceStack> context, final String name, final Class<T> type
+    ) {
         try {
             return Optional.of(context.getArgument(name, type));
         } catch (final IllegalArgumentException e) {

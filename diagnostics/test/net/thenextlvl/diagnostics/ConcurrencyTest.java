@@ -17,7 +17,9 @@ class ConcurrencyTest extends DiagnosticsTestBase {
         return Scenario.builder(subject, "meet").readOnly()
                 .step("wait for the other subject", scope -> Effect.async(() -> {
                     latch.countDown();
-                    Expect.that(latch.await(500, TimeUnit.MILLISECONDS), "the other subject did not run at the same time");
+                    Expect.that(
+                            latch.await(500, TimeUnit.MILLISECONDS), "the other subject did not run at the same time"
+                    );
                 })).within(Duration.ofSeconds(2))
                 .build();
     }
@@ -47,7 +49,8 @@ class ConcurrencyTest extends DiagnosticsTestBase {
         final var maximum = new AtomicInteger();
         for (var i = 0; i < 5; i++) {
             diagnostics.register(Scenario.builder("shared", "scenario " + i).readOnly()
-                    .step("enter", scope -> Effect.run(() -> maximum.accumulateAndGet(running.incrementAndGet(), Math::max)))
+                    .step("enter",
+                            scope -> Effect.run(() -> maximum.accumulateAndGet(running.incrementAndGet(), Math::max)))
                     .step("stay", scope -> Effect.sleep(Duration.ofMillis(20)))
                     .step("leave", scope -> Effect.run(running::decrementAndGet))
                     .build());
@@ -63,12 +66,15 @@ class ConcurrencyTest extends DiagnosticsTestBase {
         final var maximum = new AtomicInteger();
         for (var i = 0; i < 4; i++) {
             diagnostics.register(Scenario.builder("subject " + i, "mutating").mutating()
-                    .step("enter", scope -> Effect.run(() -> maximum.accumulateAndGet(running.incrementAndGet(), Math::max)))
+                    .step("enter",
+                            scope -> Effect.run(() -> maximum.accumulateAndGet(running.incrementAndGet(), Math::max)))
                     .step("stay", scope -> Effect.sleep(Duration.ofMillis(20)))
                     .step("leave", scope -> Effect.run(running::decrementAndGet))
                     .build());
         }
-        final var report = run(Selection.all(), RunOptions.defaults().withParallelism(8).withMaxImpact(Impact.MUTATING));
+        final var report = run(
+                Selection.all(), RunOptions.defaults().withParallelism(8).withMaxImpact(Impact.MUTATING)
+        );
         assertTrue(report.isHealthy(), TextFormat.format(report));
         assertEquals(4, report.reports().size());
         assertEquals(1, maximum.get());

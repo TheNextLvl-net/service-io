@@ -156,7 +156,9 @@ abstract class TNEAccount extends AbstractAccount {
             if (after.compareTo(before) == 0) return TransactionResult.refused(Status.FAILURE, currency, amount);
             if (after.compareTo(before.add(change)) != 0) throw new IllegalStateException(
                     "TheNewEconomy changed the balance of " + id + " from " + before.toPlainString() + " to "
-                            + after.toPlainString() + " " + currency.getName() + " instead of by " + change.toPlainString());
+                            + after.toPlainString() + " " + currency.getName() + " instead of by "
+                            + change.toPlainString()
+            );
         }
         return TransactionResult.success(currency, amount, after);
     }
@@ -176,7 +178,8 @@ abstract class TNEAccount extends AbstractAccount {
         final var message = result.getMessage();
         final var refusal = TransactionResult.refused(status(message), currency, amount);
         return Optional.of(message == null || message.isBlank() || message.startsWith("Messages.")
-                ? refusal : refusal.withMessage(message));
+                ? refusal
+                : refusal.withMessage(message));
     }
 
     private static Status status(final @Nullable String message) {

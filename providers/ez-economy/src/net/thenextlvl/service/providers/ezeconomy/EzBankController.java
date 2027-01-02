@@ -9,6 +9,7 @@ import net.thenextlvl.service.economy.bank.BankController;
 import net.thenextlvl.service.economy.bank.feature.BankManagement;
 import net.thenextlvl.service.economy.currency.Currency;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.Optional;
@@ -48,7 +49,7 @@ public final class EzBankController implements BankController, BankManagement {
     }
 
     @Override
-    public Set<Currency> getCurrencies() {
+    public @Unmodifiable Set<Currency> getCurrencies() {
         return EzCurrency.getAll(plugin);
     }
 

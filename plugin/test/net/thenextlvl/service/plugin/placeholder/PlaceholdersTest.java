@@ -43,7 +43,8 @@ class PlaceholdersTest {
 
     private final Server server = Fakes.server(List.of());
     private final PluginMeta meta = Fakes.fake(PluginMeta.class, "ServiceIO", Map.of(
-            "getAuthors", arguments -> List.of("Tester"), "getVersion", arguments -> "1.0"));
+            "getAuthors", arguments -> List.of("Tester"), "getVersion", arguments -> "1.0"
+    ));
     private final Plugin plugin = Fakes.fake(Plugin.class, "ServiceIO", Map.of("getServer", arguments -> server,
             "getPluginMeta", arguments -> meta, "getLogger", arguments -> Logger.getLogger("ServiceIO"),
             "getComponentLogger", arguments -> ComponentLogger.logger("ServiceIO")));
@@ -76,7 +77,9 @@ class PlaceholdersTest {
     @Test
     void anUnregisteredExpansionIsGone() {
         connect();
-        final var registration = offer(Expansion.builder(plugin, "test").global("value", arguments -> Component.text("a")).build());
+        final var registration = offer(
+                Expansion.builder(plugin, "test").global("value", arguments -> Component.text("a")).build()
+        );
         assertEquals(1, MiniPlaceholders.expansionCount());
         unregistered(registration);
         assertEquals(0, MiniPlaceholders.expansionCount());
@@ -94,11 +97,15 @@ class PlaceholdersTest {
         connect();
         offer(Expansion.builder(plugin, "test")
                 .player("echo", (player, arguments) -> Component.text(player.getName() + arguments))
-                .relational("echo", (player, other, arguments) -> Component.text(player.getName() + other.getName() + arguments))
-                .relational("pair", (player, other, arguments) -> Component.text(player.getName() + other.getName() + arguments))
+                .relational("echo",
+                        (player, other, arguments) -> Component.text(player.getName() + other.getName() + arguments))
+                .relational("pair",
+                        (player, other, arguments) -> Component.text(player.getName() + other.getName() + arguments))
                 .build());
         assertEquals(Component.text("Steve[a, b c]"), parse("<test_echo:a:'b c'>"));
-        assertEquals(Component.text("SteveAlex[x]"), Placeholders.parseRelational("<test_rel_pair:x>", steve, alex).compact());
+        assertEquals(
+                Component.text("SteveAlex[x]"), Placeholders.parseRelational("<test_rel_pair:x>", steve, alex).compact()
+        );
         assertEquals(Component.text("<test_echo>"), Placeholders.parse("<test_echo>", null).compact());
     }
 
@@ -127,9 +134,11 @@ class PlaceholdersTest {
                 .relational("pair", (player, other, arguments) -> Component.text(player.getName() + other.getName()))
                 .build());
         final var miniMessage = MiniMessage.miniMessage();
-        assertEquals(Component.text("Steve"), miniMessage.deserialize("<test_name>", alex, Placeholders.resolver(steve)).compact());
+        assertEquals(Component.text("Steve"),
+                miniMessage.deserialize("<test_name>", alex, Placeholders.resolver(steve)).compact());
         assertEquals(Component.text("SteveAlex"), miniMessage.deserialize("<test_rel_pair>", alex,
-                Placeholders.relationalResolver(steve, alex)).compact());
+                        Placeholders.relationalResolver(steve, alex))
+                .compact());
     }
 
     @Test
@@ -137,7 +146,8 @@ class PlaceholdersTest {
         connect();
         offer(ServicePlaceholders.create(plugin));
         assertEquals(Component.text("mine"), Placeholders.parse("<serviceio_version>", null,
-                Placeholder.unparsed("serviceio_version", "mine")).compact());
+                        Placeholder.unparsed("serviceio_version", "mine"))
+                .compact());
     }
 
     @Test

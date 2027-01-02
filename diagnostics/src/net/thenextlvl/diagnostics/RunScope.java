@@ -35,7 +35,8 @@ final class RunScope implements Scope {
     @Override
     public <T> T get(final Key<T> key) {
         return find(key).orElseThrow(() -> new IllegalStateException(
-                "Nothing was stored under '" + key.name() + "'; did the step that stores it run?"));
+                "Nothing was stored under '" + key.name() + "'; did the step that stores it run?"
+        ));
     }
 
     @Override

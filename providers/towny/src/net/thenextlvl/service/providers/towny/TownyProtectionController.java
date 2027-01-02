@@ -18,6 +18,7 @@ import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -79,13 +80,17 @@ public final class TownyProtectionController implements ProtectionController, Ar
         final var material = EntityTypeUtil.parseEntityToMaterial(type);
         if (material == null) return true;
         if (EntityLists.SWITCH_PROTECTED.contains(type))
-            return !TownySettings.isSwitchMaterial(material, location) || isAllowed(entity, location, material, ActionType.SWITCH);
-        return !EntityLists.RIGHT_CLICK_PROTECTED.contains(type) || isAllowed(entity, location, material, ActionType.DESTROY);
+            return !TownySettings.isSwitchMaterial(material, location)
+                    || isAllowed(entity, location, material, ActionType.SWITCH);
+        return !EntityLists.RIGHT_CLICK_PROTECTED.contains(type)
+                || isAllowed(entity, location, material, ActionType.DESTROY);
     }
 
     @Override
     public boolean canInteractPhysical(final @Nullable Entity entity, final Location location) {
-        return location.getBlock().getType() == Material.FARMLAND ? canTrample(entity, location) : canInteract(entity, location);
+        return location.getBlock().getType() == Material.FARMLAND
+                ? canTrample(entity, location)
+                : canInteract(entity, location);
     }
 
     @Override
@@ -108,12 +113,14 @@ public final class TownyProtectionController implements ProtectionController, Ar
     }
 
     @Override
-    public List<Area> getAreas(final Location location) {
+    public @Unmodifiable List<Area> getAreas(final Location location) {
         final var town = TownyAPI.getInstance().getTown(location);
         return town != null ? List.of(new TownArea(town)) : List.of();
     }
 
-    private static boolean isAllowed(final @Nullable Entity entity, final Location location, final Material type, final ActionType action) {
+    private static boolean isAllowed(
+            final @Nullable Entity entity, final Location location, final Material type, final ActionType action
+    ) {
         final var towny = TownyAPI.getInstance();
         if (!towny.isTownyWorld(location.getWorld())) return true;
         if (entity instanceof final Player player) return switch (action) {

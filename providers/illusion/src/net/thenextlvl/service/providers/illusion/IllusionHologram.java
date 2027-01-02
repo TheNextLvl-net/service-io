@@ -14,6 +14,7 @@ import net.thenextlvl.service.hologram.line.HologramLine;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.ArrayList;
@@ -56,7 +57,7 @@ record IllusionHologram(HolographicDisplays plugin, InternalHologram hologram) i
     }
 
     @Override
-    public List<HologramLine> getLines() {
+    public @Unmodifiable List<HologramLine> getLines() {
         return IllusionLines.read(hologram);
     }
 
@@ -99,7 +100,7 @@ record IllusionHologram(HolographicDisplays plugin, InternalHologram hologram) i
     }
 
     @Override
-    public Set<Player> getViewers() {
+    public @Unmodifiable Set<Player> getViewers() {
         if (isVisibleByDefault()) return Set.of();
         return Bukkit.getOnlinePlayers().stream().filter(this::canSee).collect(Collectors.toUnmodifiableSet());
     }

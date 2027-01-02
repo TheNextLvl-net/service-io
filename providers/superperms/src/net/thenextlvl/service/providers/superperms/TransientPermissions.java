@@ -3,6 +3,7 @@ package net.thenextlvl.service.providers.superperms;
 import org.bukkit.permissions.Permissible;
 import org.bukkit.permissions.PermissionAttachment;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -32,12 +33,16 @@ final class TransientPermissions {
      *
      * @return whether the value of the permission changed
      */
-    static boolean set(final Plugin plugin, final Permissible permissible, final String permission, final boolean value) {
+    static boolean set(
+            final Plugin plugin, final Permissible permissible, final String permission, final boolean value
+    ) {
         synchronized (ATTACHMENTS) {
             var attachment = attachment(permissible);
             if (attachment == null) {
                 attachment = permissible.addAttachment(plugin);
-                ATTACHMENTS.put(permissible, new Owned(new WeakReference<>(permissible), new WeakReference<>(attachment)));
+                ATTACHMENTS.put(
+                        permissible, new Owned(new WeakReference<>(permissible), new WeakReference<>(attachment))
+                );
             }
             if (Objects.equals(attachment.getPermissions().get(permission), value)) return false;
             attachment.setPermission(permission, value);
@@ -66,7 +71,7 @@ final class TransientPermissions {
     /**
      * Returns the permissions of the plugin's attachment.
      */
-    static Map<String, Boolean> get(final Permissible permissible) {
+    static @Unmodifiable Map<String, Boolean> get(final Permissible permissible) {
         synchronized (ATTACHMENTS) {
             final var attachment = attachment(permissible);
             return attachment != null ? Map.copyOf(attachment.getPermissions()) : Map.of();

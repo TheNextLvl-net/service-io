@@ -12,6 +12,7 @@ import net.thenextlvl.service.character.CharacterController;
 import org.bukkit.Location;
 import org.bukkit.entity.EntityType;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 
 import java.time.Duration;
@@ -51,7 +52,7 @@ public final class FancyCharacterController implements CharacterController {
     }
 
     @Override
-    public List<Character> getCharacters() {
+    public @Unmodifiable List<Character> getCharacters() {
         return FancyNpcsPlugin.get().getNpcManager().getAllNpcs().stream()
                 .filter(FancyCharacterController::isPlaced).<Character>map(FancyCharacter::new).toList();
     }

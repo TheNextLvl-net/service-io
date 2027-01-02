@@ -10,6 +10,7 @@ import net.thenextlvl.diagnostics.Scope;
 import net.thenextlvl.effect.paper.PaperEffects;
 import net.thenextlvl.service.placeholder.PlaceholderController;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
@@ -21,29 +22,41 @@ final class PlaceholderScenarios {
     private PlaceholderScenarios() {
     }
 
-    static List<Scenario> create(final String subject, final PlaceholderController controller, final Players players) {
+    static @Unmodifiable List<Scenario> create(
+            final String subject, final PlaceholderController controller, final Players players
+    ) {
         final var requirement = players.requirement();
-        return List.of(Scenario.builder(subject, "replaces a placeholder")
-                .description("Asks for a placeholder that needs no player")
-                .readOnly()
-                .step("parse", scope -> Effect.of(() -> parse(scope, controller, null, "version")))
-                .build(), Scenario.builder(subject, "replaces a placeholder about a player")
-                .description("Asks for the display name of an online player")
-                .readOnly()
-                .requires(requirement)
-                .step("parse", scope -> {
-                    final var player = scope.get(requirement);
-                    return Effect.on(PaperEffects.entity(player), () -> {
-                        final var parsed = parse(scope, controller, player, "displayname");
-                        Expect.that(parsed.contains(PlainTextComponentSerializer.plainText().serialize(player.displayName())),
-                                "the display name is missing in: " + parsed);
-                        return parsed;
-                    });
-                })
-                .build());
+        return List.of(
+                Scenario.builder(subject, "replaces a placeholder")
+                        .description("Asks for a placeholder that needs no player")
+                        .readOnly()
+                        .step("parse", scope -> Effect.of(() -> parse(scope, controller, null, "version")))
+                        .build(),
+                Scenario.builder(subject, "replaces a placeholder about a player")
+                        .description("Asks for the display name of an online player")
+                        .readOnly()
+                        .requires(requirement)
+                        .step("parse", scope -> {
+                            final var player = scope.get(requirement);
+                            return Effect.on(PaperEffects.entity(player), () -> {
+                                final var parsed = parse(scope, controller, player, "displayname");
+                                Expect.that(
+                                        parsed.contains(
+                                                PlainTextComponentSerializer.plainText().serialize(player.displayName())
+                                        ),
+                                        "the display name is missing in: " + parsed
+                                );
+                                return parsed;
+                            });
+                        })
+                        .build()
+        );
     }
 
-    private static String parse(final Scope scope, final PlaceholderController controller, final @Nullable Player player, final String placeholder) {
+    private static String parse(
+            final Scope scope, final PlaceholderController controller,
+            final @Nullable Player player, final String placeholder
+    ) {
         final var text = "%serviceio_" + placeholder + "% <serviceio_" + placeholder + ">";
         final var tags = TagResolver.builder();
         final var prepared = controller.prepare(text, player, null, tags);

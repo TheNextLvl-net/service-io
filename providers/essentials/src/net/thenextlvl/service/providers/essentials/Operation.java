@@ -18,7 +18,8 @@ enum Operation {
         }
 
         @Override
-        void perform(final UUID owner, final BigDecimal amount) throws UserDoesNotExistException, NoLoanPermittedException, MaxMoneyException {
+        void perform(final UUID owner, final BigDecimal amount)
+                throws UserDoesNotExistException, NoLoanPermittedException, MaxMoneyException {
             Economy.add(owner, amount);
         }
 
@@ -34,7 +35,8 @@ enum Operation {
         }
 
         @Override
-        void perform(final UUID owner, final BigDecimal amount) throws UserDoesNotExistException, NoLoanPermittedException, MaxMoneyException {
+        void perform(final UUID owner, final BigDecimal amount)
+                throws UserDoesNotExistException, NoLoanPermittedException, MaxMoneyException {
             Economy.subtract(owner, amount);
         }
 
@@ -50,7 +52,8 @@ enum Operation {
         }
 
         @Override
-        void perform(final UUID owner, final BigDecimal amount) throws UserDoesNotExistException, NoLoanPermittedException, MaxMoneyException {
+        void perform(final UUID owner, final BigDecimal amount)
+                throws UserDoesNotExistException, NoLoanPermittedException, MaxMoneyException {
             Economy.setMoney(owner, amount);
         }
 
@@ -65,7 +68,8 @@ enum Operation {
      */
     abstract BigDecimal expect(BigDecimal balance, BigDecimal amount);
 
-    abstract void perform(UUID owner, BigDecimal amount) throws UserDoesNotExistException, NoLoanPermittedException, MaxMoneyException;
+    abstract void perform(UUID owner, BigDecimal amount)
+            throws UserDoesNotExistException, NoLoanPermittedException, MaxMoneyException;
 
     /**
      * Returns how much of the operation is missing, which is not positive if at least the requested amount was moved.

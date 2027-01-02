@@ -68,7 +68,9 @@ final class OpenEcoAccount extends AbstractAccount implements PlayerAccount {
         return transact(balance, currency, OpenEcoApi::setBalance);
     }
 
-    private Effect<TransactionResult> transact(final BigDecimal amount, final Currency currency, final Operation operation) {
+    private Effect<TransactionResult> transact(
+            final BigDecimal amount, final Currency currency, final Operation operation
+    ) {
         return Effect.async(() -> controller.api().hasAccount(owner)).flatMap(exists -> exists
                 ? Effect.sync(() -> apply(amount, currency, operation))
                 : Effect.succeed(TransactionResult.refused(Status.ACCOUNT_NOT_FOUND, currency, amount)));

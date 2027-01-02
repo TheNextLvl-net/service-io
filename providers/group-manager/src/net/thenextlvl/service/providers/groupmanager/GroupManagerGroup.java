@@ -20,10 +20,14 @@ import java.util.stream.Collectors;
  * which users cannot be added to.
  */
 @NullMarked
-final class GroupManagerGroup extends GroupManagerHolder<Group> implements net.thenextlvl.service.permission.Group, Inheritance, TemporaryData<GroupManagerGroup> {
+final class GroupManagerGroup extends GroupManagerHolder<Group>
+        implements net.thenextlvl.service.permission.Group, Inheritance, TemporaryData<GroupManagerGroup> {
     private final String name;
 
-    GroupManagerGroup(final GroupManagerPermissionController controller, final String name, @Nullable final World world, final boolean permanent) {
+    GroupManagerGroup(
+            final GroupManagerPermissionController controller, final String name,
+            @Nullable final World world, final boolean permanent
+    ) {
         super(controller, world, permanent);
         this.name = name;
     }
@@ -31,7 +35,9 @@ final class GroupManagerGroup extends GroupManagerHolder<Group> implements net.t
     @Override
     protected Optional<Group> find() {
         final var group = controller.data(world).map(data -> data.getGroup(name));
-        return world != null ? group : group.or(() -> Optional.ofNullable(GroupManager.getGlobalGroups().getGroup(name)));
+        return world != null
+                ? group
+                : group.or(() -> Optional.ofNullable(GroupManager.getGlobalGroups().getGroup(name)));
     }
 
     @Override
@@ -50,7 +56,9 @@ final class GroupManagerGroup extends GroupManagerHolder<Group> implements net.t
     protected @Nullable String inherited(final Group group, final String variable) {
         final var data = group.getDataSource();
         final var holder = data != null ? data.getPermissionsHandler().nextGroupWithVariable(group, variable) : group;
-        return holder != null && holder.getVariables().hasVar(variable) ? holder.getVariables().getVarString(variable) : null;
+        return holder != null && holder.getVariables().hasVar(variable)
+                ? holder.getVariables().getVarString(variable)
+                : null;
     }
 
     @Override

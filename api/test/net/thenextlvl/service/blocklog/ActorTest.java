@@ -29,12 +29,14 @@ class ActorTest {
 
     @Test
     void identifiesEntitiesByTheirId() {
-        assertEquals(new EntityActor(uniqueId, EntityType.CREEPER), Actor.of(entity(Creeper.class, EntityType.CREEPER)));
+        assertEquals(
+                new EntityActor(uniqueId, EntityType.CREEPER), Actor.of(entity(Creeper.class, EntityType.CREEPER))
+        );
     }
 
     private <T extends Entity> T entity(final Class<T> type, final EntityType entityType) {
-        return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, (proxy, method, arguments) ->
-                switch (method.getName()) {
+        return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type},
+                (proxy, method, arguments) -> switch (method.getName()) {
                     case "getUniqueId" -> uniqueId;
                     case "getType" -> entityType;
                     default -> throw new UnsupportedOperationException(method.getName());

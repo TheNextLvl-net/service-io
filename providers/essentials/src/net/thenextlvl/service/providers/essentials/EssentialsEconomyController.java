@@ -87,7 +87,9 @@ public final class EssentialsEconomyController implements EconomyController, Lea
      * the command, it calculates the ranking again if it is older than two minutes.
      */
     @Override
-    public Effect<@Unmodifiable List<RankedAccount>> getTopAccounts(final Currency currency, final int offset, final int limit) {
+    public Effect<@Unmodifiable List<RankedAccount>> getTopAccounts(
+            final Currency currency, final int offset, final int limit
+    ) {
         if (offset < 0) throw new IllegalArgumentException("offset must not be negative: " + offset);
         if (limit < 0) throw new IllegalArgumentException("limit must not be negative: " + limit);
         return Effect.defer(() -> {

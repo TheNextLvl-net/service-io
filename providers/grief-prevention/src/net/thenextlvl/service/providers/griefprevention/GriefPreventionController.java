@@ -28,6 +28,7 @@ import org.bukkit.entity.Tameable;
 import org.bukkit.entity.Vehicle;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -91,9 +92,9 @@ public final class GriefPreventionController implements ProtectionController, Ar
 
     private static boolean isContainer(final Block block) {
         return switch (block.getType()) {
-            case ANVIL, CHIPPED_ANVIL, DAMAGED_ANVIL, BEACON, BEE_NEST, BEEHIVE, BELL, CAKE, CARTOGRAPHY_TABLE, CAULDRON,
-                 WATER_CAULDRON, LAVA_CAULDRON, CAVE_VINES, CAVE_VINES_PLANT, GRINDSTONE, JUKEBOX, LOOM, PUMPKIN,
-                 RESPAWN_ANCHOR, STONECUTTER, SWEET_BERRY_BUSH, DECORATED_POT -> true;
+            case ANVIL, CHIPPED_ANVIL, DAMAGED_ANVIL, BEACON, BEE_NEST, BEEHIVE, BELL, CAKE, CARTOGRAPHY_TABLE,
+                    CAULDRON, WATER_CAULDRON, LAVA_CAULDRON, CAVE_VINES, CAVE_VINES_PLANT, GRINDSTONE, JUKEBOX, LOOM,
+                    PUMPKIN, RESPAWN_ANCHOR, STONECUTTER, SWEET_BERRY_BUSH, DECORATED_POT -> true;
             default -> block.getState(false) instanceof InventoryHolder;
         };
     }
@@ -111,11 +112,13 @@ public final class GriefPreventionController implements ProtectionController, Ar
         final var location = interacted.getLocation();
         if (isUnprotectedMount(interacted)) return true;
         if (interacted instanceof final Tameable tameable && isPetOfAnother(entity, tameable)
-                && (!config.pvpRulesApply(interacted.getWorld()) || config.config_pvp_protectPets)) return false;
+                && (!config.pvpRulesApply(interacted.getWorld()) || config.config_pvp_protectPets))
+            return false;
         if (interacted.getType() == EntityType.ARMOR_STAND || interacted instanceof Hanging)
             return isTrusted(entity, location, ClaimPermission.Build);
         final var container = interacted instanceof Vehicle && interacted instanceof InventoryHolder;
-        if (config.config_claims_preventTheft && (container || interacted instanceof Animals || interacted instanceof Fish)
+        if (config.config_claims_preventTheft
+                && (container || interacted instanceof Animals || interacted instanceof Fish)
                 || config.config_claims_villagerTradingRequiresTrust && interacted.getType() == EntityType.VILLAGER)
             return isTrustedInClaim(entity, location, ClaimPermission.Container);
         return true;
@@ -168,7 +171,9 @@ public final class GriefPreventionController implements ProtectionController, Ar
             default -> {
                 if (!(victim instanceof Creature) || victim instanceof Monster) return true;
                 if (!config.config_claims_protectCreatures) return true;
-                if (victim instanceof final Tameable pet && attacker instanceof Player && pet.getOwnerUniqueId() != null)
+                if (victim instanceof final Tameable pet
+                        && attacker instanceof Player
+                        && pet.getOwnerUniqueId() != null)
                     return !isPetOfAnother(attacker, pet) || attacker.equals(pet.getTarget());
                 if (victim.getType() == EntityType.WOLF) return true;
                 if (!(attacker instanceof Player || attacker instanceof Projectile)) return true;
@@ -181,8 +186,10 @@ public final class GriefPreventionController implements ProtectionController, Ar
         if (attacker.equals(victim)) return true;
         final var config = GriefPrevention.instance;
         if (!config.pvpRulesApply(victim.getWorld())) return true;
-        if (config.config_pvp_protectFreshSpawns && (config.dataStore.getPlayerData(attacker.getUniqueId()).pvpImmune
-                || config.dataStore.getPlayerData(victim.getUniqueId()).pvpImmune)) return false;
+        if (config.config_pvp_protectFreshSpawns
+                && (config.dataStore.getPlayerData(attacker.getUniqueId()).pvpImmune
+                        || config.dataStore.getPlayerData(victim.getUniqueId()).pvpImmune))
+            return false;
         return ignoresClaims(attacker) || !isSafeZone(attacker.getLocation()) && !isSafeZone(victim.getLocation());
     }
 
@@ -192,24 +199,29 @@ public final class GriefPreventionController implements ProtectionController, Ar
     }
 
     @Override
-    public List<Area> getAreas(final Location location) {
+    public @Unmodifiable List<Area> getAreas(final Location location) {
         final var areas = new ArrayList<Area>();
         for (var claim = claim(location); claim != null; claim = claim.parent) areas.add(new ClaimArea(claim));
         return List.copyOf(areas);
     }
 
-    private static boolean isTrusted(final @Nullable Entity entity, final Location location, final ClaimPermission trust) {
+    private static boolean isTrusted(
+            final @Nullable Entity entity, final Location location, final ClaimPermission trust
+    ) {
         final var config = GriefPrevention.instance;
         if (!config.claimsEnabledForWorld(location.getWorld())) return true;
         if (entity instanceof final Player player && ignoresClaims(player)) return true;
         final var claim = claim(location);
         if (claim != null) return (entity instanceof final Player player
-                ? claim.checkPermission(player, trust, null) : claim.checkPermission(NOBODY, trust, null)) == null;
+                ? claim.checkPermission(player, trust, null)
+                : claim.checkPermission(NOBODY, trust, null)) == null;
         final var mode = config.config_claims_worldModes.get(location.getWorld());
         return mode != ClaimsMode.Creative && mode != ClaimsMode.SurvivalRequiringClaims;
     }
 
-    private static boolean isTrustedInClaim(final @Nullable Entity entity, final Location location, final ClaimPermission trust) {
+    private static boolean isTrustedInClaim(
+            final @Nullable Entity entity, final Location location, final ClaimPermission trust
+    ) {
         return claim(location) == null || isTrusted(entity, location, trust);
     }
 

@@ -34,7 +34,9 @@ class IsolationTest extends DiagnosticsTestBase {
                 }))
                 .build());
         diagnostics.register(Scenario.builder("broken", "is cancelled").readOnly()
-                .step("cancelled future", scope -> Effect.fromFuture(() -> CompletableFuture.failedFuture(new CancellationException("gone"))))
+                .step("cancelled future", scope -> Effect.fromFuture(
+                        () -> CompletableFuture.failedFuture(new CancellationException("gone"))
+                ))
                 .build());
         diagnostics.register(Scenario.builder("hanging", "hangs").readOnly()
                 .step("hangs", scope -> never()).within(Duration.ofMillis(200))
@@ -50,8 +52,10 @@ class IsolationTest extends DiagnosticsTestBase {
         final var report = runAll();
         assertEquals(8, report.reports().size(), TextFormat.format(report));
         assertEquals(Status.PASSED, report.reports().getFirst().status());
-        assertEquals("step 'throws' failed: unexpected IllegalStateException: no effect for you", report.reports().get(1).message());
-        assertEquals("step 'null' failed: unexpected NullPointerException: The step returned no effect", report.reports().get(2).message());
+        assertEquals("step 'throws' failed: unexpected IllegalStateException: no effect for you",
+                report.reports().get(1).message());
+        assertEquals("step 'null' failed: unexpected NullPointerException: The step returned no effect",
+                report.reports().get(2).message());
         assertEquals(Status.FAILED, report.reports().get(3).status());
         assertEquals(Status.FAILED, report.reports().get(4).status());
         assertTrue(report.reports().get(4).message().contains("interrupted"), report.reports().get(4).message());

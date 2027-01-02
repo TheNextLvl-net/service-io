@@ -24,7 +24,9 @@ public record FormattedText(String text) implements ComponentLike {
     @Override
     public Component asComponent() {
         final var miniMessage = MiniMessage.miniMessage();
-        final var codes = text.replace(LegacyComponentSerializer.SECTION_CHAR, LegacyComponentSerializer.AMPERSAND_CHAR);
+        final var codes = text.replace(
+                LegacyComponentSerializer.SECTION_CHAR, LegacyComponentSerializer.AMPERSAND_CHAR
+        );
         if (codes.indexOf(LegacyComponentSerializer.AMPERSAND_CHAR) == -1) return miniMessage.deserialize(text);
         return miniMessage.deserialize(miniMessage.serialize(LEGACY.deserialize(codes)).replace("\\<", "<"));
     }

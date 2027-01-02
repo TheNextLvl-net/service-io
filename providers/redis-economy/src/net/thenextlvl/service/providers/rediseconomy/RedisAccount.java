@@ -44,7 +44,9 @@ final class RedisAccount extends AbstractAccount implements PlayerAccount {
 
     @Override
     public Effect<Boolean> exists() {
-        return Effect.of(() -> controller.api().getCurrencies().stream().anyMatch(currency -> currency.hasAccount(owner)));
+        return Effect.of(
+                () -> controller.api().getCurrencies().stream().anyMatch(currency -> currency.hasAccount(owner))
+        );
     }
 
     @Override
@@ -104,9 +106,10 @@ final class RedisAccount extends AbstractAccount implements PlayerAccount {
      */
     @Override
     protected Effect<TransactionResult> applyTransfer(
-            final Account target, final BigDecimal amount, final net.thenextlvl.service.economy.currency.Currency currency
+            final Account target, final BigDecimal amount,
+            final net.thenextlvl.service.economy.currency.Currency currency
     ) {
-        return Effect.<TransactionResult>defer(() -> {
+        return Effect.defer(() -> {
             final var tax = RedisCurrency.find(currency).map(redis -> tax(redis, amount.doubleValue())).orElse(0d);
             if (tax == 0) return super.applyTransfer(target, amount, currency);
             return withdraw(amount, currency).flatMap(withdrawn -> {
@@ -115,7 +118,8 @@ final class RedisAccount extends AbstractAccount implements PlayerAccount {
                         .catchAll(problem -> refund(amount, tax, currency).andThen(Effect.fail(problem)))
                         .flatMap(deposited -> deposited.successful() ? Effect.succeed(withdrawn)
                                 : refund(amount, tax, currency).map(balance -> new TransactionResult(
-                                        deposited.status(), currency, amount, Optional.of(balance), deposited.message())));
+                                        deposited.status(), currency, amount, Optional.of(balance), deposited.message()
+                                )));
             });
         });
     }
@@ -125,16 +129,19 @@ final class RedisAccount extends AbstractAccount implements PlayerAccount {
     ) {
         return controller.locks().run(owner, Effect.of(() -> {
             final var response = require(currency).depositPlayer(
-                    owner, controller.findName(owner), amount.doubleValue() + tax, REASON + " refund");
+                    owner, controller.findName(owner), amount.doubleValue() + tax, REASON + " refund"
+            );
             if (!response.transactionSuccess())
                 throw new IllegalStateException("A transfer was refused by its target and "
-                        + amount.toPlainString() + " " + currency.getName() + " could not be refunded: " + response.errorMessage);
+                        + amount.toPlainString() + " " + currency.getName() + " could not be refunded: "
+                        + response.errorMessage);
             return BigDecimal.valueOf(response.balance);
         }));
     }
 
     private Effect<TransactionResult> transact(
-            final BigDecimal amount, final net.thenextlvl.service.economy.currency.Currency currency, final Operation operation
+            final BigDecimal amount, final net.thenextlvl.service.economy.currency.Currency currency,
+            final Operation operation
     ) {
         return controller.locks().run(owner, Effect.of(() -> {
             final var value = amount.doubleValue();
@@ -148,7 +155,9 @@ final class RedisAccount extends AbstractAccount implements PlayerAccount {
             final var response = outcome.response();
             if (response == null || !response.transactionSuccess()) {
                 final var refusal = TransactionResult.refused(Status.FAILURE, currency, amount);
-                return response == null || response.errorMessage == null ? refusal : refusal.withMessage(response.errorMessage);
+                return response == null || response.errorMessage == null
+                        ? refusal
+                        : refusal.withMessage(response.errorMessage);
             }
             return TransactionResult.success(currency, amount, BigDecimal.valueOf(response.balance));
         }));
@@ -169,7 +178,10 @@ final class RedisAccount extends AbstractAccount implements PlayerAccount {
     private static boolean isLost(final Currency currency, final double balance, final double change) {
         final var after = balance + change;
         if (!Double.isFinite(after)) return true;
-        final var error = BigDecimal.valueOf(balance).add(BigDecimal.valueOf(change)).subtract(BigDecimal.valueOf(after)).abs();
+        final var error = BigDecimal.valueOf(balance)
+                .add(BigDecimal.valueOf(change))
+                .subtract(BigDecimal.valueOf(after))
+                .abs();
         return error.compareTo(BigDecimal.valueOf(5, currency.fractionalDigits() + 1)) >= 0;
     }
 

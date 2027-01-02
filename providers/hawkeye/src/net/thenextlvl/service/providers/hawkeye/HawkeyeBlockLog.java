@@ -69,13 +69,14 @@ public final class HawkeyeBlockLog implements BlockLogController, Recording, Con
 
     @Override
     public Effect<List<LogEntry>> lookup(final LogQuery query) {
-        return Effect.<List<StoredEvent>>fromFuture(() -> api.lookup(toQuery(query), 0, query.limit()))
+        return Effect.fromFuture(() -> api.lookup(toQuery(query), 0, query.limit()))
                 .map(events -> events.stream().flatMap(event -> toEntry(event).stream()).toList());
     }
 
     private static LookupQuery toQuery(final LogQuery query) {
         final var players = query.player() != null
-                ? Set.of(PlayerNames.of(query.player()).toLowerCase(Locale.ROOT)) : Set.<String>of();
+                ? Set.of(PlayerNames.of(query.player()).toLowerCase(Locale.ROOT))
+                : Set.<String>of();
         return new LookupQuery(new ServerScope.Local(), toArea(query),
                 TimeWindow.last(System.currentTimeMillis(), query.age().toMillis()), players, Set.of(),
                 query.actions().stream().map(HawkeyeBlockLog::toAction).collect(Collectors.toSet()),
@@ -89,8 +90,9 @@ public final class HawkeyeBlockLog implements BlockLogController, Recording, Con
         final var radius = query.radius();
         if (radius == 0)
             return new Area.Block(world.getName(), center.getBlockX(), center.getBlockY(), center.getBlockZ());
-        return new Area.Box(world.getName(), center.getBlockX() - radius, world.getMinHeight(), center.getBlockZ() - radius,
-                center.getBlockX() + radius, world.getMaxHeight(), center.getBlockZ() + radius);
+        return new Area.Box(world.getName(), center.getBlockX() - radius, world.getMinHeight(),
+                center.getBlockZ() - radius, center.getBlockX() + radius, world.getMaxHeight(),
+                center.getBlockZ() + radius);
     }
 
     private static Action toAction(final LogAction action) {
@@ -120,17 +122,27 @@ public final class HawkeyeBlockLog implements BlockLogController, Recording, Con
     /**
      * Blocks that no longer exist in this version of Minecraft are left out.
      */
-    private static Optional<LogEntry> toEntry(final StoredEvent event, final Instant time, final Actor actor, final LogAction action, final Location location) {
+    private static Optional<LogEntry> toEntry(
+            final StoredEvent event, final Instant time, final Actor actor,
+            final LogAction action, final Location location
+    ) {
         try {
-            return Optional.of(new LogEntry.Block(time, actor, action, location, event.rolledBack(), Bukkit.createBlockData(event.subject())));
+            return Optional.of(new LogEntry.Block(
+                    time, actor, action, location, event.rolledBack(), Bukkit.createBlockData(event.subject())
+            ));
         } catch (final IllegalArgumentException e) {
             return Optional.empty();
         }
     }
 
-    private static Optional<LogEntry> toItemEntry(final StoredEvent event, final Instant time, final Actor actor, final LogAction action, final Location location) {
+    private static Optional<LogEntry> toItemEntry(
+            final StoredEvent event, final Instant time, final Actor actor,
+            final LogAction action, final Location location
+    ) {
         return Optional.ofNullable(Material.matchMaterial(event.subject()))
-                .map(item -> new LogEntry.Item(time, actor, action, location, event.rolledBack(), item, event.amount()));
+                .map(item -> new LogEntry.Item(
+                        time, actor, action, location, event.rolledBack(), item, event.amount()
+                ));
     }
 
     private static Actor toActor(final gg.moonrise.hawkeye.entity.actor.Actor actor) {

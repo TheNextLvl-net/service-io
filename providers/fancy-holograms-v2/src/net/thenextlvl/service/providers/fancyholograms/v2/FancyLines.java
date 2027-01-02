@@ -12,6 +12,7 @@ import net.thenextlvl.service.hologram.line.ItemLine;
 import net.thenextlvl.service.hologram.line.LineSettings;
 import net.thenextlvl.service.hologram.line.TextLine;
 import org.bukkit.Location;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.ArrayList;
@@ -35,7 +36,8 @@ final class FancyLines {
     static boolean canDisplay(final List<? extends HologramLine> lines) {
         return lines.stream().allMatch(line -> line.settings().equals(LineSettings.DEFAULT))
                 && (lines.stream().allMatch(TextLine.class::isInstance)
-                || lines.size() == 1 && (lines.getFirst() instanceof ItemLine || lines.getFirst() instanceof BlockLine));
+                        || lines.size() == 1
+                                && (lines.getFirst() instanceof ItemLine || lines.getFirst() instanceof BlockLine));
     }
 
     static HologramData create(final String name, final Location location, final List<HologramLine> lines) {
@@ -48,7 +50,7 @@ final class FancyLines {
         return data;
     }
 
-    static List<HologramLine> read(final HologramData data) {
+    static @Unmodifiable List<HologramLine> read(final HologramData data) {
         return switch (data) {
             case final TextHologramData text -> List.copyOf(read(text.getText()));
             case final ItemHologramData item -> List.of(HologramLine.item(item.getItemStack()));
@@ -104,8 +106,10 @@ final class FancyLines {
             if (parse(existing.get(i)).equals(List.of(before.get(i))))
                 known.putIfAbsent(before.get(i), closed(existing.get(i)));
         }
-        return lines.stream().flatMap(line -> known.containsKey(line) ? Stream.of(known.get(line))
-                : line.split().stream().map(part -> WRITER.serialize(part.text()))).collect(Collectors.toCollection(ArrayList::new));
+        return lines.stream()
+                .flatMap(line -> known.containsKey(line) ? Stream.of(known.get(line))
+                        : line.split().stream().map(part -> WRITER.serialize(part.text())))
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
     /**

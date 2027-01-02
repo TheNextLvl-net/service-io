@@ -65,7 +65,8 @@ class RequirementTest extends DiagnosticsTestBase {
                 .step("never", scope -> Effect.succeed(1))
                 .build());
         assertEquals(Status.FAILED, report.status());
-        assertEquals("requirement 'broken' could not be evaluated: unexpected IllegalStateException: cannot tell", report.message());
+        assertEquals("requirement 'broken' could not be evaluated: unexpected IllegalStateException: cannot tell",
+                report.message());
     }
 
     @Test
@@ -74,7 +75,9 @@ class RequirementTest extends DiagnosticsTestBase {
                 .requires(Requirement.of("hangs", never()))
                 .step("never", scope -> Effect.succeed(1))
                 .build());
-        final var report = run(Selection.all(), RunOptions.defaults().withRequirementDeadline(SHORT)).reports().getFirst();
+        final var report = run(Selection.all(), RunOptions.defaults().withRequirementDeadline(SHORT))
+                .reports()
+                .getFirst();
         assertEquals(Status.TIMED_OUT, report.status());
         assertEquals("requirement 'hangs' timed out after 100ms", report.message());
     }

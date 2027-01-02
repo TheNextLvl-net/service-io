@@ -50,9 +50,11 @@ record ServiceTestCommand(DiagnosticsPlugin plugin) {
 
     static LiteralCommandNode<CommandSourceStack> create(final DiagnosticsPlugin plugin) {
         final var command = new ServiceTestCommand(plugin);
-        final var root = withMutating(Commands.literal("service-test")
+        final var root = withMutating(
+                Commands.literal("service-test")
                         .requires(source -> source.getSender().hasPermission("service.test")),
-                mutating -> context -> command.run(context, Selection.all(), "all services", mutating));
+                mutating -> context -> command.run(context, Selection.all(), "all services", mutating)
+        );
         root.then(Commands.literal("subject").then(command.name("subject",
                 () -> plugin.diagnostics().subjects().stream(),
                 (context, name, mutating) -> command.run(context, Selection.subject(name), name, mutating))));
@@ -60,7 +62,8 @@ record ServiceTestCommand(DiagnosticsPlugin plugin) {
                 mutating -> context -> command.provider(context, name, Services.find(type).stream(), mutating))
                 .then(command.name("provider", () -> Services.all(type).map(Controller::getName),
                         (context, provider, mutating) -> command.provider(context, provider, Services.all(type)
-                                .filter(controller -> controller.getName().equals(provider)), mutating)))));
+                                        .filter(controller -> controller.getName().equals(provider)),
+                                mutating)))));
         return root.build();
     }
 

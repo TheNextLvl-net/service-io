@@ -134,7 +134,9 @@ final class ExcellentEconomyAccount extends AbstractAccount implements PlayerAcc
         });
     }
 
-    private Effect<TransactionResult> transact(final BigDecimal amount, final Currency currency, final Operation operation) {
+    private Effect<TransactionResult> transact(
+            final BigDecimal amount, final Currency currency, final Operation operation
+    ) {
         return controller.locks().run(owner, Effect.async(() -> {
             final var value = amount.doubleValue();
             if (!Double.isFinite(value) || BigDecimal.valueOf(value).compareTo(amount) != 0)
@@ -160,7 +162,8 @@ final class ExcellentEconomyAccount extends AbstractAccount implements PlayerAcc
                 .withMessage("Operations are currently disabled");
 
         final var context = OperationContext.custom("ServiceIO").silentFor(
-                NotificationTarget.USER, NotificationTarget.EXECUTOR, NotificationTarget.CONSOLE_LOGGER);
+                NotificationTarget.USER, NotificationTarget.EXECUTOR, NotificationTarget.CONSOLE_LOGGER
+        );
         final var result = operation.apply(api.currencyManager(), context, user, nativeCurrency, value);
         if (!result.success()) return TransactionResult.refused(Status.FAILURE, currency, amount);
 
@@ -179,7 +182,8 @@ final class ExcellentEconomyAccount extends AbstractAccount implements PlayerAcc
         @Nullable Status refuse(ExcellentCurrency currency, double before, double value);
 
         OperationResult apply(
-                CurrencyManager manager, OperationContext context, CoinsUser user, ExcellentCurrency currency, double value
+                CurrencyManager manager, OperationContext context,
+                CoinsUser user, ExcellentCurrency currency, double value
         );
 
         default boolean unchanged(final double before, final double after, final double value) {

@@ -22,6 +22,7 @@ import org.bukkit.block.BlockState;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 import org.prism_mc.prism.api.actions.Action;
 import org.prism_mc.prism.api.actions.BlockAction;
@@ -77,7 +78,9 @@ public final class PrismBlockLog implements BlockLogController, Recording, Conta
 
     @Override
     public Effect<List<LogEntry>> lookup(final LogQuery query) {
-        return Effect.<List<Activity>>fromFuture(() -> api.lookup(toQuery(query, keys(query.actions())).grouped(false).limit(query.limit()).build()))
+        return Effect.fromFuture(() -> api.lookup(
+                        toQuery(query, keys(query.actions())).grouped(false).limit(query.limit()).build()
+                ))
                 .map(activities -> activities.stream().flatMap(activity -> toEntry(activity).stream()).toList());
     }
 
@@ -94,7 +97,9 @@ public final class PrismBlockLog implements BlockLogController, Recording, Conta
         };
     }
 
-    private static PaperActivityQuery.PaperActivityQueryBuilder<?, ?> toQuery(final LogQuery query, final List<String> keys) {
+    private static PaperActivityQuery.PaperActivityQueryBuilder<?, ?> toQuery(
+            final LogQuery query, final List<String> keys
+    ) {
         final var builder = PaperActivityQuery.builder();
         builder.actionTypeKeys(keys).after(Instant.now().minus(query.age()).getEpochSecond());
         if (query.player() != null) builder.causePlayerNames(List.of(PlayerNames.of(query.player())));
@@ -104,8 +109,13 @@ public final class PrismBlockLog implements BlockLogController, Recording, Conta
         final var world = center.getWorld();
         builder.worldUuid(world.getUID());
         builder.boundingCoordinates(
-                new Coordinate(center.getBlockX() - query.radius(), world.getMinHeight(), center.getBlockZ() - query.radius()),
-                new Coordinate(center.getBlockX() + query.radius(), world.getMaxHeight(), center.getBlockZ() + query.radius()));
+                new Coordinate(
+                        center.getBlockX() - query.radius(), world.getMinHeight(), center.getBlockZ() - query.radius()
+                ),
+                new Coordinate(
+                        center.getBlockX() + query.radius(), world.getMaxHeight(), center.getBlockZ() + query.radius()
+                )
+        );
         return builder;
     }
 
@@ -121,8 +131,9 @@ public final class PrismBlockLog implements BlockLogController, Recording, Conta
             case final BlockAction block -> blockData(block.blockContainer()).map(data ->
                     new LogEntry.Block(time, actor, action, location, activity.reversed(), data));
             case final ItemAction item ->
-                    Optional.ofNullable(Material.matchMaterial(item.serializeMaterial())).map(type ->
-                            new LogEntry.Item(time, actor, action, location, activity.reversed(), type, item.quantity()));
+                    Optional.ofNullable(Material.matchMaterial(item.serializeMaterial())).map(type -> new LogEntry.Item(
+                            time, actor, action, location, activity.reversed(), type, item.quantity()
+                    ));
             default -> Optional.empty();
         };
     }
@@ -179,17 +190,22 @@ public final class PrismBlockLog implements BlockLogController, Recording, Conta
     }
 
     private ActionType type(final String key) {
-        return api.actionTypeRegistry().actionType(key).orElseThrow(() -> new IllegalStateException("Prism has no action " + key));
+        return api.actionTypeRegistry()
+                .actionType(key)
+                .orElseThrow(() -> new IllegalStateException("Prism has no action " + key));
     }
 
     @Override
     public boolean logPlace(final Actor actor, final BlockState placed, final BlockState replaced) {
-        return log(actor, placed.getLocation(), api.actionFactory().createBlockAction(type("block-place"), placed, replaced));
+        return log(actor, placed.getLocation(),
+                api.actionFactory().createBlockAction(type("block-place"), placed, replaced));
     }
 
     @Override
     public boolean logDestroy(final Actor actor, final BlockState destroyed) {
-        return log(actor, destroyed.getLocation(), api.actionFactory().createBlockAction(type("block-break"), destroyed));
+        return log(
+                actor, destroyed.getLocation(), api.actionFactory().createBlockAction(type("block-break"), destroyed)
+        );
     }
 
     @Override
@@ -203,20 +219,28 @@ public final class PrismBlockLog implements BlockLogController, Recording, Conta
     }
 
     @Override
-    public Set<LogAction> getActions() {
+    public @Unmodifiable Set<LogAction> getActions() {
         return Set.of(LogAction.PLACE, LogAction.DESTROY, LogAction.WITHDRAW);
     }
 
     @Override
     public Effect<Integer> rollback(final LogQuery query) {
-        return undoable(query).isEmpty() ? Effect.succeed(0) : Effect.<ModificationQueueResult>fromFuture(() ->
-                api.rollback(Bukkit.getConsoleSender(), toQuery(query, undoable(query)).rollback().build())).map(PrismBlockLog::changes);
+        return undoable(query).isEmpty()
+                ? Effect.succeed(0)
+                : Effect.fromFuture(() -> api.rollback(
+                                Bukkit.getConsoleSender(), toQuery(query, undoable(query)).rollback().build()
+                        ))
+                        .map(PrismBlockLog::changes);
     }
 
     @Override
     public Effect<Integer> restore(final LogQuery query) {
-        return undoable(query).isEmpty() ? Effect.succeed(0) : Effect.<ModificationQueueResult>fromFuture(() ->
-                api.restore(Bukkit.getConsoleSender(), toQuery(query, undoable(query)).restore().build())).map(PrismBlockLog::changes);
+        return undoable(query).isEmpty()
+                ? Effect.succeed(0)
+                : Effect.fromFuture(() -> api.restore(
+                                Bukkit.getConsoleSender(), toQuery(query, undoable(query)).restore().build()
+                        ))
+                        .map(PrismBlockLog::changes);
     }
 
     /**

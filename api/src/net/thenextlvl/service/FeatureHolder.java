@@ -41,8 +41,9 @@ public interface FeatureHolder {
      */
     @Contract(pure = true)
     default <T extends Feature> T require(final Class<T> type) {
-        return getFeature(type).orElseThrow(() ->
-                new UnsupportedOperationException(getClass().getSimpleName() + " does not support " + type.getSimpleName()));
+        return getFeature(type).orElseThrow(() -> new UnsupportedOperationException(
+                getClass().getSimpleName() + " does not support " + type.getSimpleName()
+        ));
     }
 
     /**

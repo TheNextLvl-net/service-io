@@ -16,7 +16,9 @@ import java.util.Objects;
  * @param maxImpact           the highest impact a scenario may have to run; others are skipped
  */
 public record RunOptions(int parallelism, Duration deadline, Duration requirementDeadline, Impact maxImpact) {
-    private static final RunOptions DEFAULTS = new RunOptions(4, Duration.ofMinutes(5), Duration.ofSeconds(10), Impact.SELF_CLEANING);
+    private static final RunOptions DEFAULTS = new RunOptions(
+            4, Duration.ofMinutes(5), Duration.ofSeconds(10), Impact.SELF_CLEANING
+    );
 
     /**
      * Creates run options.

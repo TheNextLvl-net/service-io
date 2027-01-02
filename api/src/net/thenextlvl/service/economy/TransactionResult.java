@@ -36,7 +36,9 @@ public record TransactionResult(
      * @since 3.0.0
      */
     @Contract(value = "_, _, _ -> new", pure = true)
-    public static TransactionResult success(final Currency currency, final BigDecimal amount, final BigDecimal balance) {
+    public static TransactionResult success(
+            final Currency currency, final BigDecimal amount, final BigDecimal balance
+    ) {
         return new TransactionResult(Status.SUCCESS, currency, amount, Optional.of(balance), Optional.empty());
     }
 

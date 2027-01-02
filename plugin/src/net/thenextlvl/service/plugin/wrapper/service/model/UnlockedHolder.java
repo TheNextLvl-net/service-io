@@ -30,7 +30,10 @@ abstract class UnlockedHolder implements PermissionHolder, Prefixes, Metadata {
     protected final Context context;
     protected final Subject subject;
 
-    protected UnlockedHolder(final PermissionUnlocked permission, @Nullable final ChatUnlocked chat, final Subject subject, @Nullable final World world) {
+    protected UnlockedHolder(
+            final PermissionUnlocked permission, @Nullable final ChatUnlocked chat,
+            final Subject subject, @Nullable final World world
+    ) {
         this.permission = permission;
         this.chat = chat;
         this.subject = subject;
@@ -60,11 +63,12 @@ abstract class UnlockedHolder implements PermissionHolder, Prefixes, Metadata {
 
     @Override
     public Effect<TriState> checkPermission(final String permission) {
-        return Effect.fromFuture(() -> this.permission.hasAsync(context, subject, permission)).map(state -> switch (state) {
-            case TRUE -> TriState.TRUE;
-            case FALSE -> TriState.FALSE;
-            case UNDEFINED -> TriState.NOT_SET;
-        });
+        return Effect.fromFuture(() -> this.permission.hasAsync(context, subject, permission))
+                .map(state -> switch (state) {
+                    case TRUE -> TriState.TRUE;
+                    case FALSE -> TriState.FALSE;
+                    case UNDEFINED -> TriState.NOT_SET;
+                });
     }
 
     @Override
@@ -80,12 +84,15 @@ abstract class UnlockedHolder implements PermissionHolder, Prefixes, Metadata {
 
     @Override
     public Effect<Boolean> removePermission(final String permission) {
-        return Effect.fromFuture(() -> this.permission.setPermissionAsync(context, subject, permission, net.milkbowl.vault2.helper.TriState.UNDEFINED));
+        return Effect.fromFuture(() -> this.permission.setPermissionAsync(
+                context, subject, permission, net.milkbowl.vault2.helper.TriState.UNDEFINED
+        ));
     }
 
     @Override
     public Effect<Optional<String>> getPrefix() {
-        return Effect.fromFuture(() -> chat().getPrefixAsync(context, subject)).map(prefix -> present(prefix.orElse(null)));
+        return Effect.fromFuture(() -> chat().getPrefixAsync(context, subject))
+                .map(prefix -> present(prefix.orElse(null)));
     }
 
     /**
@@ -100,7 +107,8 @@ abstract class UnlockedHolder implements PermissionHolder, Prefixes, Metadata {
 
     @Override
     public Effect<Optional<String>> getSuffix() {
-        return Effect.fromFuture(() -> chat().getSuffixAsync(context, subject)).map(suffix -> present(suffix.orElse(null)));
+        return Effect.fromFuture(() -> chat().getSuffixAsync(context, subject))
+                .map(suffix -> present(suffix.orElse(null)));
     }
 
     /**
@@ -116,7 +124,8 @@ abstract class UnlockedHolder implements PermissionHolder, Prefixes, Metadata {
     @Override
     public Effect<Optional<String>> getMetadata(final String key) {
         final InfoKey<Object> any = new InfoKey<>(key);
-        return Effect.fromFuture(() -> chat().getAsync(context, subject, any)).map(value -> present(value.orElse(null)));
+        return Effect.fromFuture(() -> chat().getAsync(context, subject, any))
+                .map(value -> present(value.orElse(null)));
     }
 
     /**
@@ -126,6 +135,8 @@ abstract class UnlockedHolder implements PermissionHolder, Prefixes, Metadata {
      */
     @Override
     public Effect<Boolean> setMetadata(final String key, @Nullable final String value) {
-        return Effect.fromFuture(() -> chat().setAsync(context, subject, InfoKey.stringKey(key), value != null ? value : ""));
+        return Effect.fromFuture(
+                () -> chat().setAsync(context, subject, InfoKey.stringKey(key), value != null ? value : "")
+        );
     }
 }

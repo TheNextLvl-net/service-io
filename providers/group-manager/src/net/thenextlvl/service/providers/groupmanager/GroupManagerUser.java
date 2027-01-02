@@ -20,12 +20,16 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @NullMarked
-final class GroupManagerUser extends GroupManagerHolder<User> implements net.thenextlvl.service.permission.User, GroupMember, TemporaryData<GroupManagerUser> {
+final class GroupManagerUser extends GroupManagerHolder<User>
+        implements net.thenextlvl.service.permission.User, GroupMember, TemporaryData<GroupManagerUser> {
     private static final String EXPIRY = "|";
 
     private final UUID uuid;
 
-    GroupManagerUser(final GroupManagerPermissionController controller, final UUID uuid, @Nullable final World world, final boolean permanent) {
+    GroupManagerUser(
+            final GroupManagerPermissionController controller, final UUID uuid,
+            @Nullable final World world, final boolean permanent
+    ) {
         super(controller, world, permanent);
         this.uuid = uuid;
     }
@@ -82,8 +86,9 @@ final class GroupManagerUser extends GroupManagerHolder<User> implements net.the
 
     @Override
     public Effect<Set<String>> getTemporary() {
-        return read(user -> Stream.concat(temporaryPermissions(user), temporaryGroups(user).map(group -> "Group '" + group + "'"))
-                .collect(Collectors.toUnmodifiableSet()), Set.of());
+        return read(user -> Stream.concat(
+                temporaryPermissions(user), temporaryGroups(user).map(group -> "Group '" + group + "'")
+        ).collect(Collectors.toUnmodifiableSet()), Set.of());
     }
 
     /**
@@ -98,7 +103,9 @@ final class GroupManagerUser extends GroupManagerHolder<User> implements net.the
     @Override
     public Effect<Set<String>> getGroups() {
         return read(user -> {
-            final var expiring = permanent ? temporaryGroups(user).collect(Collectors.toUnmodifiableSet()) : Set.<String>of();
+            final var expiring = permanent
+                    ? temporaryGroups(user).collect(Collectors.toUnmodifiableSet())
+                    : Set.<String>of();
             return Stream.concat(Stream.of(user.getGroup()), user.subGroupListCopy().stream())
                     .map(Group::getName)
                     .filter(group -> !expiring.contains(group))
@@ -108,15 +115,21 @@ final class GroupManagerUser extends GroupManagerHolder<User> implements net.the
 
     @Override
     public Effect<Boolean> inGroup(final String group) {
-        return read(user -> Stream.concat(Stream.of(user.getGroup()), user.subGroupListCopy().stream())
-                .anyMatch(member -> handler(user).hasGroupInInheritance(member, group)), false);
+        return read(
+                user -> Stream.concat(Stream.of(user.getGroup()), user.subGroupListCopy().stream())
+                        .anyMatch(member -> handler(user).hasGroupInInheritance(member, group)),
+                false
+        );
     }
 
     @Override
     public Effect<Boolean> addGroup(final String group) {
         return changePermissions(user -> {
             final var added = user.getDataSource().getGroup(group);
-            return added != null && !added.equals(user.getGroup()) && !user.containsSubGroup(added) && user.addSubGroup(added);
+            return added != null
+                    && !added.equals(user.getGroup())
+                    && !user.containsSubGroup(added)
+                    && user.addSubGroup(added);
         });
     }
 

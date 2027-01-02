@@ -50,7 +50,7 @@ class ServiceListenerTest {
 
         assertTrue(permission.playerAdd("nether", alice, "portal"));
         assertTrue(permission.playerHas("nether", alice, "portal"));
-        assertFalse(permission.playerHas((String) null, alice, "portal"));
+        assertFalse(permission.playerHas(null, alice, "portal"));
         assertTrue(permission.playerAddGroup(null, alice, "vip"));
         assertFalse(permission.playerAddGroup(null, alice, "unknown"));
         assertEquals(List.of("vip"), List.of(permission.getPlayerGroups(null, alice)));
@@ -75,7 +75,7 @@ class ServiceListenerTest {
         listen();
         final var permission = server.getServicesManager().load(Permission.class);
         assertTrue(permission.playerAdd(null, nameless, "fly"));
-        assertTrue(permission.playerHas((String) null, nameless, "fly"));
+        assertTrue(permission.playerHas(null, nameless, "fly"));
         assertTrue(await(memory.getUser(uuid).hasPermission("fly")));
     }
 
@@ -103,7 +103,9 @@ class ServiceListenerTest {
         register(Permission.class, permission, ranks, ServicePriority.Low);
         register(Chat.class, new PrefixesChat(permission), prefixes, ServicePriority.High);
         listen();
-        final var registrations = server.getServicesManager().getRegistrations(PermissionController.class).stream().toList();
+        final var registrations = server.getServicesManager()
+                .getRegistrations(PermissionController.class).stream()
+                .toList();
         assertEquals(List.of("Prefixes (Vault)", "Ranks (Vault)"),
                 registrations.stream().map(registration -> registration.getProvider().getName()).toList());
         assertFalse(registrations.getLast().getProvider().getUser(alice).hasFeature(Prefixes.class));
@@ -111,10 +113,16 @@ class ServiceListenerTest {
     }
 
     private void assertCombined(final String name) {
-        final var registrations = server.getServicesManager().getRegistrations(PermissionController.class).stream().toList();
-        assertEquals(List.of(name), registrations.stream().map(registration -> registration.getProvider().getName()).toList());
+        final var registrations = server.getServicesManager()
+                .getRegistrations(PermissionController.class).stream()
+                .toList();
+        assertEquals(
+                List.of(name), registrations.stream().map(registration -> registration.getProvider().getName()).toList()
+        );
         assertPrefixesAndPermissions(registrations.getFirst().getProvider());
-        assertEquals(1, server.getServicesManager().getRegistrations(net.milkbowl.vault2.permission.Permission.class).size());
+        assertEquals(
+                1, server.getServicesManager().getRegistrations(net.milkbowl.vault2.permission.Permission.class).size()
+        );
         assertEquals(1, server.getServicesManager().getRegistrations(net.milkbowl.vault2.chat.Chat.class).size());
     }
 
@@ -134,7 +142,9 @@ class ServiceListenerTest {
         new ServiceListener(Fakes.plugin("ServiceIO", server));
     }
 
-    private <T> void register(final Class<T> type, final T provider, final Plugin plugin, final ServicePriority priority) {
+    private <T> void register(
+            final Class<T> type, final T provider, final Plugin plugin, final ServicePriority priority
+    ) {
         server.getServicesManager().register(type, provider, plugin, priority);
     }
 

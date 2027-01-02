@@ -12,6 +12,7 @@ import net.thenextlvl.service.character.CharacterController;
 import org.bukkit.Location;
 import org.bukkit.entity.EntityType;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.List;
@@ -47,7 +48,7 @@ public final class ZNpcsPlusController implements CharacterController {
     }
 
     @Override
-    public List<Character> getCharacters() {
+    public @Unmodifiable List<Character> getCharacters() {
         return NpcApiProvider.get().getNpcRegistry().getAll().stream()
                 .filter(ZNpcsPlusController::isPlaced).<Character>map(ZNpcCharacter::new).toList();
     }
@@ -61,8 +62,10 @@ public final class ZNpcsPlusController implements CharacterController {
     public Effect<Character> createCharacter(final String name, final Location location, final EntityType type) {
         final var target = location.clone();
         return Effect.on(PaperEffects.region(target), () -> {
-            final var npcType = type(type).orElseThrow(() -> new UnsupportedOperationException("ZNPCsPlus cannot create " + type));
-            final var entry = NpcApiProvider.get().getNpcRegistry().create(name, target.getWorld(), npcType, new NpcLocation(target));
+            final var npcType = type(type)
+                    .orElseThrow(() -> new UnsupportedOperationException("ZNPCsPlus cannot create " + type));
+            final var entry = NpcApiProvider.get().getNpcRegistry()
+                    .create(name, target.getWorld(), npcType, new NpcLocation(target));
             entry.getNpc().getHologram().addLine(MiniMessage.miniMessage().escapeTags(name));
             entry.setAllowCommandModification(true);
             entry.setProcessed(true);

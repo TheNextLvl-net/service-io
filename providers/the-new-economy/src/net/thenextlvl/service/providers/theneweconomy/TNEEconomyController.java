@@ -34,7 +34,9 @@ import java.util.stream.Stream;
 
 @DoNotWrap
 @NullMarked
-public final class TNEEconomyController implements EconomyController, TNECurrencyProvider, AccountCreation, AccountDeletion, Leaderboard, TransactionHistory {
+public final class TNEEconomyController
+        implements EconomyController, TNECurrencyProvider, AccountCreation, AccountDeletion, Leaderboard,
+        TransactionHistory {
     private final Plugin plugin;
 
     public TNEEconomyController(final Plugin plugin) {
@@ -77,7 +79,8 @@ public final class TNEEconomyController implements EconomyController, TNECurrenc
             if (Accounts.find(owner).isPresent()) return false;
             final var name = player.getName();
             if (name == null) throw new IllegalStateException(
-                    "TheNewEconomy needs a name to create an account, but the server does not know the one of " + owner);
+                    "TheNewEconomy needs a name to create an account, but the server does not know the one of " + owner
+            );
             final var response = TNECore.eco().account().createAccount(owner.toString(), name);
             final var account = Accounts.find(owner).orElseThrow(() ->
                     new IllegalStateException("TheNewEconomy did not create an account for " + name));
@@ -104,14 +107,16 @@ public final class TNEEconomyController implements EconomyController, TNECurrenc
     public Effect<List<RankedAccount>> getTopAccounts(final Currency currency, final int offset, final int limit) {
         if (offset < 0) throw new IllegalArgumentException("The offset is negative: " + offset);
         if (limit < 0) throw new IllegalArgumentException("The limit is negative: " + limit);
-        return Effect.async(() -> TNECurrency.find(currency).map(tne -> Accounts.all()
-                .filter(Account::isPlayer)
-                .filter(account -> !isExcluded(account.getName()))
-                .map(account -> new RankedAccount(account.getIdentifier(), TNEAccount.total(account, tne)))
-                .sorted(Comparator.comparing(RankedAccount::balance).reversed())
-                .skip(offset)
-                .limit(limit)
-                .toList()).orElseGet(List::of));
+        return Effect.async(() -> TNECurrency.find(currency)
+                .map(tne -> Accounts.all()
+                        .filter(Account::isPlayer)
+                        .filter(account -> !isExcluded(account.getName()))
+                        .map(account -> new RankedAccount(account.getIdentifier(), TNEAccount.total(account, tne)))
+                        .sorted(Comparator.comparing(RankedAccount::balance).reversed())
+                        .skip(offset)
+                        .limit(limit)
+                        .toList())
+                .orElseGet(List::of));
     }
 
     @Override
@@ -121,7 +126,8 @@ public final class TNEEconomyController implements EconomyController, TNECurrenc
                 .sorted(Comparator.comparingLong(Receipt::getTime).reversed())
                 .flatMap(receipt -> Stream.concat(
                         entries(receipt, owner, receipt.getFrom(), receipt.getTo()),
-                        entries(receipt, owner, receipt.getTo(), receipt.getFrom())))
+                        entries(receipt, owner, receipt.getTo(), receipt.getFrom())
+                ))
                 .limit(limit)
                 .toList());
     }
@@ -146,9 +152,13 @@ public final class TNEEconomyController implements EconomyController, TNECurrenc
         final var counterparty = Optional.ofNullable(other).map(TransactionParticipant::getId)
                 .filter(id -> !id.equals(owner));
         return changes(participant).entrySet().stream().flatMap(change ->
-                TNECore.eco().currency().find(change.getKey()).stream().map(currency -> new HistoryEntry(
-                        Instant.ofEpochMilli(receipt.getTime()), new TNECurrency(currency), change.getValue(),
-                        counterparty, Optional.ofNullable(receipt.getType()))));
+                TNECore.eco()
+                        .currency()
+                        .find(change.getKey()).stream()
+                        .map(currency -> new HistoryEntry(
+                                Instant.ofEpochMilli(receipt.getTime()), new TNECurrency(currency), change.getValue(),
+                                counterparty, Optional.ofNullable(receipt.getType())
+                        )));
     }
 
     /**

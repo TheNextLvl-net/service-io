@@ -26,7 +26,9 @@ public final class VaultUnlockedChatServiceWrapper extends Chat implements Wrapp
     private final PermissionController controller;
     private final Holders holders;
 
-    public VaultUnlockedChatServiceWrapper(final Permission permission, final PermissionController controller, final Plugin plugin) {
+    public VaultUnlockedChatServiceWrapper(
+            final Permission permission, final PermissionController controller, final Plugin plugin
+    ) {
         super(permission);
         this.controller = controller;
         this.holders = new Holders(controller, plugin.getServer());
@@ -59,7 +61,9 @@ public final class VaultUnlockedChatServiceWrapper extends Chat implements Wrapp
     }
 
     @Override
-    public void setPlayerPrefix(@Nullable final String world, @Nullable final OfflinePlayer player, @Nullable final String prefix) {
+    public void setPlayerPrefix(
+            @Nullable final String world, @Nullable final OfflinePlayer player, @Nullable final String prefix
+    ) {
         prefixes(user(world, player)).ifPresent(user -> user.setPrefix(value(prefix)).fork());
     }
 
@@ -79,7 +83,9 @@ public final class VaultUnlockedChatServiceWrapper extends Chat implements Wrapp
     }
 
     @Override
-    public void setPlayerSuffix(@Nullable final String world, @Nullable final OfflinePlayer player, @Nullable final String suffix) {
+    public void setPlayerSuffix(
+            @Nullable final String world, @Nullable final OfflinePlayer player, @Nullable final String suffix
+    ) {
         prefixes(user(world, player)).ifPresent(user -> user.setSuffix(value(suffix)).fork());
     }
 
@@ -104,122 +110,175 @@ public final class VaultUnlockedChatServiceWrapper extends Chat implements Wrapp
     }
 
     @Override
-    public int getPlayerInfoInteger(@Nullable final String world, final String player, final String node, final int defaultValue) {
+    public int getPlayerInfoInteger(
+            @Nullable final String world, final String player, final String node, final int defaultValue
+    ) {
         return getPlayerInfoInteger(world, holders.player(player), node, defaultValue);
     }
 
     @Override
-    public int getPlayerInfoInteger(@Nullable final String world, @Nullable final OfflinePlayer player, final String node, final int defaultValue) {
+    public int getPlayerInfoInteger(
+            @Nullable final String world, @Nullable final OfflinePlayer player,
+            final String node, final int defaultValue
+    ) {
         return number(info(user(world, player), node), Integer::valueOf, defaultValue);
     }
 
     @Override
-    public void setPlayerInfoInteger(@Nullable final String world, final String player, final String node, final int value) {
+    public void setPlayerInfoInteger(
+            @Nullable final String world, final String player, final String node, final int value
+    ) {
         setPlayerInfoInteger(world, holders.player(player), node, value);
     }
 
     @Override
-    public void setPlayerInfoInteger(@Nullable final String world, @Nullable final OfflinePlayer player, final String node, final int value) {
+    public void setPlayerInfoInteger(
+            @Nullable final String world, @Nullable final OfflinePlayer player, final String node, final int value
+    ) {
         setPlayerInfoString(world, player, node, String.valueOf(value));
     }
 
     @Override
-    public int getGroupInfoInteger(@Nullable final String world, final String group, final String node, final int defaultValue) {
+    public int getGroupInfoInteger(
+            @Nullable final String world, final String group, final String node, final int defaultValue
+    ) {
         return number(info(group(world, group), node), Integer::valueOf, defaultValue);
     }
 
     @Override
-    public void setGroupInfoInteger(@Nullable final String world, final String group, final String node, final int value) {
+    public void setGroupInfoInteger(
+            @Nullable final String world, final String group, final String node, final int value
+    ) {
         setGroupInfoString(world, group, node, String.valueOf(value));
     }
 
     @Override
-    public double getPlayerInfoDouble(@Nullable final String world, final String player, final String node, final double defaultValue) {
+    public double getPlayerInfoDouble(
+            @Nullable final String world, final String player, final String node, final double defaultValue
+    ) {
         return getPlayerInfoDouble(world, holders.player(player), node, defaultValue);
     }
 
     @Override
-    public double getPlayerInfoDouble(@Nullable final String world, @Nullable final OfflinePlayer player, final String node, final double defaultValue) {
+    public double getPlayerInfoDouble(
+            @Nullable final String world, @Nullable final OfflinePlayer player,
+            final String node, final double defaultValue
+    ) {
         return number(info(user(world, player), node), Double::valueOf, defaultValue);
     }
 
     @Override
-    public void setPlayerInfoDouble(@Nullable final String world, final String player, final String node, final double value) {
+    public void setPlayerInfoDouble(
+            @Nullable final String world, final String player, final String node, final double value
+    ) {
         setPlayerInfoDouble(world, holders.player(player), node, value);
     }
 
     @Override
-    public void setPlayerInfoDouble(@Nullable final String world, @Nullable final OfflinePlayer player, final String node, final double value) {
+    public void setPlayerInfoDouble(
+            @Nullable final String world, @Nullable final OfflinePlayer player, final String node, final double value
+    ) {
         setPlayerInfoString(world, player, node, String.valueOf(value));
     }
 
     @Override
-    public double getGroupInfoDouble(@Nullable final String world, final String group, final String node, final double defaultValue) {
+    public double getGroupInfoDouble(
+            @Nullable final String world, final String group, final String node, final double defaultValue
+    ) {
         return number(info(group(world, group), node), Double::valueOf, defaultValue);
     }
 
     @Override
-    public void setGroupInfoDouble(@Nullable final String world, final String group, final String node, final double value) {
+    public void setGroupInfoDouble(
+            @Nullable final String world, final String group, final String node, final double value
+    ) {
         setGroupInfoString(world, group, node, String.valueOf(value));
     }
 
     @Override
-    public boolean getPlayerInfoBoolean(@Nullable final String world, final String player, final String node, final boolean defaultValue) {
+    public boolean getPlayerInfoBoolean(
+            @Nullable final String world, final String player, final String node, final boolean defaultValue
+    ) {
         return getPlayerInfoBoolean(world, holders.player(player), node, defaultValue);
     }
 
     @Override
-    public boolean getPlayerInfoBoolean(@Nullable final String world, @Nullable final OfflinePlayer player, final String node, final boolean defaultValue) {
+    public boolean getPlayerInfoBoolean(
+            @Nullable final String world, @Nullable final OfflinePlayer player,
+            final String node, final boolean defaultValue
+    ) {
         return info(user(world, player), node).map(Boolean::parseBoolean).orElse(defaultValue);
     }
 
     @Override
-    public void setPlayerInfoBoolean(@Nullable final String world, final String player, final String node, final boolean value) {
+    public void setPlayerInfoBoolean(
+            @Nullable final String world, final String player, final String node, final boolean value
+    ) {
         setPlayerInfoBoolean(world, holders.player(player), node, value);
     }
 
     @Override
-    public void setPlayerInfoBoolean(@Nullable final String world, @Nullable final OfflinePlayer player, final String node, final boolean value) {
+    public void setPlayerInfoBoolean(
+            @Nullable final String world, @Nullable final OfflinePlayer player, final String node, final boolean value
+    ) {
         setPlayerInfoString(world, player, node, String.valueOf(value));
     }
 
     @Override
-    public boolean getGroupInfoBoolean(@Nullable final String world, final String group, final String node, final boolean defaultValue) {
+    public boolean getGroupInfoBoolean(
+            @Nullable final String world, final String group, final String node, final boolean defaultValue
+    ) {
         return info(group(world, group), node).map(Boolean::parseBoolean).orElse(defaultValue);
     }
 
     @Override
-    public void setGroupInfoBoolean(@Nullable final String world, final String group, final String node, final boolean value) {
+    public void setGroupInfoBoolean(
+            @Nullable final String world, final String group, final String node, final boolean value
+    ) {
         setGroupInfoString(world, group, node, String.valueOf(value));
     }
 
     @Override
-    public String getPlayerInfoString(@Nullable final String world, final String player, final String node, final String defaultValue) {
+    public String getPlayerInfoString(
+            @Nullable final String world, final String player, final String node, final String defaultValue
+    ) {
         return getPlayerInfoString(world, holders.player(player), node, defaultValue);
     }
 
     @Override
-    public String getPlayerInfoString(@Nullable final String world, @Nullable final OfflinePlayer player, final String node, final String defaultValue) {
+    public String getPlayerInfoString(
+            @Nullable final String world, @Nullable final OfflinePlayer player,
+            final String node, final String defaultValue
+    ) {
         return info(user(world, player), node).orElse(defaultValue);
     }
 
     @Override
-    public void setPlayerInfoString(@Nullable final String world, final String player, final String node, @Nullable final String value) {
+    public void setPlayerInfoString(
+            @Nullable final String world, final String player, final String node, @Nullable final String value
+    ) {
         setPlayerInfoString(world, holders.player(player), node, value);
     }
 
     @Override
-    public void setPlayerInfoString(@Nullable final String world, @Nullable final OfflinePlayer player, final String node, @Nullable final String value) {
+    public void setPlayerInfoString(
+            @Nullable final String world, @Nullable final OfflinePlayer player,
+            final String node, @Nullable final String value
+    ) {
         metadata(user(world, player)).ifPresent(metadata -> metadata.setMetadata(node, value).fork());
     }
 
     @Override
-    public String getGroupInfoString(@Nullable final String world, final String group, final String node, final String defaultValue) {
+    public String getGroupInfoString(
+            @Nullable final String world, final String group, final String node, final String defaultValue
+    ) {
         return info(group(world, group), node).orElse(defaultValue);
     }
 
     @Override
-    public void setGroupInfoString(@Nullable final String world, final String group, final String node, @Nullable final String value) {
+    public void setGroupInfoString(
+            @Nullable final String world, final String group, final String node, @Nullable final String value
+    ) {
         metadata(group(world, group)).ifPresent(metadata -> metadata.setMetadata(node, value).fork());
     }
 
@@ -232,18 +291,22 @@ public final class VaultUnlockedChatServiceWrapper extends Chat implements Wrapp
     }
 
     private String prefix(final Optional<PermissionHolder> holder) {
-        return prefixes(holder).flatMap(found -> found.getCachedPrefix()
-                .or(() -> Blocking.await(found.getPrefix(), Optional.<String>empty(), controller.getName()))).orElse("");
+        return prefixes(holder)
+                .flatMap(found -> found.getCachedPrefix()
+                        .or(() -> Blocking.await(found.getPrefix(), Optional.empty(), controller.getName())))
+                .orElse("");
     }
 
     private String suffix(final Optional<PermissionHolder> holder) {
-        return prefixes(holder).flatMap(found -> found.getCachedSuffix()
-                .or(() -> Blocking.await(found.getSuffix(), Optional.<String>empty(), controller.getName()))).orElse("");
+        return prefixes(holder)
+                .flatMap(found -> found.getCachedSuffix()
+                        .or(() -> Blocking.await(found.getSuffix(), Optional.empty(), controller.getName())))
+                .orElse("");
     }
 
     private Optional<String> info(final Optional<PermissionHolder> holder, final String node) {
         return metadata(holder).flatMap(metadata ->
-                Blocking.await(metadata.getMetadata(node), Optional.<String>empty(), controller.getName()));
+                Blocking.await(metadata.getMetadata(node), Optional.empty(), controller.getName()));
     }
 
     private static Optional<Prefixes> prefixes(final Optional<PermissionHolder> holder) {

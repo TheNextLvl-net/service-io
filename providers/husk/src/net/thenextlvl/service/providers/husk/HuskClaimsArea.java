@@ -3,6 +3,7 @@ package net.thenextlvl.service.providers.husk;
 import net.thenextlvl.service.protection.Area;
 import net.william278.huskclaims.claim.Claim;
 import org.bukkit.World;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.HashSet;
@@ -20,16 +21,17 @@ record HuskClaimsArea(Claim claim, World world) implements Area {
     public String getId() {
         final var near = claim.getRegion().getNearCorner();
         final var far = claim.getRegion().getFarCorner();
-        return "%s:%s,%s:%s,%s".formatted(world.getName(), near.getBlockX(), near.getBlockZ(), far.getBlockX(), far.getBlockZ());
+        return "%s:%s,%s:%s,%s"
+                .formatted(world.getName(), near.getBlockX(), near.getBlockZ(), far.getBlockX(), far.getBlockZ());
     }
 
     @Override
-    public Set<UUID> getOwners() {
+    public @Unmodifiable Set<UUID> getOwners() {
         return claim.getOwner().stream().collect(Collectors.toUnmodifiableSet());
     }
 
     @Override
-    public Set<UUID> getMembers() {
+    public @Unmodifiable Set<UUID> getMembers() {
         final var members = new HashSet<>(claim.getTrustedUsers().keySet());
         members.removeAll(getOwners());
         return Set.copyOf(members);

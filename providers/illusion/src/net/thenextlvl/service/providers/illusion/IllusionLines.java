@@ -13,6 +13,7 @@ import net.thenextlvl.service.hologram.line.ItemLine;
 import net.thenextlvl.service.hologram.line.LineSettings;
 import net.thenextlvl.service.hologram.line.TextLine;
 import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -31,8 +32,14 @@ import java.util.stream.Stream;
 @NullMarked
 final class IllusionLines {
     private static final String ICON = "icon:";
-    private static final LegacyComponentSerializer WRITER = LegacyComponentSerializer.builder().character('&').hexColors().build();
-    private static final LegacyComponentSerializer READER = LegacyComponentSerializer.builder().hexColors().useUnusualXRepeatedCharacterHexFormat().build();
+    private static final LegacyComponentSerializer WRITER = LegacyComponentSerializer.builder()
+            .character('&')
+            .hexColors()
+            .build();
+    private static final LegacyComponentSerializer READER = LegacyComponentSerializer.builder()
+            .hexColors()
+            .useUnusualXRepeatedCharacterHexFormat()
+            .build();
 
     private IllusionLines() {
     }
@@ -41,7 +48,7 @@ final class IllusionLines {
         return (line instanceof TextLine || line instanceof ItemLine) && line.settings().equals(LineSettings.DEFAULT);
     }
 
-    static List<HologramLine> read(final InternalHologram hologram) {
+    static @Unmodifiable List<HologramLine> read(final InternalHologram hologram) {
         return hologram.getLines().stream().map(IllusionLines::read).toList();
     }
 
@@ -77,12 +84,16 @@ final class IllusionLines {
     /**
      * Describes the lines. Lines that are already known keep their description.
      */
-    static List<InternalHologramLine> write(final Map<HologramLine, InternalHologramLine> known, final List<HologramLine> lines) {
+    static @Unmodifiable List<InternalHologramLine> write(
+            final Map<HologramLine, InternalHologramLine> known, final List<HologramLine> lines
+    ) {
         lines.stream().filter(line -> !canDisplay(line)).findFirst().ifPresent(line -> {
             throw new UnsupportedOperationException("Illusion cannot display " + line);
         });
-        return lines.stream().flatMap(line -> known.containsKey(line) ? Stream.of(known.get(line))
-                : write(line).map(IllusionLines::parse)).toList();
+        return lines.stream()
+                .flatMap(line -> known.containsKey(line) ? Stream.of(known.get(line))
+                        : write(line).map(IllusionLines::parse))
+                .toList();
     }
 
     private static Stream<String> write(final HologramLine line) {

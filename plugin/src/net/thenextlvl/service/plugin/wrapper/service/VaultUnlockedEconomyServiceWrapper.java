@@ -20,7 +20,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-public final class VaultUnlockedEconomyServiceWrapper implements EconomyController, AccountCreation, AccountDeletion, Wrapper {
+public final class VaultUnlockedEconomyServiceWrapper
+        implements EconomyController, AccountCreation, AccountDeletion, Wrapper {
     private final Economy economy;
     private final Plugin provider;
 
@@ -68,7 +69,8 @@ public final class VaultUnlockedEconomyServiceWrapper implements EconomyControll
             if (exists) return Effect.succeed(false);
             final var name = player.getName();
             if (name == null) return Effect.fail(new IllegalStateException(
-                    "VaultUnlocked needs a name to create an account, but the server does not know the one of " + owner));
+                    "VaultUnlocked needs a name to create an account, but the server does not know the one of " + owner
+            ));
             return economy.async().map(async -> Effect.fromFuture(() -> async.createAccount(owner, name, true)))
                     .orElseGet(() -> Effect.of(() -> economy.createAccount(owner, name, true)))
                     .tap(created -> {

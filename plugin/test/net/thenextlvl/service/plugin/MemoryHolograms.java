@@ -14,6 +14,7 @@ import net.thenextlvl.service.hologram.line.TextLine;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -53,20 +54,25 @@ public final class MemoryHolograms implements HologramController {
     }
 
     @Override
-    public List<Hologram> getHolograms() {
+    public @Unmodifiable List<Hologram> getHolograms() {
         return List.copyOf(holograms.values());
     }
 
     @Override
     public boolean canDisplay(final List<? extends HologramLine> lines) {
-        return !onlyText || lines.stream().allMatch(line -> line instanceof TextLine && line.settings().style() == null);
+        return !onlyText
+                || lines.stream().allMatch(line -> line instanceof TextLine && line.settings().style() == null);
     }
 
     @Override
-    public Effect<Hologram> createHologram(final String name, final Location location, final List<? extends HologramLine> lines) {
+    public Effect<Hologram> createHologram(
+            final String name, final Location location, final List<? extends HologramLine> lines
+    ) {
         return Effect.of(() -> {
             if (!canDisplay(lines)) throw new UnsupportedOperationException();
-            final var hologram = onlyText ? new MemoryHologram(name, location, lines) : new ClickableHologram(name, location, lines);
+            final var hologram = onlyText
+                    ? new MemoryHologram(name, location, lines)
+                    : new ClickableHologram(name, location, lines);
             if (holograms.putIfAbsent(name, hologram) != null) throw new IllegalArgumentException(name);
             return hologram;
         });
@@ -169,20 +175,26 @@ public final class MemoryHolograms implements HologramController {
     private static final class ClickableHologram extends MemoryHologram implements ClickActions {
         private Map<ClickType, List<ClickAction>> actions = Map.of();
 
-        private ClickableHologram(final String name, final Location location, final List<? extends HologramLine> lines) {
+        private ClickableHologram(
+                final String name, final Location location, final List<? extends HologramLine> lines
+        ) {
             super(name, location, lines);
         }
 
         @Override
-        public Map<ClickType, List<ClickAction>> getClickActions(final int page) {
+        public @Unmodifiable Map<ClickType, List<ClickAction>> getClickActions(final int page) {
             return actions;
         }
 
         @Override
-        public Effect<Boolean> setClickActions(final int page, final Map<ClickType, ? extends List<? extends ClickAction>> actions) {
+        public Effect<Boolean> setClickActions(
+                final int page, final Map<ClickType, ? extends List<? extends ClickAction>> actions
+        ) {
             return Effect.of(() -> {
                 final var before = this.actions;
-                this.actions = actions.entrySet().stream().collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, entry -> List.copyOf(entry.getValue())));
+                this.actions = actions.entrySet().stream().collect(
+                        Collectors.toUnmodifiableMap(Map.Entry::getKey, entry -> List.copyOf(entry.getValue()))
+                );
                 return !before.equals(this.actions);
             });
         }

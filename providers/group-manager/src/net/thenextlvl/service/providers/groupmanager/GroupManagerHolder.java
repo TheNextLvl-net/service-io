@@ -47,7 +47,9 @@ abstract class GroupManagerHolder<D extends DataUnit> implements PermissionHolde
      * @param world      the world, or {@code null} for the default one
      * @param permanent  whether to leave out what expires, see {@link TemporaryData#permanent()}
      */
-    protected GroupManagerHolder(final GroupManagerPermissionController controller, @Nullable final World world, final boolean permanent) {
+    protected GroupManagerHolder(
+            final GroupManagerPermissionController controller, @Nullable final World world, final boolean permanent
+    ) {
         this.controller = controller;
         this.world = world;
         this.permanent = permanent;
@@ -95,7 +97,9 @@ abstract class GroupManagerHolder<D extends DataUnit> implements PermissionHolde
     }
 
     protected static Stream<String> temporaryPermissions(final DataUnit data) {
-        return data.getPermissionList().stream().filter(permission -> expires(data, permission)).map(permission -> "Permission " + permission);
+        return data.getPermissionList().stream()
+                .filter(permission -> expires(data, permission))
+                .map(permission -> "Permission " + permission);
     }
 
     private TriState state(final D data, final String permission) {
@@ -126,8 +130,11 @@ abstract class GroupManagerHolder<D extends DataUnit> implements PermissionHolde
         return read(data -> data.getPermissionList().stream().distinct()
                 .filter(permission -> !permanent || !expires(data, permission))
                 .collect(Collectors.toUnmodifiableMap(
-                        permission -> permission.startsWith(DENIED) || permission.startsWith(EXCEPTION) ? permission.substring(1) : permission,
-                        permission -> !permission.startsWith(DENIED), (first, second) -> first && second)), Map.of());
+                        permission -> permission.startsWith(DENIED) || permission.startsWith(EXCEPTION)
+                                ? permission.substring(1)
+                                : permission,
+                        permission -> !permission.startsWith(DENIED), (first, second) -> first && second
+                )), Map.of());
     }
 
     @Override
@@ -179,7 +186,9 @@ abstract class GroupManagerHolder<D extends DataUnit> implements PermissionHolde
 
     @Override
     public Effect<Optional<String>> getMetadata(final String key) {
-        return read(data -> Optional.ofNullable(inherited(data, key)).filter(value -> !value.isEmpty()), Optional.empty());
+        return read(
+                data -> Optional.ofNullable(inherited(data, key)).filter(value -> !value.isEmpty()), Optional.empty()
+        );
     }
 
     @Override

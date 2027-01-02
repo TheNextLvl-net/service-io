@@ -11,7 +11,9 @@ public interface PlaceholderResolver<T> {
     String resolve(T provider, OfflinePlayer player, Matcher matcher) throws RuntimeException;
 
     @SafeVarargs
-    static <T> PlaceholderResolver<T> throwing(final PlaceholderResolver<T> resolver, final Class<? extends RuntimeException>... ignored) {
+    static <T> PlaceholderResolver<T> throwing(
+            final PlaceholderResolver<T> resolver, final Class<? extends RuntimeException>... ignored
+    ) {
         Preconditions.checkArgument(ignored.length > 0, "At least one exception class must be provided");
         return (provider, player, matcher) -> {
             try {

@@ -67,8 +67,9 @@ public final class WrappedBank extends WrappedBalance implements Bank {
      */
     public static boolean exists(final Economy economy, final String name) {
         final var response = economy.bankBalance(name);
-        return response.transactionSuccess() && (response.balance != 0
-                || economy.bankHas(name, 0).type != EconomyResponse.ResponseType.FAILURE);
+        return response.transactionSuccess()
+                && (response.balance != 0
+                        || economy.bankHas(name, 0).type != EconomyResponse.ResponseType.FAILURE);
     }
 
     @Override

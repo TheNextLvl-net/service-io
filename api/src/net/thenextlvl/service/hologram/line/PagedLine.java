@@ -18,8 +18,10 @@ import java.util.List;
  * @param settings what the line has besides its content
  * @since 3.0.0
  */
-public record PagedLine(@Unmodifiable List<HologramLine> pages, Duration interval,
-                        LineSettings settings) implements HologramLine {
+public record PagedLine(
+        @Unmodifiable List<HologramLine> pages, Duration interval,
+        LineSettings settings
+) implements HologramLine {
     private static final Duration TICK = Duration.ofMillis(50);
 
     /**

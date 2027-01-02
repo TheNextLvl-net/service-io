@@ -1,6 +1,7 @@
 package net.thenextlvl.diagnostics;
 
 import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.Unmodifiable;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -47,7 +48,7 @@ public record RunReport(Instant startedAt, Duration duration, List<Report> repor
      * @return the reports whose status {@link Status#isProblem() is a problem}
      */
     @Contract(pure = true)
-    public List<Report> problems() {
+    public @Unmodifiable List<Report> problems() {
         return reports.stream().filter(Report::isProblem).toList();
     }
 
@@ -69,6 +70,8 @@ public record RunReport(Instant startedAt, Duration duration, List<Report> repor
      */
     @Contract(value = "-> new", pure = true)
     public RunReport normalized() {
-        return new RunReport(Instant.EPOCH, Duration.ZERO, reports.stream().map(Report::normalized).toList(), deadlineReached);
+        return new RunReport(
+                Instant.EPOCH, Duration.ZERO, reports.stream().map(Report::normalized).toList(), deadlineReached
+        );
     }
 }

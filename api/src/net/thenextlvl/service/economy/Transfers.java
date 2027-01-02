@@ -25,7 +25,9 @@ final class Transfers {
         return rounded.signum() == 0 ? amount : rounded;
     }
 
-    static Effect<TransactionResult> transfer(final Account source, final Account target, final BigDecimal amount, final Currency currency) {
+    static Effect<TransactionResult> transfer(
+            final Account source, final Account target, final BigDecimal amount, final Currency currency
+    ) {
         return Effect.defer(() -> {
             if (!target.canHold(currency))
                 return Effect.succeed(TransactionResult.refused(Status.CURRENCY_NOT_SUPPORTED, currency, amount));
@@ -43,8 +45,9 @@ final class Transfers {
                 .catchAll(problem -> refund(source, amount, currency, REFUND_ATTEMPTS).andThen(Effect.fail(problem)))
                 .flatMap(deposited -> deposited.successful()
                         ? Effect.succeed(withdrawn)
-                        : refund(source, amount, currency, REFUND_ATTEMPTS).map(refunded ->
-                                new TransactionResult(deposited.status(), currency, amount, refunded.balance(), deposited.message())));
+                        : refund(source, amount, currency, REFUND_ATTEMPTS).map(refunded -> new TransactionResult(
+                                deposited.status(), currency, amount, refunded.balance(), deposited.message()
+                        )));
     }
 
     /**
@@ -57,7 +60,8 @@ final class Transfers {
             if (refunded.successful()) return Effect.succeed(refunded);
             if (attempts > 1) return Effect.sleep(REFUND_DELAY).andThen(refund(source, amount, currency, attempts - 1));
             return Effect.fail(new IllegalStateException("A transfer was refused by its target and "
-                    + amount.toPlainString() + " " + currency.getName() + " could not be refunded: " + refunded.status()));
+                    + amount.toPlainString() + " " + currency.getName() + " could not be refunded: "
+                    + refunded.status()));
         });
     }
 }

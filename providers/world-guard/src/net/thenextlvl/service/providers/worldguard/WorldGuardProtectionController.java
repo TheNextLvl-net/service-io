@@ -27,6 +27,7 @@ import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -96,7 +97,10 @@ public final class WorldGuardProtectionController implements ProtectionControlle
     }
 
     private static boolean isAlwaysUsable(final Entity entity) {
-        return Entities.isHostile(entity) || Entities.isAmbient(entity) || entity instanceof Player || Entities.isNPC(entity);
+        return Entities.isHostile(entity)
+                || Entities.isAmbient(entity)
+                || entity instanceof Player
+                || Entities.isNPC(entity);
     }
 
     @Override
@@ -145,30 +149,35 @@ public final class WorldGuardProtectionController implements ProtectionControlle
 
     @Override
     public boolean canEnter(final @Nullable Entity entity, final Location location) {
-        return isExempt(entity, location) || query().testState(BukkitAdapter.adapt(location), associable(entity), Flags.ENTRY);
+        return isExempt(entity, location)
+                || query().testState(BukkitAdapter.adapt(location), associable(entity), Flags.ENTRY);
     }
 
     @Override
     public boolean canLeave(final @Nullable Entity entity, final Location location) {
-        return isExempt(entity, location) || query().testState(BukkitAdapter.adapt(location), associable(entity), Flags.EXIT);
+        return isExempt(entity, location)
+                || query().testState(BukkitAdapter.adapt(location), associable(entity), Flags.EXIT);
     }
 
     @Override
-    public List<Area> getAreas(final Location location) {
+    public @Unmodifiable List<Area> getAreas(final Location location) {
         return StreamSupport.stream(query().getApplicableRegions(BukkitAdapter.adapt(location)).spliterator(), false)
                 .filter(region -> !region.getId().equals(ProtectedRegion.GLOBAL_REGION))
                 .<Area>map(WorldGuardArea::new).toList();
     }
 
     private boolean canBuild(final @Nullable Entity entity, final Location location, final StateFlag... flags) {
-        return isExempt(entity, location) || query().testBuild(BukkitAdapter.adapt(location), associable(entity), flags);
+        return isExempt(entity, location)
+                || query().testBuild(BukkitAdapter.adapt(location), associable(entity), flags);
     }
 
     private static boolean isExempt(final @Nullable Entity entity, final Location location) {
         if (!isEnabled(location.getWorld())) return true;
         if (entity == null || !isPlayer(entity)) return false;
         return WorldGuard.getInstance().getPlatform().getSessionManager()
-                .hasBypass(WorldGuardPlugin.inst().wrapPlayer((Player) entity), BukkitAdapter.adapt(location.getWorld()));
+                .hasBypass(
+                        WorldGuardPlugin.inst().wrapPlayer((Player) entity), BukkitAdapter.adapt(location.getWorld())
+                );
     }
 
     private static RegionAssociable associable(final @Nullable Entity entity) {
@@ -187,7 +196,8 @@ public final class WorldGuardProtectionController implements ProtectionControlle
     }
 
     private static BukkitWorldConfiguration configuration(final World world) {
-        return (BukkitWorldConfiguration) WorldGuard.getInstance().getPlatform().getGlobalStateManager().get(BukkitAdapter.adapt(world));
+        return (BukkitWorldConfiguration) WorldGuard.getInstance().getPlatform().getGlobalStateManager()
+                .get(BukkitAdapter.adapt(world));
     }
 
     private static RegionQuery query() {

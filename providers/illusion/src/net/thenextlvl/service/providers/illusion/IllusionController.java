@@ -11,6 +11,7 @@ import net.thenextlvl.service.hologram.HologramController;
 import net.thenextlvl.service.hologram.line.HologramLine;
 import org.bukkit.Location;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.List;
@@ -46,7 +47,7 @@ public final class IllusionController implements HologramController {
     }
 
     @Override
-    public List<Hologram> getHolograms() {
+    public @Unmodifiable List<Hologram> getHolograms() {
         return plugin.getInternalHologramManager().getHolograms().stream()
                 .filter(IllusionController::isPlaced).map(this::hologram).toList();
     }
@@ -62,12 +63,16 @@ public final class IllusionController implements HologramController {
      * Illusion saves all of these holograms.
      */
     @Override
-    public Effect<Hologram> createHologram(final String name, final Location location, final List<? extends HologramLine> lines) {
+    public Effect<Hologram> createHologram(
+            final String name, final Location location, final List<? extends HologramLine> lines
+    ) {
         final var position = location.clone();
         final var content = List.<HologramLine>copyOf(lines);
         return Effect.on(PaperEffects.region(position), () -> {
             if (!name.matches("[a-zA-Z0-9_\\-]+"))
-                throw new IllegalArgumentException("A name can only have letters, digits, dashes and underscores: " + name);
+                throw new IllegalArgumentException(
+                        "A name can only have letters, digits, dashes and underscores: " + name
+                );
             if (plugin.getInternalHologramManager().getHologramByName(name) != null)
                 throw new IllegalArgumentException("There already is a hologram with the name " + name);
             final var written = IllusionLines.write(Map.of(), content);

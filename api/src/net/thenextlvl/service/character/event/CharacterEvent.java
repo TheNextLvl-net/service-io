@@ -5,6 +5,7 @@ import net.thenextlvl.service.character.CharacterController;
 import org.bukkit.Bukkit;
 import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
+import org.jetbrains.annotations.Contract;
 
 /**
  * Base event for operations involving a managed {@link Character}.
@@ -57,6 +58,7 @@ public abstract class CharacterEvent extends Event {
         return handlers;
     }
 
+    @Contract(pure = true)
     public static HandlerList getHandlerList() {
         return handlers;
     }

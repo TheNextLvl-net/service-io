@@ -32,8 +32,10 @@ public final class PlaceholderApiController implements PlaceholderController {
      * Matches a tag whose arguments are used as they are, or a placeholder.
      */
     private static final Pattern TOKEN = Pattern.compile(
-            "<(?:click|insert|insertion):(?:'(?:\\\\.|[^'\\\\])*+'|\"(?:\\\\.|[^\"\\\\])*+\"|[^'\">])*+>|" + PLACEHOLDER.pattern(),
-            Pattern.CASE_INSENSITIVE);
+            "<(?:click|insert|insertion):(?:'(?:\\\\.|[^'\\\\])*+'|\"(?:\\\\.|[^\"\\\\])*+\"|[^'\">])*+>|"
+                    + PLACEHOLDER.pattern(),
+            Pattern.CASE_INSENSITIVE
+    );
 
     /**
      * Matches values that cannot end the argument of a tag.
@@ -81,7 +83,10 @@ public final class PlaceholderApiController implements PlaceholderController {
     }
 
     @Override
-    public String prepare(final String text, @Nullable final OfflinePlayer player, @Nullable final Player other, final TagResolver.Builder tags) {
+    public String prepare(
+            final String text, @Nullable final OfflinePlayer player,
+            @Nullable final Player other, final TagResolver.Builder tags
+    ) {
         tags.tag("papi", (arguments, context) -> {
             final var placeholder = "%" + arguments.popOr("The name of a placeholder is missing").value() + "%";
             final var matcher = PLACEHOLDER.matcher(placeholder);
@@ -91,10 +96,12 @@ public final class PlaceholderApiController implements PlaceholderController {
         if (text.indexOf('%') == -1) return text;
         final var count = new int[1];
         return TOKEN.matcher(text).replaceAll(token -> Matcher.quoteReplacement(token.group().startsWith("<")
-                ? PLACEHOLDER.matcher(token.group()).replaceAll(match -> Matcher.quoteReplacement(resolve(match, player, other)
-                        .map(PlainTextComponentSerializer.plainText()::serialize)
-                        .filter(value -> ARGUMENT.matcher(value).matches())
-                        .orElseGet(match::group)))
+                ? PLACEHOLDER.matcher(token.group()).replaceAll(
+                        match -> Matcher.quoteReplacement(resolve(match, player, other)
+                                .map(PlainTextComponentSerializer.plainText()::serialize)
+                                .filter(value -> ARGUMENT.matcher(value).matches())
+                                .orElseGet(match::group))
+                )
                 : resolve(token, player, other).map(value -> {
                     final var tag = "placeholderapi_" + count[0]++;
                     tags.tag(tag, Tag.selfClosingInserting(value));
@@ -105,7 +112,9 @@ public final class PlaceholderApiController implements PlaceholderController {
     /**
      * Resolves a placeholder. The value of an own expansion keeps everything a string cannot hold.
      */
-    private Optional<Component> resolve(final MatchResult match, @Nullable final OfflinePlayer player, @Nullable final Player other) {
+    private Optional<Component> resolve(
+            final MatchResult match, @Nullable final OfflinePlayer player, @Nullable final Player other
+    ) {
         final var online = player != null ? player.getPlayer() : null;
         final var relational = match.group(1).equalsIgnoreCase(RELATIONAL);
         if (relational && (online == null || other == null)) return Optional.empty();
@@ -118,13 +127,16 @@ public final class PlaceholderApiController implements PlaceholderController {
         final var own = expansions.get(name.toLowerCase(Locale.ROOT));
         if (own != null && own.isRegistered()) return (relational
                 ? own.resolve(online, other, params)
-                : own.resolve(player, params)).map(ComponentLike::asComponent);
+                : own.resolve(player, params))
+                .map(ComponentLike::asComponent);
 
         final var placeholder = match.group();
         final var value = relational
                 ? PlaceholderAPI.setRelationalPlaceholders(online, other, placeholder)
                 : PlaceholderAPI.setPlaceholders(player, placeholder);
         if (value.equals(placeholder)) return Optional.empty();
-        return Optional.of(LEGACY.deserialize(value.replace(LegacyComponentSerializer.SECTION_CHAR, LegacyComponentSerializer.AMPERSAND_CHAR)));
+        return Optional.of(LEGACY.deserialize(
+                value.replace(LegacyComponentSerializer.SECTION_CHAR, LegacyComponentSerializer.AMPERSAND_CHAR)
+        ));
     }
 }

@@ -39,10 +39,12 @@ final class CharacterConverter extends Converter<CharacterController> {
 
     @Override
     public Effect<@Nullable Void> convert() {
-        return Effect.sync(this::pending).flatMap(pending -> isolateAll(pending, CharacterConverter::describe, this::convert)).tap(ignored -> {
-            if (savesUnknown.get())
-                report.warn("The target does not tell whether it saves characters, check that they are still there after a restart");
-        });
+        return Effect.sync(this::pending)
+                .flatMap(pending -> isolateAll(pending, CharacterConverter::describe, this::convert))
+                .tap(ignored -> {
+                    if (savesUnknown.get())
+                        report.warn("The target does not tell whether it saves characters, check that they are still there after a restart");
+                });
     }
 
     private static String describe(final Character character) {
@@ -74,7 +76,8 @@ final class CharacterConverter extends Converter<CharacterController> {
             return false;
         }).toList();
         characters.stream().filter(character -> !target.canCreate(character.getType())).forEach(character ->
-                report.block("The target has no characters of the type " + character.getType() + ", like " + describe(character)));
+                report.block("The target has no characters of the type " + character.getType()
+                        + ", like " + describe(character)));
         return report.isBlocked() ? List.of() : characters;
     }
 
@@ -86,30 +89,40 @@ final class CharacterConverter extends Converter<CharacterController> {
         final var existing = other.getLocation();
         return character.getType() == other.getType() && name(character).equals(name(other))
                 && location.getWorld().equals(existing.getWorld())
-                && Math.abs(location.getX() - existing.getX()) < 0.1 && Math.abs(location.getZ() - existing.getZ()) < 0.1;
+                && Math.abs(location.getX() - existing.getX()) < 0.1
+                && Math.abs(location.getZ() - existing.getZ()) < 0.1;
     }
 
     private Effect<?> convert(final Character character) {
         final var what = describe(character);
         return create(character).flatMap(created -> created.setDisplayName(character.getDisplayName())
-                .tap(ignored -> report.expectEqual(new TextLine(character.getDisplayName()).text(), new TextLine(created.getDisplayName()).text(), what + ": display name"))
-                .andThen(copy(what, "default visibility", character, created, Viewers.class, Viewers::isVisibleByDefault, Viewers::setVisibleByDefault, true))
+                .tap(ignored -> report.expectEqual(new TextLine(character.getDisplayName()).text(),
+                        new TextLine(created.getDisplayName()).text(), what + ": display name"))
+                .andThen(copy(what, "default visibility", character, created, Viewers.class,
+                        Viewers::isVisibleByDefault, Viewers::setVisibleByDefault, true))
                 .andThen(copyViewers(what, character, created))
-                .andThen(copy(what, "view permission", character, created, ViewPermission.class, ViewPermission::getViewPermission,
+                .andThen(copy(what, "view permission", character, created, ViewPermission.class,
+                        ViewPermission::getViewPermission,
                         (feature, permission) -> feature.setViewPermission(permission.orElse(null)), Optional.empty()))
-                .andThen(copy(what, "view distance", character, created, ViewDistance.class, ViewDistance::getViewDistance,
+                .andThen(copy(what, "view distance", character, created, ViewDistance.class,
+                        ViewDistance::getViewDistance,
                         (feature, distance) -> feature.setViewDistance(distance.orElse(null)), Optional.empty()))
                 .andThen(copy(what, "skin", character, created, Skinnable.class, Skinnable::getSkin,
                         (feature, skin) -> feature.setSkin(skin.orElse(null)), Optional.empty()))
                 .andThen(copyEquipment(what, character, created))
                 .andThen(copy(what, "glow color", character, created, Glowing.class, Glowing::getGlowColor,
                         (feature, color) -> feature.setGlowColor(color.orElse(null)), Optional.empty()))
-                .andThen(copy(what, "look range", character, created, LookAtPlayers.class, LookAtPlayers::getLookRange, LookAtPlayers::setLookRange, 0d))
+                .andThen(copy(what, "look range", character, created, LookAtPlayers.class, LookAtPlayers::getLookRange,
+                        LookAtPlayers::setLookRange, 0d))
                 .andThen(copy(what, "scale", character, created, Scale.class, Scale::getScale, Scale::setScale, 1d))
-                .andThen(copy(what, "invulnerability", character, created, Invulnerability.class, Invulnerability::isInvulnerable, Invulnerability::setInvulnerable, true))
-                .andThen(copy(what, "collision", character, created, Collision.class, Collision::isCollidable, Collision::setCollidable, false))
-                .andThen(copy(what, "tab list entry", character, created, TabList.class, TabList::isListed, TabList::setListed, false))
-                .andThen(copy(what, "click actions", character, created, ClickActions.class, ClickActions::getClickActions, ClickActions::setClickActions, Map.of()))
+                .andThen(copy(what, "invulnerability", character, created, Invulnerability.class,
+                        Invulnerability::isInvulnerable, Invulnerability::setInvulnerable, true))
+                .andThen(copy(what, "collision", character, created, Collision.class, Collision::isCollidable,
+                        Collision::setCollidable, false))
+                .andThen(copy(what, "tab list entry", character, created, TabList.class, TabList::isListed,
+                        TabList::setListed, false))
+                .andThen(copy(what, "click actions", character, created, ClickActions.class,
+                        ClickActions::getClickActions, ClickActions::setClickActions, Map.of()))
                 .andThen(created.setSpawned(character.isSpawned()))
                 .tap(ignored -> report.expectEqual(character.isSpawned(), created.isSpawned(), what + ": spawned"))
                 .andThen(copyPersistence(what, character, created)));
@@ -121,7 +134,8 @@ final class CharacterConverter extends Converter<CharacterController> {
     private Effect<Character> create(final Character character) {
         final var name = name(character);
         final var id = clean(character.getId());
-        return create(character, name).map(Optional::of).recover(IllegalArgumentException.class, taken -> Optional.empty())
+        return create(character, name).map(Optional::of)
+                .recover(IllegalArgumentException.class, taken -> Optional.empty())
                 .flatMap(created -> created.map(Effect::succeed).orElseGet(() ->
                         create(character, name + "-" + id.substring(0, Math.min(id.length(), 8)))));
     }
@@ -136,7 +150,9 @@ final class CharacterConverter extends Converter<CharacterController> {
         if (viewers.isEmpty() || feature.isEmpty()) return Effect.succeed(true);
         final var players = viewers.get().getViewers();
         return Effect.defer(() -> Effect.all(players.stream().map(feature.get()::addViewer).toList()))
-                .tap(ignored -> report.expect(feature.get().getViewers().containsAll(players), what + ": not all viewers were copied"));
+                .tap(ignored -> report.expect(
+                        feature.get().getViewers().containsAll(players), what + ": not all viewers were copied"
+                ));
     }
 
     private Effect<?> copyEquipment(final String what, final Character character, final Character created) {
@@ -154,9 +170,10 @@ final class CharacterConverter extends Converter<CharacterController> {
 
     private Effect<?> copyPersistence(final String what, final Character character, final Character created) {
         final var persistent = character.getFeature(Persistence.class).map(Persistence::isPersistent).orElse(true);
-        return created.getFeature(Persistence.class).<Effect<?>>map(target -> target.setPersistent(persistent)
-                .tap(ignored -> report.expectEqual(persistent, target.isPersistent(), what + ": persistence"))
-        ).orElseGet(() -> Effect.run(() -> savesUnknown.set(true)));
+        return created.getFeature(Persistence.class)
+                .<Effect<?>>map(target -> target.setPersistent(persistent)
+                        .tap(ignored -> report.expectEqual(persistent, target.isPersistent(), what + ": persistence")))
+                .orElseGet(() -> Effect.run(() -> savesUnknown.set(true)));
     }
 
     /**
@@ -166,8 +183,9 @@ final class CharacterConverter extends Converter<CharacterController> {
      *              every value is
      */
     private <F extends Feature, T> Effect<?> copy(
-            final String what, final String name, final Character character, final Character created, final Class<F> type,
-            final Function<F, T> getter, final BiFunction<F, T, Effect<Boolean>> setter, @Nullable final Object usual
+            final String what, final String name, final Character character, final Character created,
+            final Class<F> type, final Function<F, T> getter, final BiFunction<F, T, Effect<Boolean>> setter,
+            @Nullable final Object usual
     ) {
         final var value = character.getFeature(type).map(getter);
         if (value.isEmpty()) return Effect.succeed(true);

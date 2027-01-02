@@ -78,7 +78,8 @@ final class MultiBankBank extends AbstractAccount implements Bank, BankMembers {
             case DEPOSIT -> Role.Permission.DEPOSIT;
             case WITHDRAW -> Role.Permission.WITHDRAW;
         };
-        return findMember(player).map(member -> member.filter(found -> found.role().hasPermission(permission)).isPresent());
+        return findMember(player)
+                .map(member -> member.filter(found -> found.role().hasPermission(permission)).isPresent());
     }
 
     @Override
@@ -95,7 +96,7 @@ final class MultiBankBank extends AbstractAccount implements Bank, BankMembers {
         return findMember(player).flatMap(member -> member.isPresent()
                 ? Effect.succeed(false)
                 : Effect.fromFuture(() -> controller.plugin().getAccountRepo().addMember(getId(), player, Role.MEMBER))
-                .map(ignored -> true));
+                        .map(ignored -> true));
     }
 
     @Override
@@ -104,11 +105,13 @@ final class MultiBankBank extends AbstractAccount implements Bank, BankMembers {
         return findMember(player).flatMap(member -> member.isEmpty()
                 ? Effect.succeed(false)
                 : Effect.fromFuture(() -> controller.plugin().getAccountRepo().removeMember(getId(), player))
-                .map(ignored -> true));
+                        .map(ignored -> true));
     }
 
     @Override
-    protected Effect<TransactionResult> applyTransfer(final Account target, final BigDecimal amount, final Currency currency) {
+    protected Effect<TransactionResult> applyTransfer(
+            final Account target, final BigDecimal amount, final Currency currency
+    ) {
         if (!(target instanceof final MultiBankBank bank)) return super.applyTransfer(target, amount, currency);
         return transact(amount, currency, Status.LIMIT_REACHED, cents ->
                 controller.plugin().getApi().transfer(getId(), bank.getId(), cents, REASON, null));
@@ -150,7 +153,7 @@ final class MultiBankBank extends AbstractAccount implements Bank, BankMembers {
             final BigDecimal amount, final Currency currency, final Status invalidAmount,
             final LongFunction<CompletableFuture<pt.henrique.multibank.economy.TransactionResult>> action
     ) {
-        return Effect.<TransactionResult>defer(() -> {
+        return Effect.defer(() -> {
             final var cents = MultiBankCurrency.toCents(amount);
             if (cents.isEmpty())
                 return Effect.succeed(TransactionResult.refused(Status.INVALID_AMOUNT, currency, amount));
@@ -160,9 +163,11 @@ final class MultiBankBank extends AbstractAccount implements Bank, BankMembers {
                 case ACCOUNT_NOT_FOUND -> refused(Status.ACCOUNT_NOT_FOUND, amount, currency);
                 case INVALID_AMOUNT -> refused(invalidAmount, amount, currency);
                 case ACCOUNT_FROZEN, NO_PERMISSION, RATE_LIMITED ->
-                        Effect.succeed(TransactionResult.refused(Status.DENIED, currency, amount).withMessage(result.status().name()));
-                case ERROR ->
-                        Effect.fail(new IllegalStateException("MultiBank could not complete a transaction of " + getId()));
+                        Effect.succeed(TransactionResult.refused(Status.DENIED, currency, amount)
+                                .withMessage(result.status().name()));
+                case ERROR -> Effect.fail(
+                        new IllegalStateException("MultiBank could not complete a transaction of " + getId())
+                );
             });
         }).uninterruptible();
     }

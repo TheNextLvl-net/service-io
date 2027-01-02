@@ -12,6 +12,7 @@ import org.bukkit.Location;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.Nullable;
 
 import java.util.LinkedHashMap;
@@ -51,7 +52,7 @@ public final class MemoryCharacters implements CharacterController {
     }
 
     @Override
-    public List<Character> getCharacters() {
+    public @Unmodifiable List<Character> getCharacters() {
         return List.copyOf(characters.values());
     }
 
@@ -64,7 +65,9 @@ public final class MemoryCharacters implements CharacterController {
     public Effect<Character> createCharacter(final String name, final Location location, final EntityType type) {
         return Effect.of(() -> {
             if (!canCreate(type)) throw new UnsupportedOperationException();
-            final var character = limited ? new MemoryCharacter(name, location, type) : new GlowingCharacter(name, location, type);
+            final var character = limited
+                    ? new MemoryCharacter(name, location, type)
+                    : new GlowingCharacter(name, location, type);
             if (characters.putIfAbsent(name, character) != null) throw new IllegalArgumentException(name);
             return character;
         });

@@ -81,7 +81,10 @@ public final class PermissionServiceWrapper implements PermissionController, Gro
 
     @Override
     public Effect<Set<Group>> getGroups() {
-        return Effect.of(() -> Arrays.stream(permission().getGroups()).distinct().map(this::getGroup).collect(Collectors.toUnmodifiableSet()));
+        return Effect.of(() -> Arrays.stream(permission().getGroups())
+                .distinct()
+                .map(this::getGroup)
+                .collect(Collectors.toUnmodifiableSet()));
     }
 
     @Override

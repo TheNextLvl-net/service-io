@@ -17,6 +17,7 @@ import net.thenextlvl.service.hologram.line.HologramLine;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.Unmodifiable;
 import org.joml.Vector3f;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -37,7 +38,8 @@ import java.util.stream.Stream;
  */
 @NullMarked
 record FancyHologram(
-        com.fancyinnovations.fancyholograms.api.hologram.Hologram hologram) implements Hologram, Persistence, Viewers, Styling {
+        com.fancyinnovations.fancyholograms.api.hologram.Hologram hologram
+) implements Hologram, Persistence, Viewers, Styling {
     @Override
     public String getName() {
         return hologram.getData().getName();
@@ -59,7 +61,7 @@ record FancyHologram(
     }
 
     @Override
-    public List<HologramLine> getLines() {
+    public @Unmodifiable List<HologramLine> getLines() {
         return FancyLines.read(hologram.getData());
     }
 
@@ -123,7 +125,7 @@ record FancyHologram(
     }
 
     @Override
-    public Set<Player> getViewers() {
+    public @Unmodifiable Set<Player> getViewers() {
         if (hologram.getData().getVisibility() != Visibility.MANUAL) return Set.of();
         return Bukkit.getOnlinePlayers().stream().filter(this::canSee).collect(Collectors.toUnmodifiableSet());
     }
@@ -152,7 +154,8 @@ record FancyHologram(
         if (!(hologram.getData() instanceof final DisplayHologramData display)) return HologramStyle.DEFAULT;
         final var style = HologramStyle.DEFAULT.withBillboard(display.getBillboard()).withScale(display.getScale())
                 .withBrightness(display.getBrightness()).withViewDistance(viewDistance())
-                .withShadow(display.getShadowRadius(), display.getShadowStrength()).withGlowColor(FancyGlow.read(display));
+                .withShadow(display.getShadowRadius(), display.getShadowStrength())
+                .withGlowColor(FancyGlow.read(display));
         if (!(display instanceof final TextHologramData text)) return style;
         return style.withBackground(text.getBackground()).withShadowed(text.hasTextShadow())
                 .withSeeThrough(text.isSeeThrough()).withAlignment(text.getTextAlignment())
@@ -165,15 +168,19 @@ record FancyHologram(
         return change(() -> {
             final var before = getStyle();
             final var style = change.apply(before);
-            if (hologram.getData() instanceof final DisplayHologramData display) display.setBillboard(style.billboard())
-                    .setScale(new Vector3f(style.scale())).setBrightness(style.brightness())
-                    .setShadowRadius(style.shadowRadius()).setShadowStrength(style.shadowStrength());
+            if (hologram.getData() instanceof final DisplayHologramData display)
+                display.setBillboard(style.billboard())
+                        .setScale(new Vector3f(style.scale())).setBrightness(style.brightness())
+                        .setShadowRadius(style.shadowRadius()).setShadowStrength(style.shadowStrength());
             if (hologram.getData() instanceof final DisplayHologramData display)
                 FancyGlow.write(display, style.glowColor());
-            if (!Objects.equals(before.viewDistance(), style.viewDistance())) hologram.getData().setVisibilityDistance(
-                    style.viewDistance() != null ? style.viewDistance() : HologramData.DEFAULT_VISIBILITY_DISTANCE);
+            if (!Objects.equals(before.viewDistance(), style.viewDistance()))
+                hologram.getData().setVisibilityDistance(
+                        style.viewDistance() != null ? style.viewDistance() : HologramData.DEFAULT_VISIBILITY_DISTANCE
+                );
             if (hologram.getData() instanceof final TextHologramData text) text.setBackground(style.background())
-                    .setTextShadow(style.shadowed()).setSeeThrough(style.seeThrough()).setTextAlignment(style.alignment())
+                    .setTextShadow(style.shadowed()).setSeeThrough(style.seeThrough())
+                    .setTextAlignment(style.alignment())
                     .setTextOpacity((byte) style.textOpacity())
                     .setLineWidth(style.lineWidth() != null ? style.lineWidth() : TextHologramData.DEFAULT_LINE_WIDTH);
             return !before.equals(getStyle());
@@ -182,7 +189,9 @@ record FancyHologram(
 
     private @Nullable Integer viewDistance() {
         final var distance = hologram.getData().getVisibilityDistance();
-        return distance == FancyHolograms.get().getHologramConfiguration().getDefaultVisibilityDistance() ? null : distance;
+        return distance == FancyHolograms.get().getHologramConfiguration().getDefaultVisibilityDistance()
+                ? null
+                : distance;
     }
 
     private Effect<Boolean> change(final Supplier<Boolean> change) {

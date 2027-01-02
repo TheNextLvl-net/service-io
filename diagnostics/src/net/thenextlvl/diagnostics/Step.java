@@ -19,14 +19,18 @@ public final class Step {
     private final @Nullable StepCondition condition;
     private final @Nullable String skipReason;
 
-    Step(final String name, final Phase phase, @Nullable final Duration deadline,
-         @Nullable final Key<?> stores, @Nullable final Key<?> needs, final StepAction<?> action) {
+    Step(
+            final String name, final Phase phase, @Nullable final Duration deadline,
+            @Nullable final Key<?> stores, @Nullable final Key<?> needs, final StepAction<?> action
+    ) {
         this(name, phase, deadline, stores, needs, action, null, null);
     }
 
-    private Step(final String name, final Phase phase, @Nullable final Duration deadline,
-                 @Nullable final Key<?> stores, @Nullable final Key<?> needs, final StepAction<?> action,
-                 @Nullable final StepCondition condition, @Nullable final String skipReason) {
+    private Step(
+            final String name, final Phase phase, @Nullable final Duration deadline,
+            @Nullable final Key<?> stores, @Nullable final Key<?> needs, final StepAction<?> action,
+            @Nullable final StepCondition condition, @Nullable final String skipReason
+    ) {
         this.name = Objects.requireNonNull(name, "name");
         this.phase = Objects.requireNonNull(phase, "phase");
         this.deadline = deadline;
@@ -104,6 +108,7 @@ public final class Step {
     }
 
     @Override
+    @Contract(pure = true)
     public String toString() {
         return "Step[" + phase + " " + name + "]";
     }

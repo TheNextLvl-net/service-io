@@ -38,7 +38,9 @@ final class AsyncEconomyWrapper implements AsyncEconomy {
     private final @Nullable AccountCreation creation;
     private final Server server;
 
-    AsyncEconomyWrapper(final EconomyController controller, @Nullable final AccountCreation creation, final Server server) {
+    AsyncEconomyWrapper(
+            final EconomyController controller, @Nullable final AccountCreation creation, final Server server
+    ) {
         this.controller = controller;
         this.creation = creation;
         this.server = server;
@@ -50,19 +52,27 @@ final class AsyncEconomyWrapper implements AsyncEconomy {
     }
 
     @Override
-    public CompletableFuture<Boolean> createAccount(final UUID accountID, final String name, final String worldName, final boolean player) {
+    public CompletableFuture<Boolean> createAccount(
+            final UUID accountID, final String name, final String worldName, final boolean player
+    ) {
         return createAccount(accountID, name, player);
     }
 
     @Override
     public CompletableFuture<Map<UUID, String>> getUUIDNameMap() {
-        return controller.getAccounts().map(accounts -> VaultUnlockedEconomyServiceWrapper.names(accounts, server)).toFuture();
+        return controller.getAccounts()
+                .map(accounts -> VaultUnlockedEconomyServiceWrapper.names(accounts, server))
+                .toFuture();
     }
 
     @Override
     public CompletableFuture<Optional<String>> getAccountName(final UUID accountID) {
-        return controller.getAccount(accountID).exists().map(exists -> exists
-                ? Optional.ofNullable(server.getOfflinePlayer(accountID).getName()) : Optional.<String>empty()).toFuture();
+        return controller.getAccount(accountID)
+                .exists()
+                .map(exists -> exists
+                        ? Optional.ofNullable(server.getOfflinePlayer(accountID).getName())
+                        : Optional.<String>empty())
+                .toFuture();
     }
 
     @Override
@@ -88,13 +98,19 @@ final class AsyncEconomyWrapper implements AsyncEconomy {
     }
 
     @Override
-    public CompletableFuture<Boolean> accountSupportsCurrency(final String pluginName, final UUID accountID, final String currency) {
+    public CompletableFuture<Boolean> accountSupportsCurrency(
+            final String pluginName, final UUID accountID, final String currency
+    ) {
         final var account = controller.getAccount(accountID);
-        return controller.getCurrency(currency).filter(account::canHold).isPresent() ? account.exists().toFuture() : refused();
+        return controller.getCurrency(currency).filter(account::canHold).isPresent()
+                ? account.exists().toFuture()
+                : refused();
     }
 
     @Override
-    public CompletableFuture<Boolean> accountSupportsCurrency(final String pluginName, final UUID accountID, final String currency, final String world) {
+    public CompletableFuture<Boolean> accountSupportsCurrency(
+            final String pluginName, final UUID accountID, final String currency, final String world
+    ) {
         return accountSupportsCurrency(pluginName, accountID, currency);
     }
 
@@ -109,82 +125,121 @@ final class AsyncEconomyWrapper implements AsyncEconomy {
     }
 
     @Override
-    public CompletableFuture<BigDecimal> balance(final String pluginName, final UUID accountID, final String world, final String currency) {
+    public CompletableFuture<BigDecimal> balance(
+            final String pluginName, final UUID accountID, final String world, final String currency
+    ) {
         return balance(accountID, currencyOrDefault(currency)).toFuture();
     }
 
     @Override
     public CompletableFuture<Boolean> has(final String pluginName, final UUID accountID, final BigDecimal amount) {
-        return balance(accountID, controller.getDefaultCurrency()).map(balance -> balance.compareTo(amount) >= 0).toFuture();
+        return balance(accountID, controller.getDefaultCurrency())
+                .map(balance -> balance.compareTo(amount) >= 0)
+                .toFuture();
     }
 
     @Override
-    public CompletableFuture<Boolean> has(final String pluginName, final UUID accountID, final String world, final BigDecimal amount) {
+    public CompletableFuture<Boolean> has(
+            final String pluginName, final UUID accountID, final String world, final BigDecimal amount
+    ) {
         return has(pluginName, accountID, amount);
     }
 
     @Override
-    public CompletableFuture<Boolean> has(final String pluginName, final UUID accountID, final String world, final String currency, final BigDecimal amount) {
-        return balance(accountID, currencyOrDefault(currency)).map(balance -> balance.compareTo(amount) >= 0).toFuture();
+    public CompletableFuture<Boolean> has(
+            final String pluginName, final UUID accountID, final String world,
+            final String currency, final BigDecimal amount
+    ) {
+        return balance(accountID, currencyOrDefault(currency))
+                .map(balance -> balance.compareTo(amount) >= 0)
+                .toFuture();
     }
 
     @Override
-    public CompletableFuture<EconomyResponse> set(final String pluginName, final UUID accountID, final BigDecimal amount) {
+    public CompletableFuture<EconomyResponse> set(
+            final String pluginName, final UUID accountID, final BigDecimal amount
+    ) {
         return transact(accountID, amount, controller.getDefaultCurrency(), Account::setBalance).toFuture();
     }
 
     @Override
-    public CompletableFuture<EconomyResponse> set(final String pluginName, final UUID accountID, final String world, final BigDecimal amount) {
+    public CompletableFuture<EconomyResponse> set(
+            final String pluginName, final UUID accountID, final String world, final BigDecimal amount
+    ) {
         return set(pluginName, accountID, amount);
     }
 
     @Override
-    public CompletableFuture<EconomyResponse> set(final String pluginName, final UUID accountID, final String world, final String currency, final BigDecimal amount) {
+    public CompletableFuture<EconomyResponse> set(
+            final String pluginName, final UUID accountID, final String world,
+            final String currency, final BigDecimal amount
+    ) {
         return in(currency, amount, found -> transact(accountID, amount, found, Account::setBalance));
     }
 
     @Override
-    public CompletableFuture<EconomyResponse> withdraw(final String pluginName, final UUID accountID, final BigDecimal amount) {
+    public CompletableFuture<EconomyResponse> withdraw(
+            final String pluginName, final UUID accountID, final BigDecimal amount
+    ) {
         return transact(accountID, amount, controller.getDefaultCurrency(), Account::withdraw).toFuture();
     }
 
     @Override
-    public CompletableFuture<EconomyResponse> withdraw(final String pluginName, final UUID accountID, final String world, final BigDecimal amount) {
+    public CompletableFuture<EconomyResponse> withdraw(
+            final String pluginName, final UUID accountID, final String world, final BigDecimal amount
+    ) {
         return withdraw(pluginName, accountID, amount);
     }
 
     @Override
-    public CompletableFuture<EconomyResponse> withdraw(final String pluginName, final UUID accountID, final String world, final String currency, final BigDecimal amount) {
+    public CompletableFuture<EconomyResponse> withdraw(
+            final String pluginName, final UUID accountID, final String world,
+            final String currency, final BigDecimal amount
+    ) {
         return in(currency, amount, found -> transact(accountID, amount, found, Account::withdraw));
     }
 
     @Override
-    public CompletableFuture<EconomyResponse> deposit(final String pluginName, final UUID accountID, final BigDecimal amount) {
+    public CompletableFuture<EconomyResponse> deposit(
+            final String pluginName, final UUID accountID, final BigDecimal amount
+    ) {
         return transact(accountID, amount, controller.getDefaultCurrency(), Account::deposit).toFuture();
     }
 
     @Override
-    public CompletableFuture<EconomyResponse> deposit(final String pluginName, final UUID accountID, final String world, final BigDecimal amount) {
+    public CompletableFuture<EconomyResponse> deposit(
+            final String pluginName, final UUID accountID, final String world, final BigDecimal amount
+    ) {
         return deposit(pluginName, accountID, amount);
     }
 
     @Override
-    public CompletableFuture<EconomyResponse> deposit(final String pluginName, final UUID accountID, final String world, final String currency, final BigDecimal amount) {
+    public CompletableFuture<EconomyResponse> deposit(
+            final String pluginName, final UUID accountID, final String world,
+            final String currency, final BigDecimal amount
+    ) {
         return in(currency, amount, found -> transact(accountID, amount, found, Account::deposit));
     }
 
     @Override
-    public CompletableFuture<EconomyResponse> canWithdraw(final String pluginName, final UUID accountID, final BigDecimal amount) {
+    public CompletableFuture<EconomyResponse> canWithdraw(
+            final String pluginName, final UUID accountID, final BigDecimal amount
+    ) {
         return canWithdraw(accountID, amount, controller.getDefaultCurrency()).toFuture();
     }
 
     @Override
-    public CompletableFuture<EconomyResponse> canWithdraw(final String pluginName, final UUID accountID, final String world, final BigDecimal amount) {
+    public CompletableFuture<EconomyResponse> canWithdraw(
+            final String pluginName, final UUID accountID, final String world, final BigDecimal amount
+    ) {
         return canWithdraw(pluginName, accountID, amount);
     }
 
     @Override
-    public CompletableFuture<EconomyResponse> canWithdraw(final String pluginName, final UUID accountID, final String world, final String currency, final BigDecimal amount) {
+    public CompletableFuture<EconomyResponse> canWithdraw(
+            final String pluginName, final UUID accountID, final String world,
+            final String currency, final BigDecimal amount
+    ) {
         return in(currency, amount, found -> canWithdraw(accountID, amount, found));
     }
 
@@ -194,39 +249,57 @@ final class AsyncEconomyWrapper implements AsyncEconomy {
      * An economy can refuse a deposit for reasons ServiceIO cannot know in advance, such as a limit.
      */
     @Override
-    public CompletableFuture<EconomyResponse> canDeposit(final String pluginName, final UUID accountID, final BigDecimal amount) {
+    public CompletableFuture<EconomyResponse> canDeposit(
+            final String pluginName, final UUID accountID, final BigDecimal amount
+    ) {
         return CompletableFuture.completedFuture(VaultUnlockedEconomyServiceWrapper.unknownDeposit());
     }
 
     @Override
-    public CompletableFuture<EconomyResponse> canDeposit(final String pluginName, final UUID accountID, final String world, final BigDecimal amount) {
+    public CompletableFuture<EconomyResponse> canDeposit(
+            final String pluginName, final UUID accountID, final String world, final BigDecimal amount
+    ) {
         return canDeposit(pluginName, accountID, amount);
     }
 
     @Override
-    public CompletableFuture<EconomyResponse> canDeposit(final String pluginName, final UUID accountID, final String world, final String currency, final BigDecimal amount) {
+    public CompletableFuture<EconomyResponse> canDeposit(
+            final String pluginName, final UUID accountID, final String world,
+            final String currency, final BigDecimal amount
+    ) {
         return canDeposit(pluginName, accountID, amount);
     }
 
     @Override
-    public CompletableFuture<MultiEconomyResponse> transfer(final String pluginName, final UUID from, final UUID to, final BigDecimal amount) {
+    public CompletableFuture<MultiEconomyResponse> transfer(
+            final String pluginName, final UUID from, final UUID to, final BigDecimal amount
+    ) {
         return transfer(from, to, amount, controller.getDefaultCurrency()).toFuture();
     }
 
     @Override
-    public CompletableFuture<MultiEconomyResponse> transfer(final String pluginName, final UUID from, final UUID to, final String worldName, final BigDecimal amount) {
+    public CompletableFuture<MultiEconomyResponse> transfer(
+            final String pluginName, final UUID from, final UUID to, final String worldName, final BigDecimal amount
+    ) {
         return transfer(pluginName, from, to, amount);
     }
 
     @Override
-    public CompletableFuture<MultiEconomyResponse> transfer(final String pluginName, final UUID from, final UUID to, final String worldName, final String currency, final BigDecimal amount) {
+    public CompletableFuture<MultiEconomyResponse> transfer(
+            final String pluginName, final UUID from, final UUID to,
+            final String worldName, final String currency, final BigDecimal amount
+    ) {
         return controller.getCurrency(currency)
                 .map(found -> transfer(from, to, amount, found).toFuture())
-                .orElseGet(() -> CompletableFuture.completedFuture(new MultiEconomyResponse(amount, FAILURE, "Currency not found")));
+                .orElseGet(() -> CompletableFuture.completedFuture(
+                        new MultiEconomyResponse(amount, FAILURE, "Currency not found")
+                ));
     }
 
     @Override
-    public CompletableFuture<Boolean> createSharedAccount(final String pluginName, final UUID accountID, final String name, final UUID owner) {
+    public CompletableFuture<Boolean> createSharedAccount(
+            final String pluginName, final UUID accountID, final String name, final UUID owner
+    ) {
         return refused();
     }
 
@@ -241,7 +314,9 @@ final class AsyncEconomyWrapper implements AsyncEconomy {
     }
 
     @Override
-    public CompletableFuture<List<UUID>> accountsWithAccessTo(final String pluginName, final UUID accountID, final AccountPermission... permissions) {
+    public CompletableFuture<List<UUID>> accountsWithAccessTo(
+            final String pluginName, final UUID accountID, final AccountPermission... permissions
+    ) {
         return CompletableFuture.completedFuture(List.of());
     }
 
@@ -266,22 +341,32 @@ final class AsyncEconomyWrapper implements AsyncEconomy {
     }
 
     @Override
-    public CompletableFuture<Boolean> addAccountMember(final String pluginName, final UUID accountID, final UUID uuid, final AccountPermission... initialPermissions) {
+    public CompletableFuture<Boolean> addAccountMember(
+            final String pluginName, final UUID accountID, final UUID uuid,
+            final AccountPermission... initialPermissions
+    ) {
         return refused();
     }
 
     @Override
-    public CompletableFuture<Boolean> removeAccountMember(final String pluginName, final UUID accountID, final UUID uuid) {
+    public CompletableFuture<Boolean> removeAccountMember(
+            final String pluginName, final UUID accountID, final UUID uuid
+    ) {
         return refused();
     }
 
     @Override
-    public CompletableFuture<Boolean> hasAccountPermission(final String pluginName, final UUID accountID, final UUID uuid, final AccountPermission permission) {
+    public CompletableFuture<Boolean> hasAccountPermission(
+            final String pluginName, final UUID accountID, final UUID uuid, final AccountPermission permission
+    ) {
         return refused();
     }
 
     @Override
-    public CompletableFuture<Boolean> updateAccountPermission(final String pluginName, final UUID accountID, final UUID uuid, final AccountPermission permission, final boolean value) {
+    public CompletableFuture<Boolean> updateAccountPermission(
+            final String pluginName, final UUID accountID, final UUID uuid,
+            final AccountPermission permission, final boolean value
+    ) {
         return refused();
     }
 
@@ -293,36 +378,51 @@ final class AsyncEconomyWrapper implements AsyncEconomy {
         return controller.getCurrency(name).orElseGet(controller::getDefaultCurrency);
     }
 
-    private CompletableFuture<EconomyResponse> in(final String currency, final BigDecimal amount, final Function<Currency, Effect<EconomyResponse>> action) {
+    private CompletableFuture<EconomyResponse> in(
+            final String currency, final BigDecimal amount, final Function<Currency, Effect<EconomyResponse>> action
+    ) {
         return controller.getCurrency(currency).map(found -> action.apply(found).toFuture())
-                .orElseGet(() -> CompletableFuture.completedFuture(new EconomyResponse(amount, BigDecimal.ZERO, FAILURE, "Currency not found")));
+                .orElseGet(() -> CompletableFuture.completedFuture(
+                        new EconomyResponse(amount, BigDecimal.ZERO, FAILURE, "Currency not found")
+                ));
     }
 
     private Effect<BigDecimal> balance(final UUID accountID, final Currency currency) {
         return Effect.defer(() -> {
             final var account = controller.getAccount(accountID);
-            return account.getCachedBalance(currency).map(Effect::succeed).orElseGet(() -> account.getBalance(currency));
+            return account.getCachedBalance(currency)
+                    .map(Effect::succeed)
+                    .orElseGet(() -> account.getBalance(currency));
         });
     }
 
     private Effect<EconomyResponse> transact(
-            final UUID accountID, final BigDecimal amount, final Currency currency, final VaultUnlockedEconomyServiceWrapper.Transaction transaction
+            final UUID accountID, final BigDecimal amount, final Currency currency,
+            final VaultUnlockedEconomyServiceWrapper.Transaction transaction
     ) {
         final var rounded = Amounts.round(amount, currency);
-        return transaction.apply(controller.getAccount(accountID), rounded, currency).flatMap(result -> balance(result, accountID, currency)
-                .map(balance -> VaultUnlockedEconomyServiceWrapper.response(result, rounded, balance)));
+        return transaction.apply(controller.getAccount(accountID), rounded, currency).flatMap(
+                result -> balance(result, accountID, currency)
+                        .map(balance -> VaultUnlockedEconomyServiceWrapper.response(result, rounded, balance))
+        );
     }
 
     private Effect<BigDecimal> balance(final TransactionResult result, final UUID accountID, final Currency currency) {
-        return result.balance().map(Effect::succeed).orElseGet(() -> controller.getAccount(accountID).getBalance(currency));
+        return result.balance()
+                .map(Effect::succeed)
+                .orElseGet(() -> controller.getAccount(accountID).getBalance(currency));
     }
 
-    private Effect<EconomyResponse> canWithdraw(final UUID accountID, final BigDecimal amount, final Currency currency) {
+    private Effect<EconomyResponse> canWithdraw(
+            final UUID accountID, final BigDecimal amount, final Currency currency
+    ) {
         return controller.getAccount(accountID).getBalance(currency)
                 .map(balance -> VaultUnlockedEconomyServiceWrapper.canWithdraw(balance, amount));
     }
 
-    private Effect<MultiEconomyResponse> transfer(final UUID from, final UUID to, final BigDecimal amount, final Currency currency) {
+    private Effect<MultiEconomyResponse> transfer(
+            final UUID from, final UUID to, final BigDecimal amount, final Currency currency
+    ) {
         final var rounded = Amounts.round(amount, currency);
         final var source = controller.getAccount(from);
         final var target = controller.getAccount(to);
