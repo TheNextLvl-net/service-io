@@ -43,6 +43,9 @@ We chose plugins that are free, maintained and have an API that can be compiled 
 - Transactions of offline zEssentials players take about a quarter of a second each, and those of one player run one after another.
 - RedisEconomy writes to Redis after it answered and does not report failures. For a moment, it does not know the owner of a new bank, and asking for it fails with an error inside the plugin.
 - openeco runs database statements on the server thread if it is configured to treat the database as authoritative.
+- openeco's API only tells that an amount cannot be stored since 1.8.0 (`isPersistableAmount`). On older versions, where that method is missing, the adapter counts the digits itself.
+- openeco only returns whole pages of its ranking. The adapter asks for the smallest pages of which one contains all requested accounts, because two requests could see different rankings.
+- If a listener cancels both the deposit and the refund of a transfer between openeco accounts, the sender stays debited and the effect fails, see [ADR 14](0014-economy-api.md). This needs an atomic transfer in openeco's API that moves exactly the amount, without the rules of `/pay`.
 - EssentialsX's ranking has no timeout of its own; use `Effect.timeout`.
 - TheNewEconomy's YAML storage forgets the owners of shared accounts. The adapter falls back to who has the ownership permission.
 - Two economies whose Vault priorities are one step apart can end up in a different order in ServiceIO, because wrappers rank one step below the original.

@@ -44,7 +44,7 @@ final class OpenEcoAccount extends AbstractAccount implements PlayerAccount {
     public Optional<BigDecimal> getCachedBalance(final Currency currency) {
         if (controller.getPlugin().getServer().getPlayer(owner) == null) return Optional.empty();
         return controller.findApi()
-                .filter(api -> api.hasCurrency(currency.getName()) && api.hasAccount(owner))
+                .filter(api -> canHold(currency) && api.hasAccount(owner))
                 .map(api -> api.getBalance(owner, currency.getName()));
     }
 
@@ -76,7 +76,7 @@ final class OpenEcoAccount extends AbstractAccount implements PlayerAccount {
 
     private TransactionResult apply(final BigDecimal amount, final Currency currency, final Operation operation) {
         final var api = controller.api();
-        if (!OpenEcoCurrency.isStorable(amount))
+        if (!OpenEcoCurrency.isPersistable(api, amount))
             return TransactionResult.refused(Status.INVALID_AMOUNT, currency, amount);
 
         final var scaled = amount.setScale(Math.max(0, amount.stripTrailingZeros().scale()), RoundingMode.UNNECESSARY);

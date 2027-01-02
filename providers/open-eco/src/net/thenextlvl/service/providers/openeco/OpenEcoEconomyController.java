@@ -5,6 +5,7 @@ import dev.alexisbinh.openeco.api.OpenEcoApi;
 import dev.alexisbinh.openeco.api.TransactionSnapshot;
 import dev.nonswag.effect.Effect;
 import net.thenextlvl.service.DoNotWrap;
+import net.thenextlvl.service.Services;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.PlayerAccount;
 import net.thenextlvl.service.economy.currency.Currency;
@@ -85,7 +86,8 @@ public final class OpenEcoEconomyController
         final var owner = player.getUniqueId();
         final var name = player.getName();
         if (name == null) throw new IllegalStateException(
-                "openeco needs a name to create an account, but the server does not know the one of " + owner);
+                "openeco needs a name to create an account, but the server does not know the one of " + owner
+        );
         final var result = api().createAccount(owner, name);
         return switch (result.status()) {
             case CREATED -> true;
@@ -127,10 +129,23 @@ public final class OpenEcoEconomyController
     }
 
     private Stream<AccountSnapshot> topAccounts(final String currency, final int offset, final int limit) {
-        if (offset % limit == 0)
-            return api().getTopAccounts(offset / limit + 1, limit, currency).entries().stream();
-        final var end = (int) Math.min(Integer.MAX_VALUE, (long) offset + limit);
-        return api().getTopAccounts(end, currency).stream().skip(offset);
+        final var size = pageSize(offset, limit);
+        return api().getTopAccounts(offset / size + 1, size, currency).entries().stream()
+                .skip(offset % size)
+                .limit(limit);
+    }
+
+    /**
+     * OpenEco only returns whole pages. Returns the size of the smallest pages of which a single one has all the
+     * accounts, so that they come from the same ranking and few others are loaded.
+     */
+    private static int pageSize(final int offset, final int limit) {
+        final var end = (long) offset + limit;
+        for (var page = offset / limit; page > 0; page--) {
+            final var size = Math.ceilDiv(end, page + 1);
+            if (page * size <= offset) return (int) size;
+        }
+        return (int) Math.min(Integer.MAX_VALUE, end);
     }
 
     /**
@@ -165,7 +180,7 @@ public final class OpenEcoEconomyController
     }
 
     Optional<OpenEcoApi> findApi() {
-        return Optional.ofNullable(plugin.getServer().getServicesManager().load(OpenEcoApi.class));
+        return Services.find(OpenEcoApi.class);
     }
 
     OpenEcoApi api() {

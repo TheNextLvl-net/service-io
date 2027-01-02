@@ -207,9 +207,9 @@ public final class Integrity {
     private static final Plugin Z_ESSENTIALS = new Plugin("zEssentials", "zEssentials-1.0.4.0.jar",
             "https://cdn.modrinth.com/data/B8ICgd4I/versions/ysPJuAAK/zEssentials-1.0.4.0.jar", "SHA-512",
             "c7377d013e20618f8556e4aaf258e726dc3dff4ac744eccc5e60174990b40d8e538f24d41121484bd6f35f94deba7890d831c38e51747de18a56a087e19c24b4");
-    private static final Plugin OPEN_ECO = new Plugin("openeco", "OpenEco-1.8.0-snapshot.jar",
-            "https://cdn.modrinth.com/data/ygCWx7VX/versions/HeBlxneg/OpenEco-1.8.0-snapshot.jar", "SHA-512",
-            "78e4b9590990d9154fcc8adc612e9614a6733a341ceb9bd72740932e5f58d6fde27ad2a8936ccc8db6306654580c39d788633aa7268cac0ffcd342fd32dc413f");
+    private static final Plugin OPEN_ECO = new Plugin("openeco", "OpenEco-1.8.0.jar",
+            "https://cdn.modrinth.com/data/ygCWx7VX/versions/kd9XokfP/OpenEco-1.8.0.jar", "SHA-512",
+            "e26cc2b2ecaf96a2c72644ef3f273d2f7749e5b399c744988da49a434ce04d7f9a3971e93ab4fd6dedbed16bcc460cd2fb3975af113f6db8141d37017edd27ec");
     private static final Plugin TOTAL_ECONOMY = new Plugin("TotalEconomy", "TotalEconomyPaper-1.4.0.jar",
             "https://cdn.modrinth.com/data/RHwfNWap/versions/q1ToVksg/TotalEconomyPaper-1.4.0.jar", "SHA-512",
             "f02488eb317f4086c6824cdeb8f4d93d0b984e85b11166f111e69636bd829f8d951e23bf85089f9965b53ef95ed7e4c41c9882a342973603f246228cbe12604e");
