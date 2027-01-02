@@ -32,6 +32,7 @@
     "workspace:redis-economy": "*",
     "workspace:the-new-economy": "*",
     "workspace:total-economy": "*",
+    "workspace:xconomy": "*",
     "workspace:z-essentials": "*",
     "workspace:citizens": "*",
     "workspace:core-protect": "*",

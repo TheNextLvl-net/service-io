@@ -191,6 +191,10 @@ dependencies:
       load: "AFTER"
       required: false
       join-classpath: true
+    XConomy:
+      load: "AFTER"
+      required: false
+      join-classpath: true
     zEssentials:
       load: "AFTER"
       required: false
