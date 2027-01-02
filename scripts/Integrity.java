@@ -83,7 +83,7 @@ import java.util.zip.ZipFile;
  *         on 26.4 yet</li>
  *         <li>{@code packet-holograms}: GHolo, AdvancedDisplays and HologramLib, the latter with packetevents</li>
  *         <li>{@code essentials}, {@code excellent-economy}, {@code player-points}, {@code ez-economy},
- *         {@code z-essentials}: one natively supported economy each</li>
+ *         {@code z-essentials}, {@code xconomy}: one natively supported economy each</li>
  *         <li>{@code banks}: MultiBank and BankAccounts</li>
  *         <li>{@code vaultunlocked-2.15}: iConomyRevamped, an economy that only uses the VaultUnlocked API of 2.15</li>
  *         <li>{@code protection}: WorldGuard, GriefPrevention, PlotSquared, Towny, RedProtect, Bolt and LWCX on one server</li>
@@ -99,6 +99,7 @@ import java.util.zip.ZipFile;
  *         Paper 26.4; use {@code --paper 26.3}</li>
  *         <li>{@code redis-economy}, {@code total-economy}: RedisEconomy and TotalEconomy, each with an empty Redis or
  *         MariaDB server of its own that is stopped afterwards; only on Linux with x86-64</li>
+ *         <li>{@code xconomy-mysql}: XConomy with a MariaDB server, which it needs to record transactions</li>
  *         <li>{@code bare}: ServiceIO alone</li>
  *     </ul>
  *     </li>
@@ -217,6 +218,9 @@ public final class Integrity {
     private static final Plugin TOTAL_ECONOMY = new Plugin("TotalEconomy", "TotalEconomyPaper-1.4.0.jar",
             "https://cdn.modrinth.com/data/RHwfNWap/versions/q1ToVksg/TotalEconomyPaper-1.4.0.jar", "SHA-512",
             "f02488eb317f4086c6824cdeb8f4d93d0b984e85b11166f111e69636bd829f8d951e23bf85089f9965b53ef95ed7e4c41c9882a342973603f246228cbe12604e");
+    private static final Plugin XCONOMY = new Plugin("XConomy", "XConomy-Paper-2.26.9.jar",
+            "https://cdn.modrinth.com/data/UdMN9hv5/versions/C3upq9LK/XConomy-Paper-2.26.9.jar", "SHA-512",
+            "1a0a658aa7af9d1cc2d7fc80f829a4c0f2ada92c668e147d71196eb90f9fc50d25c2f5cba4a81d381842f3eacf20f18ea0f4a083f6120b288f45f767de28c670");
     private static final Plugin REDIS_ECONOMY = new Plugin("RedisEconomy", "RedisEconomy-4.5.13.jar",
             "https://jitpack.io/com/github/Emibergo02/RedisEconomy/a1be908588/RedisEconomy-a1be908588.jar", "SHA-256",
             "53cc206e7265656bf197a8ee7c4785ffa3ba508303c58018317ec65daaa30d2c");
@@ -315,9 +319,10 @@ public final class Integrity {
     private static final List<String> DEFAULT_PROFILES = List.of("default", "legacy", "holograms", "packet-holograms",
             "decent-holograms", "custom-npcs", "protection", "islands", "claims", "iridium-skyblock", "block-logs",
             "essentials", "excellent-economy", "player-points", "ez-economy", "z-essentials", "open-eco", "banks",
-            "redis-economy", "total-economy", "vaultunlocked-2.15");
+            "xconomy", "redis-economy", "total-economy", "xconomy-mysql", "vaultunlocked-2.15");
     private static final Map<String, Backend> BACKENDS = Map.of(
-            "redis-economy", Backend.REDIS, "total-economy", Backend.MARIADB
+            "redis-economy", Backend.REDIS, "total-economy", Backend.MARIADB,
+            "xconomy-mysql", Backend.MARIADB
     );
     private static final Map<String, String> PAPER = Map.of("block-logs", "26.3@278", "iridium-skyblock", "26.3@278",
             "decent-holograms", "26.3@278", "custom-npcs", "26.3@278");
@@ -422,6 +427,8 @@ public final class Integrity {
         profiles.put("ez-economy", List.of(EZ_ECONOMY));
         profiles.put("z-essentials", List.of(PLACEHOLDER_API, Z_MENU, Z_ESSENTIALS));
         profiles.put("total-economy", List.of(TOTAL_ECONOMY));
+        profiles.put("xconomy", List.of(XCONOMY));
+        profiles.put("xconomy-mysql", List.of(XCONOMY));
         profiles.put("redis-economy", List.of(REDIS_ECONOMY));
         profiles.put("the-new-economy", List.of(THE_NEW_ECONOMY));
         profiles.put("banks", List.of(MULTI_BANK, BANK_ACCOUNTS));
@@ -807,8 +814,10 @@ public final class Integrity {
 
         final var init = Files.writeString(data.resolve("init.sql"), """
                 CREATE DATABASE totaleconomy;
+                CREATE DATABASE xconomy;
                 CREATE USER 'serviceio'@'%' IDENTIFIED BY 'serviceio';
                 GRANT ALL ON totaleconomy.* TO 'serviceio'@'%';
+                GRANT ALL ON xconomy.* TO 'serviceio'@'%';
                 """);
         writeConfig("TotalEconomy", """
                 database:
@@ -823,6 +832,23 @@ public final class Integrity {
                   fractionalDigits: 2
                   startingBalance: 100.00
                 """.formatted(databasePort));
+        writeConfig("XConomy", "database.yml", """
+                Settings:
+                  storage-type: MySQL
+                  usepool: false
+                MySQL:
+                  host: 127.0.0.1
+                  port: %d
+                  user: serviceio
+                  pass: serviceio
+                  database: xconomy
+                  table-suffix: ''
+                  property:
+                    usessl: false
+                    encoding: utf8
+                    timezone: ''
+                    allowPublicKeyRetrieval: false
+                """.formatted(databasePort));
         final var arguments = Stream.concat(command.stream(), Stream.of("--bind-address=127.0.0.1",
                         "--port=" + databasePort, "--socket=" + temporary.resolve("mariadb.sock"),
                         "--init-file=" + init))
@@ -831,8 +857,12 @@ public final class Integrity {
     }
 
     private void writeConfig(final String plugin, final String content) throws IOException {
+        writeConfig(plugin, "config.yml", content);
+    }
+
+    private void writeConfig(final String plugin, final String file, final String content) throws IOException {
         final var folder = Files.createDirectories(server.resolve("plugins").resolve(plugin));
-        Files.writeString(folder.resolve("config.yml"), content);
+        Files.writeString(folder.resolve(file), content);
     }
 
     /**

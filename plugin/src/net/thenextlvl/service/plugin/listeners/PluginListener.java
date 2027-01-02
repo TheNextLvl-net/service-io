@@ -66,6 +66,7 @@ import net.thenextlvl.service.providers.theneweconomy.TNEEconomyController;
 import net.thenextlvl.service.providers.totaleconomy.TotalEconomyController;
 import net.thenextlvl.service.providers.towny.TownyProtectionController;
 import net.thenextlvl.service.providers.worldguard.WorldGuardProtectionController;
+import net.thenextlvl.service.providers.xconomy.XConomyEconomyController;
 import net.thenextlvl.service.providers.zessentials.ZEssentialsEconomyController;
 import net.thenextlvl.service.providers.znpcsplus.ZNpcsPlusController;
 import net.thenextlvl.service.providers.znpcsplus.ZNpcsPlusListener;
@@ -83,6 +84,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -120,6 +122,17 @@ public final class PluginListener implements Listener {
             Map.entry("openeco", plugin -> {
                 hookService(plugin, EconomyController.class, () -> new OpenEcoEconomyController(plugin),
                         vaultPriority(plugin));
+            }),
+            Map.entry("XConomy", plugin -> {
+                final var priority = findVaultPriority(plugin);
+                if (priority.isEmpty()) return;
+                if (hasClass(plugin, "me.yic.xconomy.data.BalanceTransferResult"))
+                    hookService(plugin, EconomyController.class, () -> new XConomyEconomyController(plugin),
+                            priority.get());
+                else serviceIO.getComponentLogger().warn(
+                        "XConomy {} is only supported through Vault, native support needs XConomy Reload 2.26.7 or newer",
+                        plugin.getPluginMeta().getVersion()
+                );
             }),
             Map.entry("zEssentials", plugin -> {
                 hookService(plugin, EconomyController.class, () -> new ZEssentialsEconomyController(plugin),
@@ -336,14 +349,26 @@ public final class PluginListener implements Listener {
      * get ahead of other economies.
      */
     private static ServicePriority vaultPriority(final Plugin plugin) {
+        return findVaultPriority(plugin).orElse(ServicePriority.Lowest);
+    }
+
+    private static Optional<ServicePriority> findVaultPriority(final Plugin plugin) {
         final var services = plugin.getServer().getServicesManager();
         return Stream.concat(services.getRegistrations(Economy.class).stream(),
                         services.getRegistrations(net.milkbowl.vault2.economy.Economy.class).stream())
                 .filter(registration -> !(registration.getProvider() instanceof Wrapper))
                 .filter(registration -> ServiceListener.owner(registration, serviceIO).equals(plugin))
                 .map(RegisteredServiceProvider::getPriority)
-                .max(Comparator.naturalOrder())
-                .orElse(ServicePriority.Lowest);
+                .max(Comparator.naturalOrder());
+    }
+
+    private static boolean hasClass(final Plugin plugin, final String name) {
+        try {
+            Class.forName(name, false, plugin.getClass().getClassLoader());
+            return true;
+        } catch (final ClassNotFoundException e) {
+            return false;
+        }
     }
 
     private static void registerPlaceholders(final Plugin plugin) {
