@@ -1,5 +1,22 @@
 # plugin
 
+## 3.0.0-rc.2
+
+### Minor Changes
+
+- Support XConomy (XConomy Reload 2.26.7 or newer) natively, including its ranking, its transaction history and transfers that cannot lose money
+
+### Patch Changes
+
+- Report which plugins have no native support.
+  This allows us to add native support to more plugins depending on the amount of people using them.
+- Fix protection checks of PlotSquared failing for blocks that WorldEdit does not know, and sounds of DecentHolograms failing on Minecraft 1.21.4
+- Fix cached balances, large amounts and rankings of openeco
+
+  - The cached balance is empty for a currency of another economy that has the same id
+  - Amounts that only become too large for openeco when they are rounded are formatted instead of throwing
+  - Parts of the ranking deep down no longer load all accounts before them
+
 ## 3.0.0-rc.1
 
 ### Major Changes

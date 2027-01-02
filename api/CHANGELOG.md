@@ -1,5 +1,11 @@
 # api
 
+## 3.0.0-rc.2
+
+### Minor Changes
+
+- `Services#find`, `#require` and `#all` look up any service, not only controllers
+
 ## 3.0.0-rc.1
 
 ### Major Changes
