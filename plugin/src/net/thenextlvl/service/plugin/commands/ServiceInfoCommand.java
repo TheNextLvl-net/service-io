@@ -100,16 +100,6 @@ final class ServiceInfoCommand extends SimpleCommand {
         return SINGLE_SUCCESS;
     }
 
-    private static final Map<Class<? extends Controller>, String> translations = Map.ofEntries(
-            Map.entry(BankController.class, "service.name.bank"),
-            Map.entry(BlockLogController.class, "service.name.block-log"),
-            Map.entry(CharacterController.class, "service.name.character"),
-            Map.entry(EconomyController.class, "service.name.economy"),
-            Map.entry(HologramController.class, "service.name.hologram"),
-            Map.entry(PermissionController.class, "service.name.permission"),
-            Map.entry(PlaceholderController.class, "service.name.placeholder"),
-            Map.entry(ProtectionController.class, "service.name.protection")
-    );
     private static final Map<Class<? extends Controller>, String> sectionTranslations = Map.ofEntries(
             Map.entry(BankController.class, "service.section.type.bank"),
             Map.entry(BlockLogController.class, "service.section.type.block-log"),
@@ -120,14 +110,6 @@ final class ServiceInfoCommand extends SimpleCommand {
             Map.entry(PlaceholderController.class, "service.section.type.placeholder"),
             Map.entry(ProtectionController.class, "service.section.type.protection")
     );
-
-    static Component translate(
-            final ServicePlugin plugin, final Audience audience, final Class<? extends Controller> type
-    ) {
-        final var translation = translations.get(type);
-        if (translation != null) return plugin.bundle().component(translation, audience);
-        throw new IllegalStateException("Unexpected controller: " + type);
-    }
 
     private static Component translateSection(
             final ServicePlugin plugin, final Audience audience, final Class<? extends Controller> type

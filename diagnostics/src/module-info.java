@@ -3,6 +3,8 @@ import org.jspecify.annotations.NullMarked;
 /**
  * Scenarios that check services ahead of time, with deadlines, cleanup and structured reports, built on
  * {@code dev.nonswag.effect}.
+ *
+ * @since 3.0.0
  */
 @NullMarked
 module net.thenextlvl.diagnostics {

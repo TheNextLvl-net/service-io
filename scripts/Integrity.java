@@ -1239,6 +1239,7 @@ public final class Integrity {
                     socket.connect(new InetSocketAddress("127.0.0.1", port), 1000);
                     return;
                 } catch (final IOException e) {
+                    // jpm-ignore lint/performance/BusyWait: nothing tells when the database accepts connections
                     Thread.sleep(100);
                 }
             }

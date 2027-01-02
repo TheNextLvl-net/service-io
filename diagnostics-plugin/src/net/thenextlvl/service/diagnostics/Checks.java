@@ -53,13 +53,6 @@ final class Checks {
     }
 
     /**
-     * Describes a world for people, by its key (see ADR 1).
-     */
-    static String world(@Nullable final World world, final String none) {
-        return world == null ? none : world.key().asString();
-    }
-
-    /**
      * Returns a holder after checking that {@link #PERMISSION} is not set, so that a scenario never overwrites or
      * removes a real permission.
      */

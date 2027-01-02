@@ -4,6 +4,7 @@ import dev.nonswag.effect.Effect;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -31,10 +32,11 @@ class SinkTest extends DiagnosticsTestBase {
         assertEquals(1, sink.started.size());
         assertEquals(4, sink.started.getFirst().size());
         assertEquals(4, sink.reports.size());
-        assertTrue(sink.reports.containsAll(report.reports()));
+        final var received = Set.copyOf(sink.reports);
+        assertTrue(received.containsAll(report.reports()));
         assertEquals(List.of(report), sink.finished);
         assertEquals(2, report.problems().size());
-        assertTrue(sink.reports.containsAll(report.problems()));
+        assertTrue(received.containsAll(report.problems()));
         assertTrue(unobserved.isEmpty(), unobserved.toString());
     }
 

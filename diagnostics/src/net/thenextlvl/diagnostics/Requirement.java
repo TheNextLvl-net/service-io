@@ -19,12 +19,14 @@ import java.util.function.Supplier;
  * compare by identity, so share one instance between the scenarios that need it.
  *
  * @param <T> the type of the value it provides
+ * @since 3.0.0
  */
 public interface Requirement<T extends @Nullable Object> {
     /**
      * Returns the name used in reports, such as {@code "online player"}.
      *
      * @return the name
+     * @since 3.0.0
      */
     @Contract(pure = true)
     String name();
@@ -33,6 +35,7 @@ public interface Requirement<T extends @Nullable Object> {
      * Returns an effect that checks whether the requirement is met. It is run once per scenario run.
      *
      * @return an effect producing the availability
+     * @since 3.0.0
      */
     @CheckReturnValue
     @Contract(pure = true)
@@ -45,6 +48,7 @@ public interface Requirement<T extends @Nullable Object> {
      * @param evaluation checks whether the requirement is met
      * @param <T>        the type of the value it provides
      * @return a new requirement
+     * @since 3.0.0
      */
     @Contract(value = "_, _ -> new", pure = true)
     static <T extends @Nullable Object> Requirement<T> of(final String name, final Effect<Availability<T>> evaluation) {
@@ -59,6 +63,7 @@ public interface Requirement<T extends @Nullable Object> {
      * @param condition whether the requirement is met
      * @param reason    why the scenario is skipped otherwise
      * @return a new requirement providing no value
+     * @since 3.0.0
      */
     @Contract(value = "_, _, _ -> new", pure = true)
     static Requirement<@Nullable Void> when(final String name, final BooleanSupplier condition, final String reason) {
@@ -77,6 +82,7 @@ public interface Requirement<T extends @Nullable Object> {
      * @param reason why the scenario is skipped when there is none
      * @param <T>    the type of the value
      * @return a new requirement
+     * @since 3.0.0
      */
     @Contract(value = "_, _, _ -> new", pure = true)
     static <T> Requirement<T> present(final String name, final Supplier<Optional<T>> value, final String reason) {

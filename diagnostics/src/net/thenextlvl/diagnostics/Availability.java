@@ -10,6 +10,7 @@ import java.util.Objects;
  * scenario is skipped.
  *
  * @param <T> the type of the value
+ * @since 3.0.0
  */
 public sealed interface Availability<T extends @Nullable Object> {
     /**
@@ -18,6 +19,7 @@ public sealed interface Availability<T extends @Nullable Object> {
      * @param value what the steps can use, for example the player that was found
      * @param <T>   the type of the value
      * @return an available result
+     * @since 3.0.0
      */
     @Contract(value = "_ -> new", pure = true)
     static <T extends @Nullable Object> Availability<T> available(final T value) {
@@ -30,6 +32,7 @@ public sealed interface Availability<T extends @Nullable Object> {
      * @param reason why, for example {@code "no player is online"}
      * @param <T>    the type of the value
      * @return an unavailable result
+     * @since 3.0.0
      */
     @Contract(value = "_ -> new", pure = true)
     static <T extends @Nullable Object> Availability<T> unavailable(final String reason) {
@@ -41,6 +44,7 @@ public sealed interface Availability<T extends @Nullable Object> {
      *
      * @param value what the steps can use
      * @param <T>   the type of the value
+     * @since 3.0.0
      */
     record Available<T extends @Nullable Object>(T value) implements Availability<T> {
     }
@@ -50,12 +54,14 @@ public sealed interface Availability<T extends @Nullable Object> {
      *
      * @param reason why the scenario is skipped
      * @param <T>    the type of the value
+     * @since 3.0.0
      */
     record Unavailable<T extends @Nullable Object>(String reason) implements Availability<T> {
         /**
          * Creates an unavailable result.
          *
          * @param reason why the scenario is skipped
+         * @since 3.0.0
          */
         public Unavailable {
             Objects.requireNonNull(reason, "reason");

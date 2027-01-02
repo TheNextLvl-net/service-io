@@ -2,6 +2,8 @@ import org.jspecify.annotations.NullMarked;
 
 /**
  * Paper and Folia contexts for {@code dev.nonswag.effect}.
+ *
+ * @since 3.0.0
  */
 @NullMarked
 module net.thenextlvl.effect.paper {

@@ -69,6 +69,7 @@ public final class RedProtectController implements ProtectionController, Areas, 
 
     private static boolean canBuildInWorld(final @Nullable Entity entity, final Location location) {
         if (entity != null && entity.hasPermission("redprotect.bypass.world")) return true;
+        // jpm-ignore lint/suspicious/ObsoleteApiUsage: see docs/adr/0001-legacy-world-identification.md
         final var world = RedProtect.get().getConfigManager().globalFlagsRoot()
                 .worlds.get(location.getWorld().getName());
         return world == null || world.build;

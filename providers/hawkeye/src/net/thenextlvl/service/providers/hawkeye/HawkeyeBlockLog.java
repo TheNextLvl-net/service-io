@@ -89,7 +89,9 @@ public final class HawkeyeBlockLog implements BlockLogController, Recording, Con
         final var world = center.getWorld();
         final var radius = query.radius();
         if (radius == 0)
+            // jpm-ignore lint/suspicious/ObsoleteApiUsage: see docs/adr/0001-legacy-world-identification.md
             return new Area.Block(world.getName(), center.getBlockX(), center.getBlockY(), center.getBlockZ());
+        // jpm-ignore lint/suspicious/ObsoleteApiUsage: see docs/adr/0001-legacy-world-identification.md
         return new Area.Box(world.getName(), center.getBlockX() - radius, world.getMinHeight(),
                 center.getBlockZ() - radius, center.getBlockX() + radius, world.getMaxHeight(),
                 center.getBlockZ() + radius);
@@ -105,6 +107,7 @@ public final class HawkeyeBlockLog implements BlockLogController, Recording, Con
     }
 
     private static Optional<LogEntry> toEntry(final StoredEvent event) {
+        // jpm-ignore lint/suspicious/ObsoleteApiUsage: see docs/adr/0001-legacy-world-identification.md
         final var world = Bukkit.getWorld(event.world());
         if (world == null) return Optional.empty();
         final var time = Instant.ofEpochMilli(event.epochMillis());

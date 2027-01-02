@@ -211,9 +211,9 @@ final class HologramConverter extends Converter<HologramController> {
     }
 
     private Effect<?> copyViewers(final String what, final Hologram hologram, final Hologram created) {
-        final var viewers = hologram.getFeature(Viewers.class);
-        if (viewers.map(Viewers::isVisibleByDefault).orElse(true)) return Effect.succeed(true);
-        final var players = viewers.get().getViewers();
+        final var viewers = hologram.getFeature(Viewers.class).orElse(null);
+        if (viewers == null || viewers.isVisibleByDefault()) return Effect.succeed(true);
+        final var players = viewers.getViewers();
         return ifPresent(created, Viewers.class, what + ": everyone can see it, the target cannot hide it",
                 target -> target.setVisibleByDefault(false)
                         .andThen(Effect.all(players.stream().map(target::addViewer).toList()))

@@ -68,10 +68,6 @@ public abstract class PlaceholderStore<T> implements Listener {
         }
     }
 
-    public final boolean isEnabled() {
-        return provider != null;
-    }
-
     @EventHandler
     public void onServiceRegister(final ServiceRegisterEvent event) {
         if (providerClass.isInstance(event.getProvider().getProvider())) updateServices();

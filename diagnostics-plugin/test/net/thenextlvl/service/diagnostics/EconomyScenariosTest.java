@@ -137,7 +137,7 @@ class EconomyScenariosTest {
                 .orElseThrow(() -> new AssertionError("No step " + name + " in " + report));
     }
 
-    private final class FakeEconomy implements EconomyController, AccountCreation, AccountDeletion {
+    private static final class FakeEconomy implements EconomyController, AccountCreation, AccountDeletion {
         final Map<UUID, BigDecimal> balances = new ConcurrentHashMap<>();
         final boolean canDelete;
         volatile boolean overdraft;

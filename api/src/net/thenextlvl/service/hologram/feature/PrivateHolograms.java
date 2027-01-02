@@ -28,8 +28,8 @@ import java.util.List;
 public interface PrivateHolograms extends Feature {
     /**
      * Creates a hologram, like {@link net.thenextlvl.service.hologram.HologramController#createHologram(String,
-     * Location, List)}, which nobody but the viewers sees at any time. It has {@link Viewers}, which can be changed
-     * later.
+     * Location, List)}, which nobody but the viewers sees at any time. It has
+     * {@link net.thenextlvl.service.feature.Viewers Viewers}, which can be changed later.
      *
      * @param name     the name
      * @param location the location

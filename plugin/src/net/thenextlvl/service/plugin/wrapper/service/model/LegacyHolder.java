@@ -51,6 +51,7 @@ abstract class LegacyHolder implements PermissionHolder, Prefixes, Metadata {
     protected abstract void info(String key, @Nullable String value);
 
     protected final @Nullable String worldName() {
+        // jpm-ignore lint/suspicious/ObsoleteApiUsage: see docs/adr/0001-legacy-world-identification.md
         return world != null ? world.getName() : null;
     }
 

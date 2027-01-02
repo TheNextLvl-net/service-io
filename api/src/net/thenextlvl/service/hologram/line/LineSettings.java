@@ -25,6 +25,8 @@ public record LineSettings(Vector3fc offset, @Nullable HologramStyle style, @Nul
 
     /**
      * Creates settings.
+     *
+     * @since 3.0.0
      */
     public LineSettings {
         offset = new Vector3f(offset);

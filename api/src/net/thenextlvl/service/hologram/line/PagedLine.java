@@ -28,6 +28,7 @@ public record PagedLine(
      * Creates a line with pages.
      *
      * @throws IllegalArgumentException if there are no pages, a page is paged itself or the interval is too short
+     * @since 3.0.0
      */
     public PagedLine {
         pages = List.copyOf(pages);

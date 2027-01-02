@@ -3,6 +3,7 @@ package net.thenextlvl.diagnostics;
 import dev.nonswag.effect.Effect;
 import org.junit.jupiter.api.Test;
 
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
@@ -52,7 +53,8 @@ class RequirementTest extends DiagnosticsTestBase {
                 .check("reads", scope -> scope.get(other))
                 .build());
         assertEquals(Status.FAILED, report.status());
-        assertTrue(report.message().contains("does not declare the requirement 'other'"), report.message());
+        final var message = Objects.requireNonNull(report.message());
+        assertTrue(message.contains("does not declare the requirement 'other'"), message);
     }
 
     @Test

@@ -38,6 +38,7 @@ abstract class UnlockedHolder implements PermissionHolder, Prefixes, Metadata {
         this.chat = chat;
         this.subject = subject;
         this.world = world;
+        // jpm-ignore lint/suspicious/ObsoleteApiUsage: see docs/adr/0001-legacy-world-identification.md
         this.context = world != null ? new Context(world.getName()) : new Context();
     }
 

@@ -34,17 +34,6 @@ public record Holders(PermissionController controller, Server server) {
     /**
      * Returns a user.
      *
-     * @param player the name of the player
-     * @param world  the name of the world
-     * @return the user, or empty if the server does not know the player
-     */
-    public Optional<User> user(@Nullable final String player, @Nullable final String world) {
-        return user(player(player), world);
-    }
-
-    /**
-     * Returns a user.
-     *
      * @param player the player
      * @param world  the name of the world
      * @return the user, or empty if there is no player
@@ -81,6 +70,7 @@ public record Holders(PermissionController controller, Server server) {
     }
 
     private Optional<World> world(@Nullable final String world) {
+        // jpm-ignore lint/suspicious/ObsoleteApiUsage: see docs/adr/0001-legacy-world-identification.md
         return Optional.ofNullable(world).map(server::getWorld);
     }
 }

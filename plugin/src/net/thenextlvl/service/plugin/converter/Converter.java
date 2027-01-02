@@ -9,7 +9,6 @@ import org.jetbrains.annotations.Contract;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
-import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -79,22 +78,6 @@ public abstract class Converter<C extends Controller> {
                         .map(item -> isolate(describe.apply(item), () -> work.apply(item)))
                         .toList())
                 .map(ignored -> null);
-    }
-
-    /**
-     * Copies a value and records a warning if the target does not hold it afterward.
-     *
-     * @param what   a description of the value
-     * @param value  the source value
-     * @param setter the target setter
-     * @param getter the target getter
-     * @param <T>    the value type
-     */
-    protected final <T> void copy(
-            final String what, final T value, final Consumer<T> setter, final Supplier<T> getter
-    ) {
-        setter.accept(value);
-        report.expectEqual(value, getter.get(), what);
     }
 
     protected static String describe(final OfflinePlayer player) {

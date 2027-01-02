@@ -131,6 +131,7 @@ abstract class HuskController implements ProtectionController, Areas {
         if (isObject(victim)) return victim instanceof InventoryHolder ? "block_break" : "break_vehicle";
         if (victim instanceof Hanging && !(victim instanceof final ItemFrame frame && !frame.getItem().isEmpty()))
             return "break_hanging_entity";
+        // jpm-ignore lint/suspicious/Deprecation: the replacement does not exist before Paper 26.3
         final var persistent = victim instanceof final LivingEntity living && !living.getRemoveWhenFarAway();
         return persistent || victim.customName() != null ? "player_damage_persistent_entity" : "player_damage_entity";
     }

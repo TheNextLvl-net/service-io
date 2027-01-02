@@ -25,14 +25,13 @@ class BlockingTest {
     private final List<Entry> logged = new CopyOnWriteArrayList<>();
     private ExecutorService syncExecutor;
     private ExecutorService asyncExecutor;
-    private Context sync;
     private EffectRuntime runtime;
 
     @BeforeEach
     void installRuntime() {
         syncExecutor = Executors.newSingleThreadExecutor(runnable -> new Thread(runnable, "fake-sync"));
         asyncExecutor = Executors.newFixedThreadPool(2, runnable -> new Thread(runnable, "fake-async"));
-        sync = Context.of("sync", syncExecutor, () -> Thread.currentThread().getName().equals("fake-sync"));
+        final var sync = Context.of("sync", syncExecutor, () -> Thread.currentThread().getName().equals("fake-sync"));
         final var async = Context.of(
                 "async", asyncExecutor, () -> Thread.currentThread().getName().equals("fake-async")
         );

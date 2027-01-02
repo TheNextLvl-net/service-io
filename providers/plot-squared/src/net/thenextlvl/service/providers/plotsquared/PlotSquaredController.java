@@ -90,7 +90,8 @@ public final class PlotSquaredController implements ProtectionController, Areas,
         if (plot == null) return has(entity, Permission.PERMISSION_ADMIN_BUILD_ROAD);
         if (!plot.hasOwner()) return has(entity, Permission.PERMISSION_ADMIN_BUILD_UNOWNED);
         if (isAdded(entity, plot)) return canChangeDone(entity, plot);
-        return plot.getFlag(PlaceFlag.class).contains(BlockTypeWrapper.get(blockType(location)))
+        final var type = blockType(location);
+        return type != null && plot.getFlag(PlaceFlag.class).contains(BlockTypeWrapper.get(type))
                 || has(entity, Permission.PERMISSION_ADMIN_BUILD_OTHER);
     }
 
@@ -106,7 +107,7 @@ public final class PlotSquaredController implements ProtectionController, Areas,
         if (!plot.hasOwner()) return has(entity, Permission.PERMISSION_ADMIN_DESTROY_UNOWNED);
         if (isAdded(entity, plot)) return canChangeDone(entity, plot);
         final var type = blockType(location);
-        return plot.getFlag(BreakFlag.class).stream().anyMatch(wrapper -> wrapper.accepts(type))
+        return plot.getFlag(BreakFlag.class).stream().anyMatch(wrapper -> type != null && wrapper.accepts(type))
                 || has(entity, Permission.PERMISSION_ADMIN_DESTROY_OTHER);
     }
 
@@ -157,8 +158,9 @@ public final class PlotSquaredController implements ProtectionController, Areas,
                 || has(entity, Permission.PERMISSION_ADMIN_INTERACT_OTHER);
     }
 
-    private static boolean isEditableSign(final Plot plot, final BlockType type) {
-        return BlockCategories.ALL_SIGNS != null
+    private static boolean isEditableSign(final Plot plot, final @Nullable BlockType type) {
+        return type != null
+                && BlockCategories.ALL_SIGNS != null
                 && BlockCategories.ALL_SIGNS.contains(type)
                 && plot.getFlag(EditSignFlag.class);
     }
@@ -312,12 +314,16 @@ public final class PlotSquaredController implements ProtectionController, Areas,
         return area.getPlot(BukkitUtil.adapt(location));
     }
 
-    private static BlockType blockType(final Location location) {
+    /**
+     * Returns the type of block, or {@code null} if WorldEdit does not know it, such as a block of a newer Minecraft.
+     */
+    private static @Nullable BlockType blockType(final Location location) {
         return BukkitAdapter.asBlockType(location.getBlock().getType());
     }
 
-    private static boolean accepts(final List<BlockTypeWrapper> types, final BlockType type) {
-        return types.stream().anyMatch(wrapper -> wrapper.accepts(BlockTypes.AIR) || wrapper.accepts(type));
+    private static boolean accepts(final List<BlockTypeWrapper> types, final @Nullable BlockType type) {
+        return types.stream().anyMatch(wrapper -> wrapper.accepts(BlockTypes.AIR)
+                || type != null && wrapper.accepts(type));
     }
 
     private static boolean isSet(

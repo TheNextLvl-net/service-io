@@ -65,6 +65,7 @@ record Subjects(PermissionController controller, Server server) {
     }
 
     private Optional<World> world(final Context context) {
+        // jpm-ignore lint/suspicious/ObsoleteApiUsage: see docs/adr/0001-legacy-world-identification.md
         return context.world().map(server::getWorld);
     }
 }

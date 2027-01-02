@@ -6,6 +6,8 @@ import java.util.Objects;
 
 /**
  * Which registered scenarios a run evaluates.
+ *
+ * @since 3.0.0
  */
 @FunctionalInterface
 public interface Selection {
@@ -14,6 +16,7 @@ public interface Selection {
      *
      * @param scenario the scenario
      * @return {@code true} to evaluate it
+     * @since 3.0.0
      */
     boolean includes(Scenario scenario);
 
@@ -21,6 +24,7 @@ public interface Selection {
      * Selects every scenario. Mutating ones still only run if the {@link RunOptions#maxImpact()} allows it.
      *
      * @return a selection
+     * @since 3.0.0
      */
     @Contract(pure = true)
     static Selection all() {
@@ -32,6 +36,7 @@ public interface Selection {
      * {@link Impact#SELF_CLEANING self-cleaning} ones.
      *
      * @return a selection
+     * @since 3.0.0
      */
     @Contract(pure = true)
     static Selection backgroundSafe() {
@@ -43,6 +48,7 @@ public interface Selection {
      *
      * @param subject the subject
      * @return a selection
+     * @since 3.0.0
      */
     @Contract(value = "_ -> new", pure = true)
     static Selection subject(final String subject) {
@@ -56,6 +62,7 @@ public interface Selection {
      * @param subject the subject of the scenario
      * @param name    the name of the scenario
      * @return a selection
+     * @since 3.0.0
      */
     @Contract(value = "_, _ -> new", pure = true)
     static Selection scenario(final String subject, final String name) {
@@ -69,6 +76,7 @@ public interface Selection {
      *
      * @param other the other selection
      * @return a selection
+     * @since 3.0.0
      */
     @Contract(value = "_ -> new", pure = true)
     default Selection and(final Selection other) {
@@ -81,6 +89,7 @@ public interface Selection {
      *
      * @param other the other selection
      * @return a selection
+     * @since 3.0.0
      */
     @Contract(value = "_ -> new", pure = true)
     default Selection or(final Selection other) {

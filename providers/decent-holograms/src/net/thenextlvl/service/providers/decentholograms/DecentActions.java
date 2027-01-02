@@ -4,11 +4,12 @@ import eu.decentsoftware.holograms.api.actions.Action;
 import eu.decentsoftware.holograms.api.actions.ActionType;
 import eu.decentsoftware.holograms.api.holograms.HologramPage;
 import eu.decentsoftware.holograms.api.utils.location.LocationUtils;
+import io.papermc.paper.registry.RegistryAccess;
+import io.papermc.paper.registry.RegistryKey;
 import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.sound.Sound.Source;
 import net.thenextlvl.service.action.ClickAction;
 import net.thenextlvl.service.action.ClickType;
-import org.bukkit.Registry;
 import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -18,6 +19,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -92,6 +94,7 @@ final class DecentActions {
     private static @Nullable ClickAction teleport(final HologramPage page, final String data) {
         final var parts = data.split(":").length;
         final var world = page.getParent().getLocation().getWorld();
+        // jpm-ignore lint/suspicious/ObsoleteApiUsage: see docs/adr/0001-legacy-world-identification.md
         final var location = LocationUtils.asLocation(parts == 3 || parts == 5 ? world.getName() + ":" + data : data);
         return location != null && location.getWorld() != null ? new ClickAction.Teleport(location) : null;
     }
@@ -100,7 +103,10 @@ final class DecentActions {
         final var parts = data.split(":", 3);
         try {
             final var name = parts[0].replace('.', '_');
-            final var key = Registry.SOUNDS.keyStream()
+            final var sounds = RegistryAccess.registryAccess().getRegistry(RegistryKey.SOUND_EVENT);
+            final var key = sounds.stream()
+                    .map(sounds::getKey)
+                    .filter(Objects::nonNull)
                     .filter(sound -> sound.getKey().replace('.', '_').equalsIgnoreCase(name))
                     .findFirst().orElse(null);
             if (key == null) return null;
@@ -119,6 +125,7 @@ final class DecentActions {
             case ClickAction.PlayerCommand(final var command) -> new Action(ActionType.COMMAND, "/" + command);
             case ClickAction.ConsoleCommand(final var command) -> new Action(ActionType.CONSOLE, command);
             case ClickAction.Connect(final var server) -> new Action(ActionType.CONNECT, server);
+            // jpm-ignore lint/suspicious/ObsoleteApiUsage: see docs/adr/0001-legacy-world-identification.md
             case ClickAction.Teleport(final var target) -> new Action(ActionType.TELEPORT, target.getWorld().getName()
                     + ":" + target.getX() + ":" + target.getY() + ":" + target.getZ() + ":" + target.getYaw() + ":"
                     + target.getPitch());

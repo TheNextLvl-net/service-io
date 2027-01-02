@@ -19,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PermissionControllerTest {
+    // jpm-ignore lint/correctness/SuspiciousInvocationHandlerImplementation: the tests call no method of this plugin
     private final PermissionController permissions = new ExamplePermissions((Plugin) Proxy.newProxyInstance(
             Plugin.class.getClassLoader(), new Class<?>[]{Plugin.class}, (proxy, method, arguments) -> null
     ));

@@ -12,6 +12,8 @@ import org.bukkit.inventory.ItemStack;
 public record ItemLine(ItemStack item, LineSettings settings) implements HologramLine {
     /**
      * Creates a line that shows an item.
+     *
+     * @since 3.0.0
      */
     public ItemLine {
         item = item.clone();

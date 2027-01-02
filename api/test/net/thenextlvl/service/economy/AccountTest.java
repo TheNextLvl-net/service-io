@@ -28,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class AccountTest {
     private static final Duration WAIT = Duration.ofSeconds(5);
 
+    // jpm-ignore lint/correctness/SuspiciousInvocationHandlerImplementation: the tests call no method of this plugin
     private final Plugin plugin = (Plugin) Proxy.newProxyInstance(Plugin.class.getClassLoader(),
             new Class<?>[]{Plugin.class}, (proxy, method, args) -> null);
     private final ExampleEconomy economy = new ExampleEconomy(plugin);

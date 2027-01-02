@@ -50,6 +50,7 @@ public record HologramStyle(
      *
      * @throws IllegalArgumentException if the opacity is not between 0 and 255, the line width not positive or the view
      *                                  distance negative
+     * @since 3.0.0
      */
     public HologramStyle {
         scale = new Vector3f(scale);

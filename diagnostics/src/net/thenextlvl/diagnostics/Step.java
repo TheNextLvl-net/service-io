@@ -8,6 +8,8 @@ import java.util.Objects;
 
 /**
  * One step of a {@link Scenario}: a name, the phase it belongs to and the deadline it must finish within.
+ *
+ * @since 3.0.0
  */
 public final class Step {
     private final String name;
@@ -45,6 +47,7 @@ public final class Step {
      * Returns the name of the step.
      *
      * @return the name
+     * @since 3.0.0
      */
     @Contract(pure = true)
     public String name() {
@@ -55,6 +58,7 @@ public final class Step {
      * Returns the phase the step belongs to.
      *
      * @return {@link Phase#SETUP}, {@link Phase#TEST} or {@link Phase#CLEANUP}
+     * @since 3.0.0
      */
     @Contract(pure = true)
     public Phase phase() {
@@ -65,6 +69,7 @@ public final class Step {
      * Returns how long the step may take before it fails with {@link Status#TIMED_OUT}.
      *
      * @return the deadline
+     * @since 3.0.0
      */
     @Contract(pure = true)
     public Duration deadline() {

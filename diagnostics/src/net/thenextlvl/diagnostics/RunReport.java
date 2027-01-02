@@ -15,6 +15,7 @@ import java.util.Objects;
  * @param duration        how long the run took
  * @param reports         one report per selected scenario, in registration order
  * @param deadlineReached whether the run's deadline passed before every scenario finished
+ * @since 3.0.0
  */
 public record RunReport(Instant startedAt, Duration duration, List<Report> reports, boolean deadlineReached) {
     /**
@@ -24,6 +25,7 @@ public record RunReport(Instant startedAt, Duration duration, List<Report> repor
      * @param duration        how long the run took
      * @param reports         one report per selected scenario
      * @param deadlineReached whether the run's deadline passed before every scenario finished
+     * @since 3.0.0
      */
     public RunReport {
         Objects.requireNonNull(startedAt, "startedAt");
@@ -36,6 +38,7 @@ public record RunReport(Instant startedAt, Duration duration, List<Report> repor
      *
      * @param status the status
      * @return the number of reports with {@code status}
+     * @since 3.0.0
      */
     @Contract(pure = true)
     public long count(final Status status) {
@@ -46,6 +49,7 @@ public record RunReport(Instant startedAt, Duration duration, List<Report> repor
      * Returns the reports the server owner must be told about.
      *
      * @return the reports whose status {@link Status#isProblem() is a problem}
+     * @since 3.0.0
      */
     @Contract(pure = true)
     public @Unmodifiable List<Report> problems() {
@@ -56,6 +60,7 @@ public record RunReport(Instant startedAt, Duration duration, List<Report> repor
      * Returns whether no scenario reported a problem.
      *
      * @return {@code true} if {@link #problems()} is empty
+     * @since 3.0.0
      */
     @Contract(pure = true)
     public boolean isHealthy() {
@@ -67,6 +72,7 @@ public record RunReport(Instant startedAt, Duration duration, List<Report> repor
      * {@link Report#normalized()}.
      *
      * @return a normalized copy
+     * @since 3.0.0
      */
     @Contract(value = "-> new", pure = true)
     public RunReport normalized() {

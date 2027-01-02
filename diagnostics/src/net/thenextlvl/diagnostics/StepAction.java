@@ -11,6 +11,7 @@ import org.jspecify.annotations.Nullable;
  * {@link Effect#sync} or {@link Effect#on} for work that must run on the server thread or another context.
  *
  * @param <T> the type of the value the effect produces
+ * @since 3.0.0
  */
 @FunctionalInterface
 public interface StepAction<T extends @Nullable Object> {
@@ -20,6 +21,7 @@ public interface StepAction<T extends @Nullable Object> {
      * @param scope the state of this scenario run
      * @return the effect to run
      * @throws Exception if the step cannot even start
+     * @since 3.0.0
      */
     Effect<? extends T> run(Scope scope) throws Exception;
 }

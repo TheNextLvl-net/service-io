@@ -119,6 +119,7 @@ abstract class LuckPermsHolder<H extends net.luckperms.api.model.PermissionHolde
      * Returns the context in which changes apply.
      */
     protected final ImmutableContextSet context() {
+        // jpm-ignore lint/suspicious/ObsoleteApiUsage: see docs/adr/0001-legacy-world-identification.md
         return world != null ? ImmutableContextSet.of("world", world.getName()) : ImmutableContextSet.empty();
     }
 

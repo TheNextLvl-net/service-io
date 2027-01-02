@@ -20,7 +20,7 @@ import static java.lang.annotation.ElementType.TYPE;
  * even if it is annotated, because it can do more than the hook, such as several currencies.
  * <p>
  * This can be applied to any {@link PermissionController}, {@link EconomyController},
- * {@link net.milkbowl.vault.economy.Economy}, {@link net.milkbowl.vault.chat.Chat}, or {@link net.milkbowl.vault.permission.Permission} class.
+ * {@code net.milkbowl.vault.economy.Economy}, {@code net.milkbowl.vault.chat.Chat}, or {@code net.milkbowl.vault.permission.Permission} class.
  *
  * @since 2.5.0
  */

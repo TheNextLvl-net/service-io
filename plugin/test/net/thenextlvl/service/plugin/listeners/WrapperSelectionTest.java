@@ -98,6 +98,7 @@ class WrapperSelectionTest {
                 final var wrapper = wrappers(UNLOCKED).getFirst();
                 assertEquals(Set.of("coins", "gems"), Set.copyOf(wrapper.currencies()));
                 assertTrue(wrapper.hasMultiCurrencySupport());
+                // jpm-ignore lint/suspicious/Deprecation: plugins still call the deprecated method
                 assertTrue(wrapper.createAccount(alice.getUniqueId(), "Alice"));
                 order.forEach(this::remove);
             }

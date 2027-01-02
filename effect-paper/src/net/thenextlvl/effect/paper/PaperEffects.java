@@ -32,6 +32,8 @@ import java.util.function.Consumer;
  * Then {@link Effect#sync} runs on the global region (the server thread on Paper), {@link Effect#async} on the
  * plugin's async scheduler, and {@link #region} and {@link #entity} on the thread that owns a region or entity.
  * The contexts use whichever plugin is installed when they run a step; without one, the step fails.
+ *
+ * @since 3.0.0
  */
 public final class PaperEffects {
     private static volatile @Nullable Plugin plugin;
@@ -46,6 +48,7 @@ public final class PaperEffects {
      * @param plugin the plugin owning the scheduled tasks
      * @return the installed runtime
      * @throws IllegalStateException if a runtime is already installed
+     * @since 3.0.0
      */
     @Contract("_ -> new")
     public static synchronized EffectRuntime install(final Plugin plugin) {
@@ -69,6 +72,8 @@ public final class PaperEffects {
     /**
      * Closes the installed runtime, which interrupts every effect still running on it, and forgets the plugin.
      * Does nothing if nothing is installed.
+     *
+     * @since 3.0.0
      */
     public static synchronized void uninstall() {
         final var installed = runtime;
@@ -91,6 +96,7 @@ public final class PaperEffects {
      * of {@link Effect#sync}.
      *
      * @return the global context
+     * @since 3.0.0
      */
     @Contract(pure = true)
     public static Context global() {
@@ -101,6 +107,7 @@ public final class PaperEffects {
      * Returns the plugin's async scheduler. This is the context of {@link Effect#async}.
      *
      * @return the async context
+     * @since 3.0.0
      */
     @Contract(pure = true)
     public static Context async() {
@@ -112,6 +119,7 @@ public final class PaperEffects {
      *
      * @param location the location
      * @return a new context
+     * @since 3.0.0
      */
     @Contract(value = "_ -> new", pure = true)
     public static Context region(final Location location) {
@@ -125,6 +133,7 @@ public final class PaperEffects {
      * @param chunkX the chunk's x coordinate
      * @param chunkZ the chunk's z coordinate
      * @return a new context
+     * @since 3.0.0
      */
     @Contract(value = "_, _, _ -> new", pure = true)
     public static Context region(final World world, final int chunkX, final int chunkZ) {
@@ -137,6 +146,7 @@ public final class PaperEffects {
      *
      * @param entity the entity
      * @return a new context
+     * @since 3.0.0
      */
     @Contract(value = "_ -> new", pure = true)
     public static Context entity(final Entity entity) {

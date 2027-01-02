@@ -10,6 +10,8 @@ import java.util.Optional;
 /**
  * Checks for steps that fail with a readable message. Every method throws a {@link CheckFailure}, which is
  * unchecked, so they can be used in lambdas such as {@code map} and {@code tap}.
+ *
+ * @since 3.0.0
  */
 public final class Expect {
     private Expect() {
@@ -21,6 +23,7 @@ public final class Expect {
      * @param condition the condition
      * @param message   what is wrong if it does not hold
      * @throws CheckFailure if {@code condition} is false
+     * @since 3.0.0
      */
     @Contract("false, _ -> fail")
     public static void that(final boolean condition, final String message) {
@@ -36,8 +39,9 @@ public final class Expect {
      * @param <T>      the type of the values
      * @return {@code actual}
      * @throws CheckFailure if the values differ
+     * @since 3.0.0
      */
-    @Contract("_, _, _ -> param2")
+    @Contract("_, null, _ -> null; _, _, _ -> param2")
     public static <T extends @Nullable Object> T equal(final T expected, final T actual, final String what) {
         final var same = expected instanceof final BigDecimal left && actual instanceof final BigDecimal right
                 ? left.compareTo(right) == 0
@@ -54,6 +58,7 @@ public final class Expect {
      * @param <T>   the type of the value
      * @return the value
      * @throws CheckFailure if {@code value} is empty
+     * @since 3.0.0
      */
     public static <T> T present(final Optional<T> value, final String what) {
         return value.orElseThrow(() -> new CheckFailure(what + ": expected a value but there was none"));
@@ -65,6 +70,7 @@ public final class Expect {
      * @param value the value
      * @param what  what the value is, such as {@code "account"}
      * @throws CheckFailure if {@code value} is present
+     * @since 3.0.0
      */
     public static void absent(final Optional<?> value, final String what) {
         value.ifPresent(present -> {
@@ -78,6 +84,7 @@ public final class Expect {
      * @param message what is wrong
      * @return never returns; declared so that {@code throw Expect.fail(...)} compiles where a value is needed
      * @throws CheckFailure always
+     * @since 3.0.0
      */
     @Contract("_ -> fail")
     public static CheckFailure fail(final String message) {

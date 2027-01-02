@@ -279,6 +279,7 @@ public final class ServiceListener implements Listener {
                 planned.add(plan(ChatUnlocked.class, "vault to chat unlocked", registration, name,
                         () -> new ChatUnlockedServiceWrapper(service.get(), provider)));
             if (withoutPrefixes && unlockedChat.isEmpty())
+                // jpm-ignore lint/correctness/Nullability: SuperPerms is always registered, so there are permissions
                 planned.add(plan(net.milkbowl.vault2.chat.Chat.class, "vault to vault unlocked chat", registration,
                         name, () -> new VaultUnlockedChatServiceWrapper(
                                 permissions(provider, net.milkbowl.vault2.permission.Permission.class), service.get(),
@@ -294,6 +295,7 @@ public final class ServiceListener implements Listener {
                         () -> new VaultPermissionServiceWrapper(unlockedService(provider, registration), provider))));
         if (vaultChat.isEmpty()) chat.ifPresent(registration -> {
             final var source = vault.isEmpty() ? permission : Optional.of(vault.getFirst());
+            // jpm-ignore lint/correctness/Nullability: SuperPerms is always registered, so there are permissions
             planned.add(plan(Chat.class, "vault unlocked to vault chat", registration, name(registration),
                     () -> new VaultChatServiceWrapper(
                             vault.isEmpty() && permission.isPresent()

@@ -16,6 +16,8 @@ import java.util.stream.Collectors;
  *   skipped    step     balance is 10: not run because an earlier step did not pass
  *   passed     cleanup  delete account (5ms)
  * </pre>
+ *
+ * @since 3.0.0
  */
 public final class TextFormat {
     private TextFormat() {
@@ -26,6 +28,7 @@ public final class TextFormat {
      *
      * @param report the report
      * @return the line
+     * @since 3.0.0
      */
     @Contract(pure = true)
     public static String headline(final Report report) {
@@ -42,6 +45,7 @@ public final class TextFormat {
      *
      * @param report the report
      * @return the lines, separated by {@code \n}
+     * @since 3.0.0
      */
     @Contract(pure = true)
     public static String format(final Report report) {
@@ -64,6 +68,7 @@ public final class TextFormat {
      *
      * @param report the run report
      * @return the line
+     * @since 3.0.0
      */
     @Contract(pure = true)
     public static String summary(final RunReport report) {
@@ -83,6 +88,7 @@ public final class TextFormat {
      *
      * @param report the run report
      * @return the lines, separated by {@code \n}
+     * @since 3.0.0
      */
     @Contract(pure = true)
     public static String format(final RunReport report) {

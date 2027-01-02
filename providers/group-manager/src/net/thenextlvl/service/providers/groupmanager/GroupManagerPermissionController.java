@@ -31,6 +31,7 @@ public final class GroupManagerPermissionController implements PermissionControl
      */
     Optional<WorldDataHolder> data(@Nullable final World world) {
         final var worlds = groupManager.getWorldsHolder();
+        // jpm-ignore lint/suspicious/ObsoleteApiUsage: see docs/adr/0001-legacy-world-identification.md
         return Optional.ofNullable(world != null ? worlds.getWorldData(world.getName()) : worlds.getDefaultWorld());
     }
 

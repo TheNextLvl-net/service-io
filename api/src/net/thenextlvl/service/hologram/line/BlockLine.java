@@ -12,6 +12,8 @@ import org.bukkit.block.data.BlockData;
 public record BlockLine(BlockData block, LineSettings settings) implements HologramLine {
     /**
      * Creates a line that shows a block.
+     *
+     * @since 3.0.0
      */
     public BlockLine {
         block = block.clone();

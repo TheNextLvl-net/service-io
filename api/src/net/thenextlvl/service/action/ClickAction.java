@@ -59,6 +59,8 @@ public sealed interface ClickAction {
     record Teleport(Location location) implements ClickAction {
         /**
          * Creates a teleport.
+         *
+         * @since 3.0.0
          */
         public Teleport {
             location = location.clone();

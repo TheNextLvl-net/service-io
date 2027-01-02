@@ -14,6 +14,7 @@ import java.util.Objects;
  *                            out when it passes, but still get their full cleanup deadline
  * @param requirementDeadline how long the evaluation of one requirement may take
  * @param maxImpact           the highest impact a scenario may have to run; others are skipped
+ * @since 3.0.0
  */
 public record RunOptions(int parallelism, Duration deadline, Duration requirementDeadline, Impact maxImpact) {
     private static final RunOptions DEFAULTS = new RunOptions(
@@ -27,6 +28,7 @@ public record RunOptions(int parallelism, Duration deadline, Duration requiremen
      * @param deadline            how long the run may take, positive
      * @param requirementDeadline how long the evaluation of one requirement may take, positive
      * @param maxImpact           the highest impact a scenario may have to run
+     * @since 3.0.0
      */
     public RunOptions {
         if (parallelism < 1) throw new IllegalArgumentException("parallelism must be at least 1: " + parallelism);
@@ -47,6 +49,7 @@ public record RunOptions(int parallelism, Duration deadline, Duration requiremen
      * only {@link Impact#isBackgroundSafe() background-safe} scenarios.
      *
      * @return the default options
+     * @since 3.0.0
      */
     @Contract(pure = true)
     public static RunOptions defaults() {
@@ -58,6 +61,7 @@ public record RunOptions(int parallelism, Duration deadline, Duration requiremen
      *
      * @param parallelism how many subjects are evaluated at the same time
      * @return new options
+     * @since 3.0.0
      */
     @Contract(value = "_ -> new", pure = true)
     public RunOptions withParallelism(final int parallelism) {
@@ -69,6 +73,7 @@ public record RunOptions(int parallelism, Duration deadline, Duration requiremen
      *
      * @param deadline how long the run may take
      * @return new options
+     * @since 3.0.0
      */
     @Contract(value = "_ -> new", pure = true)
     public RunOptions withDeadline(final Duration deadline) {
@@ -80,6 +85,7 @@ public record RunOptions(int parallelism, Duration deadline, Duration requiremen
      *
      * @param requirementDeadline how long the evaluation of one requirement may take
      * @return new options
+     * @since 3.0.0
      */
     @Contract(value = "_ -> new", pure = true)
     public RunOptions withRequirementDeadline(final Duration requirementDeadline) {
@@ -91,6 +97,7 @@ public record RunOptions(int parallelism, Duration deadline, Duration requiremen
      *
      * @param maxImpact the highest impact a scenario may have to run
      * @return new options
+     * @since 3.0.0
      */
     @Contract(value = "_ -> new", pure = true)
     public RunOptions withMaxImpact(final Impact maxImpact) {
@@ -102,6 +109,7 @@ public record RunOptions(int parallelism, Duration deadline, Duration requiremen
      * explicitly asked for it.
      *
      * @return new options
+     * @since 3.0.0
      */
     @Contract(value = "-> new", pure = true)
     public RunOptions allowMutating() {

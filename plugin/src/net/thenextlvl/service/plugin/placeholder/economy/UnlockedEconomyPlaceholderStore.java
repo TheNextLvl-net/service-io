@@ -130,11 +130,13 @@ public final class UnlockedEconomyPlaceholderStore extends PlaceholderStore<Econ
 
         // %vaultunlocked_accounts%
         registerResolver("accounts", (provider, player, matcher) -> {
+            // jpm-ignore lint/suspicious/Deprecation: the replacement is empty for plugins that only implement this method
             return String.join(", ", provider.accountsMemberOf(PLUGIN_NAME, player.getUniqueId()));
         });
 
         // %vaultunlocked_accounts_count%
         registerResolver("accounts_count", (provider, player, matcher) -> {
+            // jpm-ignore lint/suspicious/Deprecation: the replacement is empty for plugins that only implement this method
             return String.valueOf(provider.accountsMemberOf(PLUGIN_NAME, player.getUniqueId()).size());
         });
 

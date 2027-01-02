@@ -22,6 +22,8 @@ import java.util.stream.Stream;
 public record TextLine(Component text, LineSettings settings) implements HologramLine {
     /**
      * Creates a line of text.
+     *
+     * @since 3.0.0
      */
     public TextLine {
         text = join(parts(text, Style.empty()).toList());

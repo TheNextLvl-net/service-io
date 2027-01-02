@@ -111,6 +111,7 @@ public final class CoreProtectBlockLog implements BlockLogController, Recording,
     }
 
     private static Optional<LogEntry> toEntry(final BlockResult result, final LogQuery query) {
+        // jpm-ignore lint/suspicious/ObsoleteApiUsage: see docs/adr/0001-legacy-world-identification.md
         final var world = Bukkit.getWorld(result.worldName());
         final var block = result.getBlockData();
         if (world == null || block == null) return Optional.empty();
@@ -120,6 +121,7 @@ public final class CoreProtectBlockLog implements BlockLogController, Recording,
     }
 
     private static Optional<LogEntry> toEntry(final ContainerResult result, final LogQuery query) {
+        // jpm-ignore lint/suspicious/ObsoleteApiUsage: see docs/adr/0001-legacy-world-identification.md
         final var world = Bukkit.getWorld(result.worldName());
         final var item = result.getType();
         if (world == null || item == null) return Optional.empty();

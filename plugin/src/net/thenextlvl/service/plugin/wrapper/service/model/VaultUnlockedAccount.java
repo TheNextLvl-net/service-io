@@ -207,6 +207,7 @@ public final class VaultUnlockedAccount extends AbstractAccount implements Playe
      * world, which VaultUnlocked treats as the default world.
      */
     private static String defaultWorld() {
+        // jpm-ignore lint/suspicious/ObsoleteApiUsage: see docs/adr/0001-legacy-world-identification.md
         return Bukkit.getWorlds().getFirst().getName();
     }
 

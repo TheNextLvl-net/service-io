@@ -6,7 +6,7 @@ Accepted
 
 ## Context
 
-ServiceIO identifies worlds by `World` objects. Vault and VaultUnlocked identify them by name strings. Converting between the two in different ways (names, keys, key values) leads to lookups that disagree with each other: an account created under one identifier is not found under another.
+ServiceIO identifies worlds by `World` objects. Vault, VaultUnlocked and many of the plugins ServiceIO hooks into identify them by name strings. Converting between the two in different ways (names, keys, key values) leads to lookups that disagree with each other: an account created under one identifier is not found under another.
 
 ## Decision
 

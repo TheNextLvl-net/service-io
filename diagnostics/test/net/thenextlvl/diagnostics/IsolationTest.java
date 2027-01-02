@@ -4,6 +4,7 @@ import dev.nonswag.effect.Effect;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
+import java.util.Objects;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 
@@ -58,7 +59,8 @@ class IsolationTest extends DiagnosticsTestBase {
                 report.reports().get(2).message());
         assertEquals(Status.FAILED, report.reports().get(3).status());
         assertEquals(Status.FAILED, report.reports().get(4).status());
-        assertTrue(report.reports().get(4).message().contains("interrupted"), report.reports().get(4).message());
+        final var message = Objects.requireNonNull(report.reports().get(4).message());
+        assertTrue(message.contains("interrupted"), message);
         assertEquals(Status.TIMED_OUT, report.reports().get(5).status());
         assertEquals(Status.TIMED_OUT, report.reports().get(6).status());
         assertEquals(Status.PASSED, report.reports().get(7).status());

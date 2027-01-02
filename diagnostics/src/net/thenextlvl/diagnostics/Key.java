@@ -13,6 +13,7 @@ import java.util.Objects;
  * }</pre>
  *
  * @param <T> the type of the value
+ * @since 3.0.0
  */
 public final class Key<T> {
     private final String name;
@@ -27,6 +28,7 @@ public final class Key<T> {
      * @param name the name used in messages
      * @param <T>  the type of the value
      * @return a new key
+     * @since 3.0.0
      */
     @Contract(value = "_ -> new", pure = true)
     public static <T> Key<T> of(final String name) {
@@ -37,6 +39,7 @@ public final class Key<T> {
      * Returns the name used in messages.
      *
      * @return the name
+     * @since 3.0.0
      */
     @Contract(pure = true)
     public String name() {

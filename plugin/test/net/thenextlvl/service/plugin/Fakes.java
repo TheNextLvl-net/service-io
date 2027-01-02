@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 /**
  * Stand-ins for the parts of a server that tests need.
@@ -31,6 +32,7 @@ public final class Fakes {
     /**
      * Keeps the worlds, since a location forgets its world once nothing else refers to it.
      */
+    // jpm-ignore lint/suspicious/MismatchedCollectionQueryUpdate: it only keeps the worlds from being garbage collected
     private static final List<World> WORLDS = new CopyOnWriteArrayList<>();
 
     private Fakes() {
@@ -59,16 +61,17 @@ public final class Fakes {
                 "isPrimaryThread", arguments -> true,
                 "getWorlds", arguments -> worlds,
                 "getWorld", arguments -> worlds.stream()
+                        // jpm-ignore lint/suspicious/ObsoleteApiUsage: see docs/adr/0001-legacy-world-identification.md
                         .filter(world -> world.getName().equals(arguments[0]))
                         .findFirst()
                         .orElse(null),
                 "getOfflinePlayers", arguments -> players,
-                "getOfflinePlayer", arguments -> List.of(players).stream()
+                "getOfflinePlayer", arguments -> Stream.of(players)
                         .filter(player -> player.getUniqueId().equals(arguments[0]))
                         .findFirst()
                         .orElseThrow(),
-                "getOfflinePlayerIfCached", arguments -> List.of(players).stream()
-                        .filter(player -> player.getName().equals(arguments[0]))
+                "getOfflinePlayerIfCached", arguments -> Stream.of(players)
+                        .filter(player -> arguments[0].equals(player.getName()))
                         .findFirst()
                         .orElse(null),
                 "getPluginManager", arguments -> fake(

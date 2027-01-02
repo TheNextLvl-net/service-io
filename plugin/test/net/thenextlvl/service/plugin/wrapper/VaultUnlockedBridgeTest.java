@@ -59,6 +59,7 @@ class VaultUnlockedBridgeTest {
     private final OfflinePlayer bob = Fakes.player("Bob");
     private final Server plain = Fakes.server(List.of(nether), alice, bob);
     private final Server server = Fakes.fake(Server.class, "server", Map.of("getPlayer", arguments -> null,
+            // jpm-ignore lint/suspicious/ObsoleteApiUsage: see docs/adr/0001-legacy-world-identification.md
             "getWorld", arguments -> plain.getWorld((String) arguments[0]),
             "getOfflinePlayer", arguments -> plain.getOfflinePlayer((UUID) arguments[0])));
     private final Plugin plugin = Fakes.plugin("Bridge", server);

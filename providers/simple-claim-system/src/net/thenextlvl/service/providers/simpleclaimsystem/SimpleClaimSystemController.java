@@ -149,6 +149,7 @@ public final class SimpleClaimSystemController implements ProtectionController, 
 
     private boolean isAllowedOutside(final Location location, final String permission) {
         final var settings = plugin.getSettings();
+        // jpm-ignore lint/suspicious/ObsoleteApiUsage: see docs/adr/0001-legacy-world-identification.md
         return settings.getWorldMode(location.getWorld().getName()) != WorldMode.SURVIVAL_REQUIRING_CLAIMS
                 || settings.getSettingSRC(permission);
     }

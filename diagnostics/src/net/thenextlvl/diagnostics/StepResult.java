@@ -18,6 +18,7 @@ import java.util.Objects;
  * @param message  what went wrong, or why it was skipped; {@code null} if it passed
  * @param notes    the notes the step added with {@link Scope#note(String)}
  * @param cause    the failure behind {@code message}, if there was one
+ * @since 3.0.0
  */
 public record StepResult(
         String name,
@@ -38,6 +39,7 @@ public record StepResult(
      * @param message  what went wrong, or why it was skipped
      * @param notes    the notes the step added
      * @param cause    the failure behind {@code message}
+     * @since 3.0.0
      */
     public StepResult {
         Objects.requireNonNull(name, "name");
@@ -53,6 +55,7 @@ public record StepResult(
      * cause is dropped, the message stays. Use it to compare runs.
      *
      * @return a normalized copy
+     * @since 3.0.0
      */
     @Contract(value = "-> new", pure = true)
     public StepResult normalized() {

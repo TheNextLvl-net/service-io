@@ -20,6 +20,7 @@ import java.util.Objects;
  * @param steps       the results of the requirements and of every declared step, in order; steps that did not run
  *                    are {@link Status#SKIPPED} with the reason
  * @param duration    how long the run took, cleanup included
+ * @since 3.0.0
  */
 public record Report(
         String subject,
@@ -42,6 +43,7 @@ public record Report(
      * @param message     what went wrong, or why it was skipped
      * @param steps       the results of the requirements and steps
      * @param duration    how long the run took
+     * @since 3.0.0
      */
     public Report {
         Objects.requireNonNull(subject, "subject");
@@ -57,6 +59,7 @@ public record Report(
      * Returns whether the server owner must be told about this report.
      *
      * @return {@code true} if the status {@link Status#isProblem() is a problem}
+     * @since 3.0.0
      */
     @Contract(pure = true)
     public boolean isProblem() {
@@ -68,6 +71,7 @@ public record Report(
      *
      * @param phase the phase
      * @return the results, in order
+     * @since 3.0.0
      */
     @Contract(pure = true)
     public @Unmodifiable List<StepResult> steps(final Phase phase) {
@@ -79,6 +83,7 @@ public record Report(
      * {@link StepResult#normalized()}. Two runs of an idempotent scenario have equal normalized reports.
      *
      * @return a normalized copy
+     * @since 3.0.0
      */
     @Contract(value = "-> new", pure = true)
     public Report normalized() {

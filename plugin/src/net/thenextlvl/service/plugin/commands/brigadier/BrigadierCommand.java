@@ -1,12 +1,9 @@
 package net.thenextlvl.service.plugin.commands.brigadier;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.mojang.brigadier.context.CommandContext;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import net.thenextlvl.service.plugin.ServicePlugin;
-
-import java.util.Optional;
 
 public abstract class BrigadierCommand {
     protected final ServicePlugin plugin;
@@ -26,17 +23,5 @@ public abstract class BrigadierCommand {
 
     protected boolean canUse(final CommandSourceStack source) {
         return source.getSender().hasPermission(permission);
-    }
-
-    protected <T> Optional<T> tryGetArgument(
-            final CommandContext<CommandSourceStack> context, final String name, final Class<T> type
-    ) {
-        try {
-            return Optional.of(context.getArgument(name, type));
-        } catch (final IllegalArgumentException e) {
-            if (e.getMessage().equals("No such argument '" + name + "' exists on this command"))
-                return Optional.empty();
-            throw e;
-        }
     }
 }

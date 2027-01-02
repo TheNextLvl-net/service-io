@@ -84,6 +84,7 @@ public final class LwcProtectionController implements ProtectionController {
         final var lwc = LWC.getInstance();
         if (!lwc.isProtectable(entity.getType())) return null;
         final var position = ENTITY_OFFSET + entity.getUniqueId().hashCode();
+        // jpm-ignore lint/suspicious/ObsoleteApiUsage: see docs/adr/0001-legacy-world-identification.md
         return lwc.getPhysicalDatabase().loadProtection(entity.getWorld().getName(), position, position, position);
     }
 }

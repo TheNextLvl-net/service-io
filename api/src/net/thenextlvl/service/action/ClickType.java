@@ -10,18 +10,26 @@ import org.jetbrains.annotations.Contract;
 public enum ClickType {
     /**
      * An attack.
+     *
+     * @since 3.0.0
      */
     LEFT,
     /**
      * An interaction.
+     *
+     * @since 3.0.0
      */
     RIGHT,
     /**
      * An attack while sneaking.
+     *
+     * @since 3.0.0
      */
     SHIFT_LEFT,
     /**
      * An interaction while sneaking.
+     *
+     * @since 3.0.0
      */
     SHIFT_RIGHT;
 

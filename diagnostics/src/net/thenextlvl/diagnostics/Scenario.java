@@ -19,10 +19,14 @@ import java.util.Objects;
  * one does not pass, and then always runs its cleanup steps. Every step must finish within its deadline, the setup
  * and test steps together within the scenario's {@link #deadline()}, and the cleanup steps together within the
  * {@link #cleanupDeadline()}.
+ *
+ * @since 3.0.0
  */
 public final class Scenario {
     /**
      * The deadline of a step that does not declare one: 30 seconds.
+     *
+     * @since 3.0.0
      */
     public static final Duration DEFAULT_STEP_DEADLINE = Duration.ofSeconds(30);
 
@@ -74,6 +78,7 @@ public final class Scenario {
      *                the same time. For example {@code "economy: SomeEconomy"}
      * @param name    the name of the scenario, unique within its subject, such as {@code "account lifecycle"}
      * @return a new builder
+     * @since 3.0.0
      */
     @Contract(value = "_, _ -> new", pure = true)
     public static Builder builder(final String subject, final String name) {
@@ -90,6 +95,7 @@ public final class Scenario {
      * Returns the subject of the scenario.
      *
      * @return the subject
+     * @since 3.0.0
      */
     @Contract(pure = true)
     public String subject() {
@@ -100,6 +106,7 @@ public final class Scenario {
      * Returns the name of the scenario.
      *
      * @return the name
+     * @since 3.0.0
      */
     @Contract(pure = true)
     public String name() {
@@ -110,6 +117,7 @@ public final class Scenario {
      * Returns what the scenario checks, in a sentence.
      *
      * @return the description, empty if none was given
+     * @since 3.0.0
      */
     @Contract(pure = true)
     public String description() {
@@ -120,6 +128,7 @@ public final class Scenario {
      * Returns what the scenario does to the data of its subject.
      *
      * @return the impact
+     * @since 3.0.0
      */
     @Contract(pure = true)
     public Impact impact() {
@@ -130,6 +139,7 @@ public final class Scenario {
      * Returns the preconditions evaluated before the setup.
      *
      * @return the requirements, in order
+     * @since 3.0.0
      */
     @Contract(pure = true)
     public @Unmodifiable List<Requirement<?>> requirements() {
@@ -141,6 +151,7 @@ public final class Scenario {
      *
      * @param phase {@link Phase#SETUP}, {@link Phase#TEST} or {@link Phase#CLEANUP}
      * @return the steps, in order; empty for {@link Phase#REQUIREMENT}
+     * @since 3.0.0
      */
     @Contract(pure = true)
     public @Unmodifiable List<Step> steps(final Phase phase) {
@@ -156,6 +167,7 @@ public final class Scenario {
      * Returns how long the setup and test steps may take together.
      *
      * @return the deadline; by default the sum of their step deadlines
+     * @since 3.0.0
      */
     @Contract(pure = true)
     public Duration deadline() {
@@ -166,6 +178,7 @@ public final class Scenario {
      * Returns how long the cleanup steps may take together.
      *
      * @return the deadline; by default the sum of their step deadlines
+     * @since 3.0.0
      */
     @Contract(pure = true)
     public Duration cleanupDeadline() {
@@ -176,6 +189,7 @@ public final class Scenario {
      * Returns a builder with everything this scenario declares, to derive variants, for example one per provider.
      *
      * @return a new builder
+     * @since 3.0.0
      */
     @Contract(value = "-> new", pure = true)
     public Builder toBuilder() {
@@ -201,6 +215,8 @@ public final class Scenario {
      *         .within(Duration.ofSeconds(5))
      *         .build();
      * }</pre>
+     *
+     * @since 3.0.0
      */
     public static final class Builder {
         private final String subject;
@@ -238,6 +254,7 @@ public final class Scenario {
          *
          * @param subject what the scenario checks
          * @return a new builder
+         * @since 3.0.0
          */
         @Contract(value = "_ -> new", pure = true)
         public Builder subject(final String subject) {
@@ -250,6 +267,7 @@ public final class Scenario {
          *
          * @param description the description
          * @return a new builder
+         * @since 3.0.0
          */
         @Contract(value = "_ -> new", pure = true)
         public Builder description(final String description) {
@@ -262,6 +280,7 @@ public final class Scenario {
          *
          * @param impact the impact
          * @return a new builder
+         * @since 3.0.0
          */
         @Contract(value = "_ -> new", pure = true)
         public Builder impact(final Impact impact) {
@@ -273,6 +292,7 @@ public final class Scenario {
          * Declares that the scenario only reads, like {@code impact(Impact.READ_ONLY)}.
          *
          * @return a new builder
+         * @since 3.0.0
          */
         @Contract(value = "-> new", pure = true)
         public Builder readOnly() {
@@ -284,6 +304,7 @@ public final class Scenario {
          * {@code impact(Impact.SELF_CLEANING)}.
          *
          * @return a new builder
+         * @since 3.0.0
          */
         @Contract(value = "-> new", pure = true)
         public Builder selfCleaning() {
@@ -295,6 +316,7 @@ public final class Scenario {
          * {@code impact(Impact.MUTATING)}.
          *
          * @return a new builder
+         * @since 3.0.0
          */
         @Contract(value = "-> new", pure = true)
         public Builder mutating() {
@@ -306,6 +328,7 @@ public final class Scenario {
          *
          * @param requirement the requirement
          * @return a new builder
+         * @since 3.0.0
          */
         @Contract(value = "_ -> new", pure = true)
         public Builder requires(final Requirement<?> requirement) {
@@ -322,6 +345,7 @@ public final class Scenario {
          * @param name   the name of the step
          * @param action the work of the step
          * @return a new builder
+         * @since 3.0.0
          */
         @Contract(value = "_, _ -> new", pure = true)
         public Builder setup(final String name, final StepAction<?> action) {
@@ -336,6 +360,7 @@ public final class Scenario {
          * @param action the work of the step
          * @param <T>    the type of the value
          * @return a new builder
+         * @since 3.0.0
          */
         @Contract(value = "_, _, _ -> new", pure = true)
         public <T> Builder setup(final String name, final Key<T> key, final StepAction<? extends T> action) {
@@ -350,6 +375,7 @@ public final class Scenario {
          * @param name   the name of the step
          * @param action the work of the step
          * @return a new builder
+         * @since 3.0.0
          */
         @Contract(value = "_, _ -> new", pure = true)
         public Builder step(final String name, final StepAction<?> action) {
@@ -364,6 +390,7 @@ public final class Scenario {
          * @param action the work of the step
          * @param <T>    the type of the value
          * @return a new builder
+         * @since 3.0.0
          */
         @Contract(value = "_, _, _ -> new", pure = true)
         public <T> Builder step(final String name, final Key<T> key, final StepAction<? extends T> action) {
@@ -378,6 +405,7 @@ public final class Scenario {
          * @param name  the name of the step
          * @param check the check
          * @return a new builder
+         * @since 3.0.0
          */
         @Contract(value = "_, _ -> new", pure = true)
         public Builder check(final String name, final Check check) {
@@ -393,6 +421,7 @@ public final class Scenario {
          * @param name   the name of the step
          * @param action the work of the step
          * @return a new builder
+         * @since 3.0.0
          */
         @Contract(value = "_, _ -> new", pure = true)
         public Builder cleanup(final String name, final StepAction<?> action) {
@@ -408,6 +437,7 @@ public final class Scenario {
          * @param action removes it
          * @param <T>    the type of the value
          * @return a new builder
+         * @since 3.0.0
          */
         @Contract(value = "_, _, _ -> new", pure = true)
         public <T> Builder cleanup(final String name, final Key<T> key, final CleanupAction<? super T> action) {
@@ -423,10 +453,11 @@ public final class Scenario {
          * @param deadline how long that step may take
          * @return a new builder
          * @throws IllegalStateException if no step was added yet
+         * @since 3.0.0
          */
         @Contract(value = "_ -> new", pure = true)
         public Builder within(final Duration deadline) {
-            requirePositive(deadline, "deadline");
+            requirePositive(deadline);
             if (steps.isEmpty())
                 throw new IllegalStateException("within() applies to the step added last, but there is none");
             final var changed = new ArrayList<>(steps);
@@ -449,6 +480,7 @@ public final class Scenario {
          * @param reason    why the step is skipped otherwise
          * @return a new builder
          * @throws IllegalStateException if no step was added yet
+         * @since 3.0.0
          */
         @Contract(value = "_, _ -> new", pure = true)
         public Builder onlyIf(final StepCondition condition, final String reason) {
@@ -468,10 +500,11 @@ public final class Scenario {
          *
          * @param deadline how long each of those steps may take
          * @return a new builder
+         * @since 3.0.0
          */
         @Contract(value = "_ -> new", pure = true)
         public Builder stepDeadline(final Duration deadline) {
-            requirePositive(deadline, "deadline");
+            requirePositive(deadline);
             return new Builder(subject, name, description, impact, requirements, steps, deadline, this.deadline,
                     cleanupDeadline);
         }
@@ -481,10 +514,11 @@ public final class Scenario {
          *
          * @param deadline the deadline
          * @return a new builder
+         * @since 3.0.0
          */
         @Contract(value = "_ -> new", pure = true)
         public Builder deadline(final Duration deadline) {
-            requirePositive(deadline, "deadline");
+            requirePositive(deadline);
             return new Builder(subject, name, description, impact, requirements, steps, stepDeadline, deadline,
                     cleanupDeadline);
         }
@@ -494,10 +528,11 @@ public final class Scenario {
          *
          * @param deadline the deadline
          * @return a new builder
+         * @since 3.0.0
          */
         @Contract(value = "_ -> new", pure = true)
         public Builder cleanupDeadline(final Duration deadline) {
-            requirePositive(deadline, "deadline");
+            requirePositive(deadline);
             return new Builder(subject, name, description, impact, requirements, steps, stepDeadline, this.deadline,
                     deadline);
         }
@@ -508,6 +543,7 @@ public final class Scenario {
          * @return a new scenario
          * @throws IllegalStateException if no impact was declared, there is no setup or test step, or a
          *                               {@link Impact#SELF_CLEANING self-cleaning} scenario has no cleanup step
+         * @since 3.0.0
          */
         @Contract(value = "-> new", pure = true)
         public Scenario build() {
@@ -530,10 +566,10 @@ public final class Scenario {
                     cleanupDeadline);
         }
 
-        private static void requirePositive(final Duration duration, final String what) {
-            Objects.requireNonNull(duration, what);
-            if (duration.isNegative() || duration.isZero()) {
-                throw new IllegalArgumentException(what + " must be positive: " + duration);
+        private static void requirePositive(final Duration deadline) {
+            Objects.requireNonNull(deadline, "deadline");
+            if (deadline.isNegative() || deadline.isZero()) {
+                throw new IllegalArgumentException("deadline must be positive: " + deadline);
             }
         }
     }

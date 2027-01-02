@@ -42,10 +42,12 @@ class ServiceListenerTest {
         register(PermissionController.class, memory, ranks, ServicePriority.Normal);
         listen();
 
-        final var permission = server.getServicesManager().load(Permission.class);
-        final var chat = server.getServicesManager().load(Chat.class);
-        assertInstanceOf(VaultPermissionServiceWrapper.class, permission);
-        assertInstanceOf(VaultChatServiceWrapper.class, chat);
+        final Permission permission = assertInstanceOf(
+                VaultPermissionServiceWrapper.class, server.getServicesManager().load(Permission.class)
+        );
+        final Chat chat = assertInstanceOf(
+                VaultChatServiceWrapper.class, server.getServicesManager().load(Chat.class)
+        );
         assertEquals(1, server.getServicesManager().getRegistrations(PermissionController.class).size());
 
         assertTrue(permission.playerAdd("nether", alice, "portal"));
@@ -54,6 +56,7 @@ class ServiceListenerTest {
         assertTrue(permission.playerAddGroup(null, alice, "vip"));
         assertFalse(permission.playerAddGroup(null, alice, "unknown"));
         assertEquals(List.of("vip"), List.of(permission.getPlayerGroups(null, alice)));
+        // jpm-ignore lint/suspicious/Deprecation: plugins still call the deprecated method
         assertFalse(permission.playerHas((String) null, "Nobody", "portal"));
 
         assertEquals("", chat.getPlayerPrefix(null, alice));
@@ -73,7 +76,9 @@ class ServiceListenerTest {
                 "getUniqueId", arguments -> uuid));
         register(PermissionController.class, memory, ranks, ServicePriority.Normal);
         listen();
-        final var permission = server.getServicesManager().load(Permission.class);
+        final Permission permission = assertInstanceOf(
+                VaultPermissionServiceWrapper.class, server.getServicesManager().load(Permission.class)
+        );
         assertTrue(permission.playerAdd(null, nameless, "fly"));
         assertTrue(permission.playerHas(null, nameless, "fly"));
         assertTrue(await(memory.getUser(uuid).hasPermission("fly")));
@@ -85,7 +90,7 @@ class ServiceListenerTest {
         register(Permission.class, permission, ranks, ServicePriority.Normal);
         register(Chat.class, new PrefixesChat(permission), ranks, ServicePriority.Normal);
         listen();
-        assertCombined("Ranks (Vault)");
+        assertCombined();
     }
 
     @Test
@@ -94,7 +99,7 @@ class ServiceListenerTest {
         register(Chat.class, new PrefixesChat(permission), ranks, ServicePriority.Normal);
         register(Permission.class, permission, ranks, ServicePriority.Normal);
         listen();
-        assertCombined("Ranks (Vault)");
+        assertCombined();
     }
 
     @Test
@@ -112,12 +117,13 @@ class ServiceListenerTest {
         assertPrefixesAndPermissions(registrations.getFirst().getProvider());
     }
 
-    private void assertCombined(final String name) {
+    private void assertCombined() {
         final var registrations = server.getServicesManager()
                 .getRegistrations(PermissionController.class).stream()
                 .toList();
         assertEquals(
-                List.of(name), registrations.stream().map(registration -> registration.getProvider().getName()).toList()
+                List.of("Ranks (Vault)"),
+                registrations.stream().map(registration -> registration.getProvider().getName()).toList()
         );
         assertPrefixesAndPermissions(registrations.getFirst().getProvider());
         assertEquals(

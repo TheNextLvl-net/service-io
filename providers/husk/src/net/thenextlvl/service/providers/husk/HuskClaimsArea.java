@@ -21,6 +21,7 @@ record HuskClaimsArea(Claim claim, World world) implements Area {
     public String getId() {
         final var near = claim.getRegion().getNearCorner();
         final var far = claim.getRegion().getFarCorner();
+        // jpm-ignore lint/suspicious/ObsoleteApiUsage: another format would change the IDs of existing claims
         return "%s:%s,%s:%s,%s"
                 .formatted(world.getName(), near.getBlockX(), near.getBlockZ(), far.getBlockX(), far.getBlockZ());
     }

@@ -21,12 +21,15 @@ import java.util.Set;
  * diagnostics.register(scenario);
  * diagnostics.run(Selection.all()).fork();
  * }</pre>
+ *
+ * @since 3.0.0
  */
 public interface Diagnostics {
     /**
      * Creates an empty registry.
      *
      * @return a new registry
+     * @since 3.0.0
      */
     @Contract(value = "-> new", pure = true)
     static Diagnostics create() {
@@ -39,6 +42,7 @@ public interface Diagnostics {
      * @param scenario the scenario
      * @return removes the scenario again
      * @throws IllegalArgumentException if a scenario with the same subject and name is registered
+     * @since 3.0.0
      */
     Registration register(Scenario scenario);
 
@@ -47,6 +51,7 @@ public interface Diagnostics {
      *
      * @param scenario the scenario
      * @return whether it was registered
+     * @since 3.0.0
      */
     boolean unregister(Scenario scenario);
 
@@ -55,6 +60,7 @@ public interface Diagnostics {
      *
      * @param subject the subject
      * @return how many scenarios were removed
+     * @since 3.0.0
      */
     int unregisterSubject(String subject);
 
@@ -62,6 +68,7 @@ public interface Diagnostics {
      * Returns the registered scenarios in registration order.
      *
      * @return a snapshot of the scenarios
+     * @since 3.0.0
      */
     @Contract(pure = true)
     List<Scenario> scenarios();
@@ -71,6 +78,7 @@ public interface Diagnostics {
      *
      * @param selection the selection
      * @return a snapshot of the selected scenarios
+     * @since 3.0.0
      */
     @Contract(pure = true)
     List<Scenario> scenarios(Selection selection);
@@ -79,6 +87,7 @@ public interface Diagnostics {
      * Returns the subjects of the registered scenarios in registration order.
      *
      * @return a snapshot of the subjects
+     * @since 3.0.0
      */
     @Contract(pure = true)
     Set<String> subjects();
@@ -88,6 +97,7 @@ public interface Diagnostics {
      *
      * @param sink the sink
      * @return removes the sink again
+     * @since 3.0.0
      */
     Registration addSink(ReportSink sink);
 
@@ -97,6 +107,7 @@ public interface Diagnostics {
      * @param selection which scenarios to evaluate
      * @return an effect producing the report of the run
      * @see #run(Selection, RunOptions, ReportSink)
+     * @since 3.0.0
      */
     @CheckReturnValue
     @Contract(value = "_ -> new", pure = true)
@@ -109,6 +120,7 @@ public interface Diagnostics {
      * @param options   how to evaluate them
      * @return an effect producing the report of the run
      * @see #run(Selection, RunOptions, ReportSink)
+     * @since 3.0.0
      */
     @CheckReturnValue
     @Contract(value = "_, _ -> new", pure = true)
@@ -129,6 +141,7 @@ public interface Diagnostics {
      * @param options   how to evaluate them
      * @param sink      an additional sink for this run only
      * @return an effect producing the report of the run
+     * @since 3.0.0
      */
     @CheckReturnValue
     @Contract(value = "_, _, _ -> new", pure = true)
@@ -138,6 +151,7 @@ public interface Diagnostics {
      * Returns the scenarios that are running right now, in any run, including those that are cleaning up.
      *
      * @return a snapshot of the running scenarios
+     * @since 3.0.0
      */
     @Contract(pure = true)
     List<Scenario> running();
@@ -153,6 +167,7 @@ public interface Diagnostics {
      * @param timeout how long to wait at most
      * @return the scenarios still running when the time ran out or the calling thread was interrupted; empty if
      * every scenario finished and was reported
+     * @since 3.0.0
      */
     List<Scenario> awaitIdle(Duration timeout);
 }
