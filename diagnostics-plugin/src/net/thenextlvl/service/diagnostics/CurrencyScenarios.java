@@ -30,19 +30,25 @@ final class CurrencyScenarios {
                     final var found = Expect.present(provider.getCurrency(name), "getCurrency('" + name + "')");
                     Expect.equal(currency, found, "currency found by name");
                     Expect.equal(currency, provider.getDefaultCurrency(), "default currency read again");
-                    Expect.that(provider.getCurrencies().contains(currency), "getCurrencies() does not contain the default currency");
+                    Expect.that(provider.getCurrencies().contains(currency),
+                            "getCurrencies() does not contain the default currency");
                     scope.note(provider.getCurrencies().size() + " currency/currencies");
                 })
                 .check("currency details", scope -> {
                     final var currency = provider.getDefaultCurrency();
                     scope.note("symbol: " + currency.getSymbol().map(Checks::plain).orElse("not provided"));
                     final var digits = currency.getFractionalDigits();
-                    scope.note("fractional digits: " + (digits.isPresent() ? String.valueOf(digits.getAsInt()) : "unlimited"));
-                    scope.note("singular: " + currency.getDisplayNameSingular(Locale.US).map(Checks::plain).orElse("not provided"));
-                    scope.note("plural: " + currency.getDisplayNamePlural(Locale.US).map(Checks::plain).orElse("not provided"));
+                    scope.note("fractional digits: "
+                            + (digits.isPresent() ? String.valueOf(digits.getAsInt()) : "unlimited"));
+                    scope.note("singular: "
+                            + currency.getDisplayNameSingular(Locale.US).map(Checks::plain).orElse("not provided"));
+                    scope.note("plural: "
+                            + currency.getDisplayNamePlural(Locale.US).map(Checks::plain).orElse("not provided"));
                     scope.note("start, min and max balance: " + describe(currency.getStartBalance()) + ", "
                             + describe(currency.getMinBalance()) + ", " + describe(currency.getMaxBalance()));
-                    scope.note("format(1234.56): " + Checks.plain(currency.format(new BigDecimal("1234.56"), Locale.US)));
+                    scope.note(
+                            "format(1234.56): " + Checks.plain(currency.format(new BigDecimal("1234.56"), Locale.US))
+                    );
                 })
                 .build();
     }

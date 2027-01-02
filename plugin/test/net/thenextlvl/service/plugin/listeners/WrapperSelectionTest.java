@@ -3,6 +3,7 @@ package net.thenextlvl.service.plugin.listeners;
 import dev.nonswag.effect.Effect;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
+import net.milkbowl.vault.chat.Chat;
 import net.milkbowl.vault.economy.Economy;
 import net.milkbowl.vault2.chat.ChatUnlocked;
 import net.milkbowl.vault2.permission.Permission;
@@ -44,7 +45,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @NullMarked
 class WrapperSelectionTest {
-    private static final Class<net.milkbowl.vault2.economy.Economy> UNLOCKED = net.milkbowl.vault2.economy.Economy.class;
+    private static final Class<net.milkbowl.vault2.economy.Economy> UNLOCKED =
+            net.milkbowl.vault2.economy.Economy.class;
 
     private boolean enabled = true;
     private final OfflinePlayer alice = Fakes.player("Alice");
@@ -115,7 +117,9 @@ class WrapperSelectionTest {
     void keepsWrappersThatDoNotChange() {
         add(controller);
         final var before = wrappers(UNLOCKED).getFirst();
-        add(new Service<>(BankController.class, Fakes.fake(BankController.class, "bank", Map.of("getName", arguments -> "Bank"))));
+        add(new Service<>(
+                BankController.class, Fakes.fake(BankController.class, "bank", Map.of("getName", arguments -> "Bank"))
+        ));
         assertSame(before, wrappers(UNLOCKED).getFirst());
     }
 
@@ -135,19 +139,26 @@ class WrapperSelectionTest {
         final var memory = new MemoryPermissions(plugin);
         final var ranks = new RanksPermission(memory, alice);
         final var permission = new Service<>(net.milkbowl.vault.permission.Permission.class, ranks);
-        final var chat = new Service<net.milkbowl.vault.chat.Chat>(net.milkbowl.vault.chat.Chat.class, new PrefixesChat(ranks));
-        final var permissions = new Service<PermissionController>(PermissionController.class, memory);
+        final var chat = new Service<>(Chat.class, new PrefixesChat(ranks));
+        final var permissions = new Service<>(PermissionController.class, memory);
         final Class<?> unlockedPermission = Permission.class;
         final Class<?> unlockedChat = net.milkbowl.vault2.chat.Chat.class;
-        final var current = new Service<>(PermissionUnlocked.class, Fakes.fake(PermissionUnlocked.class, "current", Map.of("getName", arguments -> "Ranks")));
-        final var currentChat = new Service<>(ChatUnlocked.class, Fakes.fake(ChatUnlocked.class, "chat", Map.of("getName", arguments -> "Ranks")));
-        inAnyOrder(List.of(permissions), Set.of(permission.type(), chat.type(), unlockedPermission, unlockedChat, PermissionUnlocked.class, ChatUnlocked.class));
-        inAnyOrder(List.of(permission, chat), Set.of(PermissionController.class, unlockedPermission, unlockedChat, PermissionUnlocked.class, ChatUnlocked.class));
-        inAnyOrder(List.of(permissions, permission, chat), Set.of(unlockedPermission, unlockedChat, PermissionUnlocked.class, ChatUnlocked.class));
+        final var current = new Service<>(PermissionUnlocked.class,
+                Fakes.fake(PermissionUnlocked.class, "current", Map.of("getName", arguments -> "Ranks")));
+        final var currentChat = new Service<>(
+                ChatUnlocked.class, Fakes.fake(ChatUnlocked.class, "chat", Map.of("getName", arguments -> "Ranks"))
+        );
+        inAnyOrder(List.of(permissions), Set.of(permission.type(), chat.type(), unlockedPermission, unlockedChat,
+                PermissionUnlocked.class, ChatUnlocked.class));
+        inAnyOrder(List.of(permission, chat), Set.of(PermissionController.class, unlockedPermission, unlockedChat,
+                PermissionUnlocked.class, ChatUnlocked.class));
+        inAnyOrder(List.of(permissions, permission, chat),
+                Set.of(unlockedPermission, unlockedChat, PermissionUnlocked.class, ChatUnlocked.class));
         final var legacy = new Service<>(Permission.class, new LegacyUnlockedPermission());
         inAnyOrder(List.of(current, currentChat), Set.of(PermissionController.class, permission.type(), chat.type()));
         inAnyOrder(List.of(legacy), Set.of(PermissionController.class, permission.type(), PermissionUnlocked.class));
-        inAnyOrder(List.of(current, currentChat, legacy), Set.of(PermissionController.class, permission.type(), chat.type()));
+        inAnyOrder(List.of(current, currentChat, legacy),
+                Set.of(PermissionController.class, permission.type(), chat.type()));
         inAnyOrder(List.of(currentChat), Set.of(PermissionController.class, chat.type()));
         for (final var order : orders(List.of(permission, currentChat))) {
             order.forEach(this::add);
@@ -157,7 +168,8 @@ class WrapperSelectionTest {
             assertEquals(Set.of(), wrapped());
         }
         inAnyOrder(List.of(current, permission), Set.of(PermissionController.class, unlockedPermission));
-        inAnyOrder(List.of(permissions, current, currentChat), Set.of(permission.type(), chat.type(), unlockedPermission, unlockedChat));
+        inAnyOrder(List.of(permissions, current, currentChat),
+                Set.of(permission.type(), chat.type(), unlockedPermission, unlockedChat));
     }
 
     @Test
@@ -175,10 +187,10 @@ class WrapperSelectionTest {
         final var legacy = new LegacyUnlockedPermission();
         add(new Service<>(Permission.class, legacy));
         final var vaultPermission = wrappers(net.milkbowl.vault.permission.Permission.class).getFirst();
-        assertFalse(vaultPermission.playerHas((String) null, alice, "ranks.fly"));
-        assertTrue(vaultPermission.playerAdd((String) null, alice, "ranks.fly"));
+        assertFalse(vaultPermission.playerHas(null, alice, "ranks.fly"));
+        assertTrue(vaultPermission.playerAdd(null, alice, "ranks.fly"));
         assertEquals(Set.of("ranks.fly"), legacy.nodes);
-        assertTrue(vaultPermission.playerHas((String) null, alice, "ranks.fly"));
+        assertTrue(vaultPermission.playerHas(null, alice, "ranks.fly"));
     }
 
     private void inAnyOrder(final List<? extends Service<?>> services, final Set<Class<?>> expected) {
@@ -197,7 +209,7 @@ class WrapperSelectionTest {
         for (final var first : services) {
             final var others = services.stream().filter(service -> service != first).toList();
             for (final var rest : orders(others)) {
-                final var order = new ArrayList<Service<?>>(rest);
+                final var order = new ArrayList<>(rest);
                 order.addFirst(first);
                 orders.add(order);
             }

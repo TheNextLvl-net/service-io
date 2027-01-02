@@ -22,8 +22,12 @@ final class FancySkins {
      */
     static SkinData write(final Skin skin) {
         final var json = new String(Base64.getDecoder().decode(skin.value()), StandardCharsets.UTF_8);
-        final var texture = JsonParser.parseString(json).getAsJsonObject().getAsJsonObject("textures").getAsJsonObject("SKIN");
+        final var texture = JsonParser.parseString(json)
+                .getAsJsonObject()
+                .getAsJsonObject("textures")
+                .getAsJsonObject("SKIN");
         final var slim = texture.has("metadata") && texture.getAsJsonObject("metadata").has("model");
-        return new SkinData(texture.get("url").getAsString(), slim ? SkinVariant.SLIM : SkinVariant.AUTO, skin.value(), skin.signature());
+        return new SkinData(texture.get("url").getAsString(), slim ? SkinVariant.SLIM : SkinVariant.AUTO, skin.value(),
+                skin.signature());
     }
 }

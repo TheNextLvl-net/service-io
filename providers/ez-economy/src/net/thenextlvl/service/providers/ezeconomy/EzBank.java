@@ -149,8 +149,10 @@ final class EzBank extends AbstractAccount implements Bank, BankMembers {
         return EzStorage.get(controller.plugin());
     }
 
-    private Effect<TransactionResult> change(final BigDecimal amount, final Currency currency, final TransactionType type) {
-        return Effect.<TransactionResult>defer(() -> {
+    private Effect<TransactionResult> change(
+            final BigDecimal amount, final Currency currency, final TransactionType type
+    ) {
+        return Effect.defer(() -> {
             if (!EzStorage.isRepresentable(amount))
                 return Effect.succeed(TransactionResult.refused(Status.INVALID_AMOUNT, currency, amount));
             return announce(amount, type).flatMap(event -> event.isCancelled()
@@ -167,7 +169,9 @@ final class EzBank extends AbstractAccount implements Bank, BankMembers {
         });
     }
 
-    private TransactionResult denied(final BankPreTransactionEvent event, final BigDecimal amount, final Currency currency) {
+    private TransactionResult denied(
+            final BankPreTransactionEvent event, final BigDecimal amount, final Currency currency
+    ) {
         final var result = TransactionResult.refused(Status.DENIED, currency, amount);
         return event.getCancelReason() != null ? result.withMessage(event.getCancelReason()) : result;
     }
@@ -179,10 +183,13 @@ final class EzBank extends AbstractAccount implements Bank, BankMembers {
     private Effect<TransactionResult> conclude(final TransactionResult result, final TransactionType type) {
         if (!result.successful()) return Effect.succeed(result);
         final var after = result.balance().orElseThrow();
-        final var before = type == TransactionType.BANK_DEPOSIT ? after.subtract(result.amount()) : after.add(result.amount());
+        final var before = type == TransactionType.BANK_DEPOSIT
+                ? after.subtract(result.amount())
+                : after.add(result.amount());
         return Effect.sync(() -> {
             controller.plugin().getServer().getPluginManager().callEvent(
-                    new BankPostTransactionEvent(name, null, result.amount(), type, true, before, after));
+                    new BankPostTransactionEvent(name, null, result.amount(), type, true, before, after)
+            );
             return result;
         }).recover(ignored -> result);
     }

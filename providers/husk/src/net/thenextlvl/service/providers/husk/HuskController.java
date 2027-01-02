@@ -99,7 +99,8 @@ abstract class HuskController implements ProtectionController, Areas {
     @Override
     public boolean canInteract(final @Nullable Entity entity, final Entity interacted) {
         if (interacted instanceof Player) return true;
-        final var container = interacted instanceof ArmorStand || interacted instanceof Vehicle && interacted instanceof InventoryHolder;
+        final var container = interacted instanceof ArmorStand
+                || interacted instanceof Vehicle && interacted instanceof InventoryHolder;
         return isAllowed(player(entity), "entity_interact", interacted.getLocation())
                 && (!container || isAllowed(player(entity), "container_open", interacted.getLocation()));
     }

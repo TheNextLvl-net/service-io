@@ -49,7 +49,9 @@ public final class Placeholders {
      * @return the component
      * @since 3.0.0
      */
-    public static Component parseRelational(final String text, final Player player, final Player other, final TagResolver... tags) {
+    public static Component parseRelational(
+            final String text, final Player player, final Player other, final TagResolver... tags
+    ) {
         return parse(text, player, other, tags);
     }
 
@@ -88,7 +90,10 @@ public final class Placeholders {
         return tags.build();
     }
 
-    private static Component parse(final String text, @Nullable final OfflinePlayer player, @Nullable final Player other, final TagResolver... tags) {
+    private static Component parse(
+            final String text, @Nullable final OfflinePlayer player,
+            @Nullable final Player other, final TagResolver... tags
+    ) {
         final var placeholders = TagResolver.builder();
         final var prepared = prepare(text, player, other, placeholders);
         final var resolver = placeholders.resolvers(tags).build();
@@ -98,9 +103,12 @@ public final class Placeholders {
                 : MiniMessage.miniMessage().deserialize(prepared, resolver);
     }
 
-    private static String prepare(final String text, @Nullable final OfflinePlayer player, @Nullable final Player other, final TagResolver.Builder tags) {
+    private static String prepare(
+            final String text, @Nullable final OfflinePlayer player,
+            @Nullable final Player other, final TagResolver.Builder tags
+    ) {
         var prepared = text;
-        for (final var controller : Services.all(PlaceholderController.class))
+        for (final var controller : Services.all(PlaceholderController.class).toList())
             prepared = controller.prepare(prepared, player, other, tags);
         return prepared;
     }

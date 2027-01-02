@@ -41,7 +41,9 @@ final class EzStorage {
      * Refuses a change that is too small to make a difference to a very high balance, or that would exceed what a
      * double can hold.
      */
-    static Optional<TransactionResult> refuseUnnoticeable(final double balance, final BigDecimal amount, final Currency currency) {
+    static Optional<TransactionResult> refuseUnnoticeable(
+            final double balance, final BigDecimal amount, final Currency currency
+    ) {
         final var value = amount.doubleValue();
         return balance + value == balance || balance - value == balance || !Double.isFinite(balance + value)
                 ? Optional.of(TransactionResult.refused(Status.LIMIT_REACHED, currency, amount))
@@ -57,7 +59,9 @@ final class EzStorage {
                 throw new IllegalStateException("EzEconomy could not write its files");
             return TransactionResult.success(currency, amount, BigDecimal.valueOf(result.getBalance()));
         }
-        if (withdrawal && result.getBalance() < amount.doubleValue() && !STORAGE_FAILURE.equals(result.getFailureReason()))
+        if (withdrawal
+                && result.getBalance() < amount.doubleValue()
+                && !STORAGE_FAILURE.equals(result.getFailureReason()))
             return TransactionResult.refused(Status.INSUFFICIENT_FUNDS, currency, amount);
         throw new IllegalStateException("EzEconomy could not complete a transaction: " + result.getFailureReason());
     }

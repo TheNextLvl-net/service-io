@@ -130,7 +130,9 @@ public final class Integrity {
     private static final String USER_AGENT = "service-io-integrity (https://github.com/TheNextLvl-net/service-io)";
     private static final String FILL = "https://fill.papermc.io/v3/projects/%s/versions/%s/builds/%s";
     private static final String FOLIA = "26.3@31";
-    private static final List<String> SERVICES = List.of("economy", "bank", "permission", "character", "hologram", "protection", "block-log", "placeholder");
+    private static final List<String> SERVICES = List.of(
+            "economy", "bank", "permission", "character", "hologram", "protection", "block-log", "placeholder"
+    );
 
     private static final Plugin VIA_VERSION = new Plugin("ViaVersion", "ViaVersion-5.13.3-SNAPSHOT-1185.jar",
             "https://cdn.modrinth.com/data/P1OZGk5p/versions/1pHnnvih/ViaVersion-5.13.3-SNAPSHOT.jar", "SHA-512",
@@ -156,7 +158,8 @@ public final class Integrity {
     private static final Plugin DECENT_HOLOGRAMS = new Plugin("DecentHolograms", "DecentHolograms-2.10.2.jar",
             "https://cdn.modrinth.com/data/w02MKsTg/versions/fbE7wARc/DecentHolograms-2.10.2.jar", "SHA-512",
             "f2247802a175cf0c71f0e069ab4c3b2ff2aba683051e474ff54f2ad3ea08da5156de7e11f768087fadbf7bdeac491b5935b2ebb2f4d8fc9f48b3df41558936ce");
-    private static final Plugin FANCY_HOLOGRAMS_3 = new Plugin("FancyHolograms", "FancyHolograms-3.0.0-SNAPSHOT.101.jar",
+    private static final Plugin FANCY_HOLOGRAMS_3 = new Plugin("FancyHolograms",
+            "FancyHolograms-3.0.0-SNAPSHOT.101.jar",
             "https://cdn.modrinth.com/data/5QNgOj66/versions/4Cv7UPLf/FancyHolograms-3.0.0-SNAPSHOT.101.jar", "SHA-512",
             "bd9fb49e379e1ea7f2086ae0350ecaceda037b7da236e972793a45f18e08b69e8d4da137e3ec96c2a8009b76599d89ab8bc726bb2a10cf696ac50e13867f91a4");
     private static final Plugin FANCY_HOLOGRAMS_2 = new Plugin("FancyHolograms", "FancyHolograms-2.13.0.jar",
@@ -172,7 +175,8 @@ public final class Integrity {
             "https://cdn.modrinth.com/data/ptXUpAzg/versions/JYbzWCF3/customnpcs-1.9.0-pre1-all.jar", "SHA-512",
             "7b5406fa6166a987c32c7d40b3b3844217845d2f070ff6bf701ab82a710136be6bafce4d6d97e073f5dd727827626febfb3c70e155b5734322a6ed0bb718678b");
     private static final Plugin ILLUSION = new Plugin("Illusion", "illusion-plugin-3.0.18.jar",
-            "https://repo.travja.dev/snapshots/studio/magemonkey/illusion-plugin/3.0.18-SNAPSHOT/illusion-plugin-3.0.18-20261003.033325-1.jar", "SHA-512",
+            "https://repo.travja.dev/snapshots/studio/magemonkey/illusion-plugin/3.0.18-SNAPSHOT/illusion-plugin-3.0.18-20261003.033325-1.jar",
+            "SHA-512",
             "748ddca40febeb170e09fbe088affbce0c4ed5a44510c7620364af2c65069a31f2de67fd73aba61b8b1d8bc160a6c753e5f61c83d97c5843efe859703f8623fe");
     private static final Plugin GHOLO = new Plugin("GHolo", "GHolo-2.7.0.jar",
             "https://cdn.modrinth.com/data/3jCj3ElB/versions/NwMrO0Y3/GHolo-2.7.0.jar", "SHA-512",
@@ -184,8 +188,8 @@ public final class Integrity {
             "https://cdn.modrinth.com/data/HYKaKraK/versions/qayhOCO2/packetevents-spigot-2.15.1.jar", "SHA-512",
             "778350591da94d0bfe81641310a0707c66d5965dd42af65f92ceaedd079266c40a79afb3736968e18bd045b578fce79f692663cff69438e0d00fc945dd8545ae");
     private static final Plugin HOLOGRAMS = new Plugin("Holograms", "holograms-1.5.5-all.jar",
-            "https://hangarcdn.papermc.io/plugins/TheNextLvl/Holograms/versions/1.5.5/PAPER/holograms-1.5.5-all.jar", "SHA-256",
-            "296e3d546d409928f0e67a017049310ce8be439712315620153754cc833f4586");
+            "https://hangarcdn.papermc.io/plugins/TheNextLvl/Holograms/versions/1.5.5/PAPER/holograms-1.5.5-all.jar",
+            "SHA-256", "296e3d546d409928f0e67a017049310ce8be439712315620153754cc833f4586");
     private static final Plugin ICONOMY_REVAMPED = new Plugin("iConomyRevamped", "iConomyRevamped-0.2.0.jar",
             "https://cdn.modrinth.com/data/nGkruLst/versions/OJoKJMbE/iConomyRevamped-0.2.0.jar", "SHA-512",
             "3c8bc7afdcaf49d4c22e378b499937b7a99313912de16ac927b59158e0f2028bbca13c5f349835dc47d2d9679d9bebaf8378d2945b5bdac34b4ce17854606a00");
@@ -207,9 +211,9 @@ public final class Integrity {
     private static final Plugin Z_ESSENTIALS = new Plugin("zEssentials", "zEssentials-1.0.4.0.jar",
             "https://cdn.modrinth.com/data/B8ICgd4I/versions/ysPJuAAK/zEssentials-1.0.4.0.jar", "SHA-512",
             "c7377d013e20618f8556e4aaf258e726dc3dff4ac744eccc5e60174990b40d8e538f24d41121484bd6f35f94deba7890d831c38e51747de18a56a087e19c24b4");
-    private static final Plugin OPEN_ECO = new Plugin("openeco", "OpenEco-1.8.0-snapshot.jar",
-            "https://cdn.modrinth.com/data/ygCWx7VX/versions/HeBlxneg/OpenEco-1.8.0-snapshot.jar", "SHA-512",
-            "78e4b9590990d9154fcc8adc612e9614a6733a341ceb9bd72740932e5f58d6fde27ad2a8936ccc8db6306654580c39d788633aa7268cac0ffcd342fd32dc413f");
+    private static final Plugin OPEN_ECO = new Plugin("openeco", "OpenEco-1.8.0.jar",
+            "https://cdn.modrinth.com/data/ygCWx7VX/versions/kd9XokfP/OpenEco-1.8.0.jar", "SHA-512",
+            "e26cc2b2ecaf96a2c72644ef3f273d2f7749e5b399c744988da49a434ce04d7f9a3971e93ab4fd6dedbed16bcc460cd2fb3975af113f6db8141d37017edd27ec");
     private static final Plugin TOTAL_ECONOMY = new Plugin("TotalEconomy", "TotalEconomyPaper-1.4.0.jar",
             "https://cdn.modrinth.com/data/RHwfNWap/versions/q1ToVksg/TotalEconomyPaper-1.4.0.jar", "SHA-512",
             "f02488eb317f4086c6824cdeb8f4d93d0b984e85b11166f111e69636bd829f8d951e23bf85089f9965b53ef95ed7e4c41c9882a342973603f246228cbe12604e");
@@ -217,11 +221,11 @@ public final class Integrity {
             "https://jitpack.io/com/github/Emibergo02/RedisEconomy/a1be908588/RedisEconomy-a1be908588.jar", "SHA-256",
             "53cc206e7265656bf197a8ee7c4785ffa3ba508303c58018317ec65daaa30d2c");
     private static final Plugin REDIS = new Plugin("Redis", "embedded-redis-1.4.4.jar",
-            "https://repo1.maven.org/maven2/com/github/codemonstur/embedded-redis/1.4.4/embedded-redis-1.4.4.jar", "SHA-256",
-            "b56845f0a81aa0b6a0c32a309e69081ee7bdeadba9efff6374b0fe9af230db63");
+            "https://repo1.maven.org/maven2/com/github/codemonstur/embedded-redis/1.4.4/embedded-redis-1.4.4.jar",
+            "SHA-256", "b56845f0a81aa0b6a0c32a309e69081ee7bdeadba9efff6374b0fe9af230db63");
     private static final Plugin MARIADB = new Plugin("MariaDB", "mariaDB4j-db-linux64-11.4.5.jar",
-            "https://repo1.maven.org/maven2/ch/vorburger/mariaDB4j/mariaDB4j-db-linux64/11.4.5/mariaDB4j-db-linux64-11.4.5.jar", "SHA-256",
-            "5c6dcab86a79b6cd6b8957ce48a66a97312150ee86fab8ae658495ab09841854");
+            "https://repo1.maven.org/maven2/ch/vorburger/mariaDB4j/mariaDB4j-db-linux64/11.4.5/mariaDB4j-db-linux64-11.4.5.jar",
+            "SHA-256", "5c6dcab86a79b6cd6b8957ce48a66a97312150ee86fab8ae658495ab09841854");
     private static final Plugin THE_NEW_ECONOMY = new Plugin("TheNewEconomy", "TNE-Paper-0.1.5.4.jar",
             "https://cdn.modrinth.com/data/Efl59CYI/versions/FbRkuDWf/TNE-Paper-0.1.5.4.jar", "SHA-512",
             "6ba0ae82c0955102d64e66273317cdd2c05eb35eea1215415c5bef5d183b2fc94318622ef53f5fc30fe0a04ff8f74a0d0ec88a9483ae742889bc44b861bfec70");
@@ -249,10 +253,12 @@ public final class Integrity {
             "https://github.com/TownyAdvanced/Towny/releases/download/0.103.3.1/towny-0.103.3.1.jar", "SHA-512",
             "575bd14d6f2a727186bcdbb3bc0fb7822d26164133ce20903e96b6bfd041fe4c748ee193ca13a2da9b730dc08880dff4a0a165661199c521c55b48d5ccf5ede9");
     private static final Plugin RED_PROTECT = new Plugin("RedProtect", "RedProtect-8.2.0-b48.jar",
-            "https://github.com/FabioZumbi12/RedProtect/releases/download/SNAPSHOT-b48/RedProtect-SNAPSHOT-b48.jar", "SHA-512",
+            "https://github.com/FabioZumbi12/RedProtect/releases/download/SNAPSHOT-b48/RedProtect-SNAPSHOT-b48.jar",
+            "SHA-512",
             "8bcdc9999cf952c5aa851b50d64811eeace6c91fcbdb6320a52b27724116bb1a6541b4c8239c8686019a4d22500ed04383b8e86f96032a4aa14b55b248a6f30e");
     private static final Plugin SUPERIOR_SKYBLOCK = new Plugin("SuperiorSkyblock2", "SuperiorSkyblock2-2026.4.jar",
-            "https://hub.bg-software.com/job/SuperiorSkyblock2%20-%20Stable%20Builds/12/artifact/target/SuperiorSkyblock2-2026.4.jar", "SHA-512",
+            "https://hub.bg-software.com/job/SuperiorSkyblock2%20-%20Stable%20Builds/12/artifact/target/SuperiorSkyblock2-2026.4.jar",
+            "SHA-512",
             "29d39dcba810cf9fcad1fef647997a1454c52015bf5aef172b2ae0ed90ab5900d0cf4cf43967567e52905c834825e6ba9ece5851ade0114ba785665cdd1b154e");
     private static final Plugin BOLT = new Plugin("Bolt", "Bolt-1.2.37.jar",
             "https://cdn.modrinth.com/data/YqbUofZE/versions/oWPMxWDV/Bolt-1.2.37.jar", "SHA-512",
@@ -282,10 +288,12 @@ public final class Integrity {
             "https://cdn.modrinth.com/data/uVMG0MzO/versions/zHaZGHXh/IridiumSkyblock-4.1.10%20Beta2.jar", "SHA-512",
             "f5ee29cd7e755cfc246a0f08a62fdce71318e804b4864cd600601112616ac837f724892b8909d711d086d70a49932bf54e7c1d70cfe556fd109d5b73ed2eb856");
     private static final Plugin HUSK_CLAIMS = new Plugin("HuskClaims", "huskclaims-bukkit-1.5.10.jar",
-            "https://repo.william278.net/releases/net/william278/huskclaims/huskclaims-bukkit/1.5.10/huskclaims-bukkit-1.5.10.jar", "SHA-512",
+            "https://repo.william278.net/releases/net/william278/huskclaims/huskclaims-bukkit/1.5.10/huskclaims-bukkit-1.5.10.jar",
+            "SHA-512",
             "24ed293ffdf74a5af1319707740be321a8dc4afadfb5d7e6e05d070e0da5ca955ae65996ae08dcf483d0526109357f74aaab38cbc6e97bbf9a8ef2695fce74a6");
     private static final Plugin HUSK_TOWNS = new Plugin("HuskTowns", "husktowns-bukkit-3.1.4.jar",
-            "https://repo.william278.net/releases/net/william278/husktowns/husktowns-bukkit/3.1.4/husktowns-bukkit-3.1.4.jar", "SHA-512",
+            "https://repo.william278.net/releases/net/william278/husktowns/husktowns-bukkit/3.1.4/husktowns-bukkit-3.1.4.jar",
+            "SHA-512",
             "61c8cc2e488e57558b0e4192bd6fca8bd2a8248f006120c8010d2f954ce994dfc359ee02f82686da54c1cf4a3024c50785c9454155cdef0d09df4aa4044e1abe");
     private static final Plugin LWC = new Plugin("LWC", "lwc-2.5.0.jar",
             "https://repo.codemc.org/repository/maven-public/com/griefcraft/lwc/2.5.0/lwc-2.5.0.jar", "SHA-512",
@@ -304,16 +312,20 @@ public final class Integrity {
             "316b20b4d48cbec6a6ab61e508c09a18efa6c09d5d18646c2d8bdd0d433b78f7a4aa4f6a75fbac8a5b046dd0e54d028813ceea7764e35bb5e014c85030ca1421");
 
     private static final Map<String, List<Plugin>> PROFILES = profiles();
-    private static final List<String> DEFAULT_PROFILES = List.of("default", "legacy", "holograms", "packet-holograms", "decent-holograms", "custom-npcs",
-            "protection", "islands", "claims", "iridium-skyblock", "block-logs",
+    private static final List<String> DEFAULT_PROFILES = List.of("default", "legacy", "holograms", "packet-holograms",
+            "decent-holograms", "custom-npcs", "protection", "islands", "claims", "iridium-skyblock", "block-logs",
             "essentials", "excellent-economy", "player-points", "ez-economy", "z-essentials", "open-eco", "banks",
             "redis-economy", "total-economy", "vaultunlocked-2.15");
-    private static final Map<String, Backend> BACKENDS = Map.of("redis-economy", Backend.REDIS, "total-economy", Backend.MARIADB);
-    private static final Map<String, String> PAPER = Map.of("block-logs", "26.3@278", "iridium-skyblock", "26.3@278", "decent-holograms", "26.3@278", "custom-npcs", "26.3@278");
+    private static final Map<String, Backend> BACKENDS = Map.of(
+            "redis-economy", Backend.REDIS, "total-economy", Backend.MARIADB
+    );
+    private static final Map<String, String> PAPER = Map.of("block-logs", "26.3@278", "iridium-skyblock", "26.3@278",
+            "decent-holograms", "26.3@278", "custom-npcs", "26.3@278");
     private static final Duration DATABASE_TIMEOUT = Duration.ofSeconds(30);
 
     private static final Pattern LOCKED_PAPER = Pattern.compile(
-            "\"io\\.papermc\\.paper:paper-api\":\\s*\\{\\s*\"version\":\\s*\"(\\d+(?:\\.\\d+)*)\\.build\\.(\\d+)");
+            "\"io\\.papermc\\.paper:paper-api\":\\s*\\{\\s*\"version\":\\s*\"(\\d+(?:\\.\\d+)*)\\.build\\.(\\d+)"
+    );
     private static final Pattern ANSI = Pattern.compile("\u001B\\[[;\\d]*[A-Za-z]");
     private static final Pattern LOG_PREFIX = Pattern.compile("^\\[[^\\]]*(?:INFO|WARN|ERROR)\\]:? ");
     private static final String BOT_NAME = "ServiceIOBot";
@@ -325,16 +337,20 @@ public final class Integrity {
     private static final Pattern ENABLING = Pattern.compile("\\[[^\\]]+\\] Enabling (.+) v");
     private static final Pattern DISABLING = Pattern.compile("\\[[^\\]]+\\] Disabling (.+) v");
     private static final Pattern PLUGIN_FAILED = Pattern.compile(
-            "(?:Error occurred while enabling (\\S+))|(?:Could not load '[^']*?([^/\\\\']+)\\.jar')");
+            "(?:Error occurred while enabling (\\S+))|(?:Could not load '[^']*?([^/\\\\']+)\\.jar')"
+    );
     private static final Pattern SCENARIO = Pattern.compile(
-            "^(passed|failed|timed out|skipped|cleanup failed) ([a-z-]+): (.+?) / (.+?) \\(([^)]*)\\)(.*)$");
+            "^(passed|failed|timed out|skipped|cleanup failed) ([a-z-]+): (.+?) / (.+?) \\(([^)]*)\\)(.*)$"
+    );
     private static final Pattern STEP = Pattern.compile("^ +- (.+)$");
     private static final Pattern FINISHED = Pattern.compile(
-            "Diagnostics finished in (.+?): (\\d+) passed, (\\d+) with problems, (\\d+) skipped");
+            "Diagnostics finished in (.+?): (\\d+) passed, (\\d+) with problems, (\\d+) skipped"
+    );
     private static final Pattern NOT_COMPLETED = Pattern.compile("The diagnostics could not be completed: (.*)");
     private static final Pattern NONE = Pattern.compile("No diagnostics are registered for (.*)");
     private static final Pattern SERVICE_IO_ERROR = Pattern.compile(
-            "(?:ERROR\\]:? .*(?:ServiceIO|net\\.thenextlvl))|(?:Error occurred while enabling ServiceIO)");
+            "(?:ERROR\\]:? .*(?:ServiceIO|net\\.thenextlvl))|(?:Error occurred while enabling ServiceIO)"
+    );
     private static final Pattern SERVICE_IO_WARNING = Pattern.compile("WARN\\]:? \\[ServiceIO(?:-Diagnostics)?\\]");
     private static final Set<String> KEPT = Set.of("cache", "libraries", "versions");
 
@@ -392,7 +408,9 @@ public final class Integrity {
 
     private static Map<String, List<Plugin>> profiles() {
         final var profiles = new LinkedHashMap<String, List<Plugin>>();
-        profiles.put("default", List.of(LUCKPERMS, PLACEHOLDER_API, MINI_PLACEHOLDERS, CITIZENS, FANCY_NPCS, NPC_PLUGIN, FANCY_HOLOGRAMS_3));
+        profiles.put("default", List.of(
+                LUCKPERMS, PLACEHOLDER_API, MINI_PLACEHOLDERS, CITIZENS, FANCY_NPCS, NPC_PLUGIN, FANCY_HOLOGRAMS_3
+        ));
         profiles.put("decent-holograms", List.of(DECENT_HOLOGRAMS));
         profiles.put("custom-npcs", List.of(CUSTOM_NPCS, ILLUSION));
         profiles.put("legacy", List.of(GROUP_MANAGER, FANCY_HOLOGRAMS_2));
@@ -409,9 +427,11 @@ public final class Integrity {
         profiles.put("banks", List.of(MULTI_BANK, BANK_ACCOUNTS));
         profiles.put("vaultunlocked-2.15", List.of(ICONOMY_REVAMPED));
         profiles.put("open-eco", List.of(OPEN_ECO));
-        profiles.put("protection", List.of(WORLD_EDIT, WORLD_GUARD, GRIEF_PREVENTION, PLOT_SQUARED, TOWNY, RED_PROTECT, BOLT, LWC));
+        profiles.put("protection",
+                List.of(WORLD_EDIT, WORLD_GUARD, GRIEF_PREVENTION, PLOT_SQUARED, TOWNY, RED_PROTECT, BOLT, LWC));
         profiles.put("islands", List.of(SUPERIOR_SKYBLOCK, SKYLLIA, BENTO_BOX));
-        profiles.put("claims", List.of(CMI_LIB, RESIDENCE, SIMPLE_CLAIM_SYSTEM, LAND_CLAIM_PLUGIN, DOMINION, HUSK_CLAIMS, ESSENTIALS, HUSK_TOWNS));
+        profiles.put("claims", List.of(CMI_LIB, RESIDENCE, SIMPLE_CLAIM_SYSTEM, LAND_CLAIM_PLUGIN, DOMINION,
+                HUSK_CLAIMS, ESSENTIALS, HUSK_TOWNS));
         profiles.put("iridium-skyblock", List.of(IRIDIUM_SKYBLOCK));
         profiles.put("block-logs", List.of(CORE_PROTECT, NBT_API, PRISM, HAWKEYE));
         profiles.put("bare", List.of());
@@ -467,7 +487,9 @@ public final class Integrity {
 
     private int run() throws Exception {
         Files.createDirectories(work);
-        try (final var channel = FileChannel.open(work.resolve("integrity.lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+        try (final var channel = FileChannel.open(
+                     work.resolve("integrity.lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE
+             );
              final var lock = channel.tryLock()) {
             if (lock == null) throw new Failure("another integrity run is using " + project.relativize(work));
             return runLocked();
@@ -502,8 +524,11 @@ public final class Integrity {
                 expected.add(VIA_VERSION.name());
             }
             for (final var extra : extraPlugins) plugins.add(resolveExtra(extra));
-            step("Profile", profile + ": " + (plugins.isEmpty() ? "ServiceIO only"
-                    : plugins.stream().map(path -> path.getFileName().toString()).collect(Collectors.joining(", "))));
+            step("Profile", profile + ": "
+                    + (plugins.isEmpty() ? "ServiceIO only"
+                            : plugins.stream()
+                                    .map(path -> path.getFileName().toString())
+                                    .collect(Collectors.joining(", "))));
             prepareServer(plugin, diagnostics, plugins);
             try (final var ignored = BACKENDS.containsKey(profile) ? startBackend(BACKENDS.get(profile)) : null) {
                 results.add(new Run(profile, expected).execute(jar));
@@ -524,7 +549,9 @@ public final class Integrity {
         try (final var files = Files.list(dist)) {
             return files.filter(file -> file.getFileName().toString().endsWith("-bundle.jar"))
                     .max(Comparator.comparing(Integrity::modified))
-                    .orElseThrow(() -> new Failure("no plugin bundle in " + project.relativize(dist) + ", run jpm build"));
+                    .orElseThrow(
+                            () -> new Failure("no plugin bundle in " + project.relativize(dist) + ", run jpm build")
+                    );
         } catch (final NoSuchFileException e) {
             throw new Failure("no " + project.relativize(dist) + " folder, run jpm build");
         }
@@ -532,9 +559,11 @@ public final class Integrity {
 
     private static boolean supportsFolia(final Path plugin) throws IOException {
         try (final var zip = new ZipFile(plugin.toFile())) {
-            final var entry = Optional.ofNullable(zip.getEntry("paper-plugin.yml")).orElseGet(() -> zip.getEntry("plugin.yml"));
+            final var entry = Optional.ofNullable(zip.getEntry("paper-plugin.yml"))
+                    .orElseGet(() -> zip.getEntry("plugin.yml"));
             if (entry == null) return false;
-            return FOLIA_SUPPORTED.matcher(new String(zip.getInputStream(entry).readAllBytes(), StandardCharsets.UTF_8)).find();
+            return FOLIA_SUPPORTED.matcher(new String(zip.getInputStream(entry).readAllBytes(), StandardCharsets.UTF_8))
+                    .find();
         }
     }
 
@@ -557,7 +586,9 @@ public final class Integrity {
         step("Resolving", name + " " + version + " build " + build);
         final var metadata = get(FILL.formatted(name.toLowerCase(Locale.ROOT), version, build));
         final var download = downloadSection(metadata);
-        return download(new Plugin(name, field(download, "name"), field(download, "url"), "SHA-256", field(download, "sha256")));
+        return download(
+                new Plugin(name, field(download, "name"), field(download, "url"), "SHA-256", field(download, "sha256"))
+        );
     }
 
     private Path download(final Plugin plugin) throws IOException, InterruptedException {
@@ -579,7 +610,9 @@ public final class Integrity {
         final var actual = hash(partial, plugin.algorithm());
         if (!actual.equalsIgnoreCase(plugin.hash())) {
             Files.deleteIfExists(partial);
-            throw new Failure(plugin.file() + " has " + plugin.algorithm() + " " + actual + ", expected " + plugin.hash());
+            throw new Failure(
+                    plugin.file() + " has " + plugin.algorithm() + " " + actual + ", expected " + plugin.hash()
+            );
         }
         Files.move(partial, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         return target;
@@ -602,7 +635,8 @@ public final class Integrity {
         execute(source, log, "git", "init", "--quiet");
         execute(source, log, "git", "fetch", "--quiet", "--depth", "1", plugin.url(), plugin.hash());
         execute(source, log, "git", "checkout", "--quiet", "FETCH_HEAD");
-        execute(source, log, source.resolve("gradlew").toString(), "--no-daemon", "--console=plain", ":plotsquared-bukkit:shadowJar");
+        execute(source, log, source.resolve("gradlew").toString(), "--no-daemon", "--console=plain",
+                ":plotsquared-bukkit:shadowJar");
         try (final var jars = Files.list(source.resolve("Bukkit/build/libs"))) {
             final var jar = jars.filter(path -> path.toString().endsWith(".jar")).findFirst()
                     .orElseThrow(() -> new Failure("building " + plugin.name() + " made no jar, see " + log));
@@ -612,7 +646,8 @@ public final class Integrity {
         return target;
     }
 
-    private void execute(final Path folder, final Path log, final String... command) throws IOException, InterruptedException {
+    private void execute(final Path folder, final Path log, final String... command)
+            throws IOException, InterruptedException {
         final var builder = new ProcessBuilder(command).directory(folder.toFile()).redirectErrorStream(true)
                 .redirectOutput(ProcessBuilder.Redirect.appendTo(log.toFile()));
         builder.environment().put("GRADLE_USER_HOME", work.resolve("gradle").toString());
@@ -632,7 +667,8 @@ public final class Integrity {
             return path;
         }
         final var name = source.substring(source.lastIndexOf('/') + 1).replaceAll("[?#].*", "");
-        final var target = Files.createDirectories(work.resolve("extra")).resolve(name.endsWith(".jar") ? name : name + ".jar");
+        final var target = Files.createDirectories(work.resolve("extra"))
+                .resolve(name.endsWith(".jar") ? name : name + ".jar");
         step("Downloading", source + " (not checksum-verified)");
         final var request = HttpRequest.newBuilder(URI.create(source)).header("User-Agent", USER_AGENT)
                 .timeout(Duration.ofMinutes(5)).build();
@@ -733,23 +769,27 @@ public final class Integrity {
                   poolSize: 10
                   tryAgainCount: 3
                 """.formatted(databasePort));
-        return Database.start(work.resolve("database.log"), Map.of(), executable(binaries.resolve("redis-server-6.2.6-v5-linux-amd64")),
-                "--bind", "127.0.0.1", "--port", String.valueOf(databasePort), "--dir", data.toString(), "--save", "");
+        return Database.start(work.resolve("database.log"), Map.of(),
+                executable(binaries.resolve("redis-server-6.2.6-v5-linux-amd64")), "--bind", "127.0.0.1", "--port",
+                String.valueOf(databasePort), "--dir", data.toString(), "--save", "");
     }
 
     private Database startMariaDb(final Path data, final int databasePort) throws IOException, InterruptedException {
         final var root = "ch/vorburger/mariadb4j/mariadb-11.4.5/linux/";
         final var home = unpack(MARIADB, name -> name.equals(root + "bin/mariadbd")
-                || name.startsWith(root + "libs/") || name.startsWith(root + "share/")).resolve(root);
+                || name.startsWith(root + "libs/") || name.startsWith(root + "share/"))
+                .resolve(root);
         final var share = home.resolve("share");
         final var temporary = Files.createDirectories(data.resolve("tmp"));
         final var environment = Map.of("LD_LIBRARY_PATH", home.resolve("libs").toString());
         final var command = List.of(executable(home.resolve("bin").resolve("mariadbd")), "--no-defaults",
-                "--basedir=" + home, "--lc-messages-dir=" + share, "--datadir=" + Files.createDirectories(data.resolve("data")),
-                "--tmpdir=" + temporary);
+                "--basedir=" + home, "--lc-messages-dir=" + share,
+                "--datadir=" + Files.createDirectories(data.resolve("data")), "--tmpdir=" + temporary);
 
         final var setup = new StringBuilder("CREATE DATABASE mysql;\nUSE mysql;\n");
-        for (final var script : List.of("mariadb_system_tables.sql", "mariadb_performance_tables.sql", "mariadb_system_tables_data.sql"))
+        for (final var script : List.of(
+                "mariadb_system_tables.sql", "mariadb_performance_tables.sql", "mariadb_system_tables_data.sql"
+        ))
             setup.append(Files.readString(share.resolve(script))).append('\n');
         final var setupFile = Files.writeString(data.resolve("setup.sql"), setup);
         final var bootstrap = Stream.concat(command.stream(), Stream.of("--bootstrap")).toList();
@@ -783,8 +823,10 @@ public final class Integrity {
                   fractionalDigits: 2
                   startingBalance: 100.00
                 """.formatted(databasePort));
-        final var arguments = Stream.concat(command.stream(), Stream.of("--bind-address=127.0.0.1", "--port=" + databasePort,
-                "--socket=" + temporary.resolve("mariadb.sock"), "--init-file=" + init)).toArray(String[]::new);
+        final var arguments = Stream.concat(command.stream(), Stream.of("--bind-address=127.0.0.1",
+                        "--port=" + databasePort, "--socket=" + temporary.resolve("mariadb.sock"),
+                        "--init-file=" + init))
+                .toArray(String[]::new);
         return Database.start(work.resolve("database.log"), environment, arguments);
     }
 
@@ -804,7 +846,9 @@ public final class Integrity {
         delete(partial);
         Files.createDirectories(partial);
         try (final var zip = new ZipFile(jar.toFile())) {
-            for (final var entry : zip.stream().filter(entry -> !entry.isDirectory() && filter.test(entry.getName())).toList()) {
+            for (final var entry : zip.stream()
+                    .filter(entry -> !entry.isDirectory() && filter.test(entry.getName()))
+                    .toList()) {
                 final var file = partial.resolve(entry.getName()).normalize();
                 if (!file.startsWith(partial))
                     throw new Failure(archive.file() + " contains a file outside of its folder");
@@ -843,32 +887,42 @@ public final class Integrity {
 
             Log.out("  Coverage:");
             for (final var service : SERVICES) {
-                final var scenarios = result.scenarios().stream().filter(scenario -> scenario.service().equals(service)).toList();
+                final var scenarios = result.scenarios().stream()
+                        .filter(scenario -> scenario.service().equals(service))
+                        .toList();
                 if (scenarios.isEmpty()) {
                     Log.out("    " + "%-10s".formatted(service) + " " + Log.dim("no provider installed"));
                     continue;
                 }
-                final var providers = scenarios.stream().map(Scenario::provider).distinct().collect(Collectors.joining(", "));
-                final var counts = scenarios.stream().collect(Collectors.groupingBy(Scenario::status, LinkedHashMap::new, Collectors.counting()));
-                Log.out("    " + "%-10s".formatted(service) + " " + providers + ": " + counts.entrySet().stream()
-                        .map(entry -> paint(entry.getKey(), entry.getValue() + " " + entry.getKey()))
-                        .collect(Collectors.joining(", ")));
+                final var providers = scenarios.stream()
+                        .map(Scenario::provider)
+                        .distinct()
+                        .collect(Collectors.joining(", "));
+                final var counts = scenarios.stream()
+                        .collect(Collectors.groupingBy(Scenario::status, LinkedHashMap::new, Collectors.counting()));
+                Log.out("    " + "%-10s".formatted(service) + " " + providers + ": "
+                        + counts.entrySet().stream()
+                                .map(entry -> paint(entry.getKey(), entry.getValue() + " " + entry.getKey()))
+                                .collect(Collectors.joining(", ")));
             }
 
             Log.out("  Scenarios:");
             if (result.scenarios().isEmpty()) Log.out("    " + Log.dim("(none)"));
             for (final var scenario : result.scenarios()) {
-                Log.out("    " + paint(scenario.status(), "%-14s".formatted(scenario.status())) + " " + scenario.service()
-                        + ": " + scenario.provider() + " / " + Log.bold(scenario.name()) + " "
+                Log.out("    " + paint(scenario.status(), "%-14s".formatted(scenario.status())) + " "
+                        + scenario.service() + ": " + scenario.provider() + " / " + Log.bold(scenario.name()) + " "
                         + Log.dim("(" + scenario.duration() + ")") + (scenario.isProblem()
-                        ? paint("failed", scenario.message()) : Log.dim(scenario.message())));
+                        ? paint("failed", scenario.message())
+                        : Log.dim(scenario.message())));
                 scenario.steps().forEach(line -> Log.out("        " + paint("failed", "- " + line)));
             }
             result.warnings().forEach(line -> Log.warn(stripLogPrefix(line)));
             result.errors().forEach(line -> Log.error(stripLogPrefix(line)));
 
             final var problems = result.scenarios().stream().filter(Scenario::isProblem).count();
-            final var passed = result.scenarios().stream().filter(scenario -> scenario.status().equals("passed")).count();
+            final var passed = result.scenarios().stream()
+                    .filter(scenario -> scenario.status().equals("passed"))
+                    .count();
             ran += (int) (passed + problems);
             final String verdict;
             if (result.problem() != null) {
@@ -886,8 +940,9 @@ public final class Integrity {
             } else {
                 verdict = paint("passed", "PASSED");
             }
-            Log.out("  " + paint("passed", passed + " passed") + ", " + paint(problems > 0 ? "failed" : "", problems + " with problems")
-                    + ", " + paint("skipped", (result.scenarios().size() - passed - problems) + " skipped") + ": " + verdict);
+            Log.out("  " + paint("passed", passed + " passed") + ", "
+                    + paint(problems > 0 ? "failed" : "", problems + " with problems") + ", "
+                    + paint("skipped", (result.scenarios().size() - passed - problems) + " skipped") + ": " + verdict);
         }
 
         Log.out("");
@@ -1005,9 +1060,13 @@ public final class Integrity {
                     "-jar", jar.toString(), "--nogui");
 
             final var logFile = work.resolve("integrity-" + (folia ? "folia-" : "") + profile + ".log");
-            step("Starting", (folia ? "Folia" : "Paper") + " for profile " + profile + " (log: " + project.relativize(logFile) + ")");
+            step("Starting", (folia ? "Folia" : "Paper") + " for profile " + profile
+                    + " (log: " + project.relativize(logFile) + ")");
             final var startedAt = Instant.now();
-            final var process = new ProcessBuilder(command).directory(server.toFile()).redirectErrorStream(true).start();
+            final var process = new ProcessBuilder(command)
+                    .directory(server.toFile())
+                    .redirectErrorStream(true)
+                    .start();
             final var cleanup = Thread.ofPlatform().unstarted(() -> {
                 process.destroy();
                 try {
@@ -1021,31 +1080,38 @@ public final class Integrity {
             String botProblem = null;
             Bot player = null;
             try (final var log = Files.newBufferedWriter(logFile, StandardCharsets.UTF_8)) {
-                final var reader = Thread.ofPlatform().name("integrity console").daemon().start(() -> read(process, log));
+                final var reader = Thread.ofPlatform()
+                        .name("integrity console")
+                        .daemon()
+                        .start(() -> read(process, log));
                 final var console = new PrintWriter(process.getOutputStream(), true, StandardCharsets.UTF_8);
                 process.onExit().thenRun(() -> {
                     started.completeExceptionally(new Failure("the server stopped during startup"));
                     finished.completeExceptionally(new Failure("the server stopped before the diagnostics finished"));
                 });
                 try {
-                    await(started, startupTimeout, "the server did not start within " + startupTimeout.toSeconds() + " seconds");
+                    await(started, startupTimeout,
+                            "the server did not start within " + startupTimeout.toSeconds() + " seconds");
                     final var test = ("service-test " + String.join(" ", testArguments)).strip();
                     step("Started", "in " + Duration.between(startedAt, Instant.now()).toSeconds() + "s");
                     if (bot) {
                         step("Joining", "as " + BOT_NAME);
                         try {
                             player = Bot.join(port);
-                            await(joined, BOT_TIMEOUT, "the bot did not join within " + BOT_TIMEOUT.toSeconds() + " seconds");
+                            await(joined, BOT_TIMEOUT,
+                                    "the bot did not join within " + BOT_TIMEOUT.toSeconds() + " seconds");
                         } catch (final Failure failure) {
                             botProblem = player != null && player.reason() != null
-                                    ? "the bot was disconnected: " + player.reason() : failure.getMessage();
+                                    ? "the bot was disconnected: " + player.reason()
+                                    : failure.getMessage();
                             Log.warn(botProblem + "; the scenarios that need an online player are skipped");
                         }
                     }
                     step("Running", test);
                     testing = true;
                     console.println(test);
-                    problem = await(finished, testTimeout, "the diagnostics did not finish within " + testTimeout.toSeconds() + " seconds");
+                    problem = await(finished, testTimeout,
+                            "the diagnostics did not finish within " + testTimeout.toSeconds() + " seconds");
                     testing = false;
                     for (final var extra : commands) {
                         step("Running", extra);
@@ -1068,7 +1134,9 @@ public final class Integrity {
         }
 
         private void read(final Process process, final Writer log) {
-            try (final var reader = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
+            try (final var reader = new BufferedReader(
+                    new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8)
+            )) {
                 String raw;
                 while ((raw = reader.readLine()) != null) {
                     final var line = ANSI.matcher(raw).replaceAll("");
@@ -1153,7 +1221,8 @@ public final class Integrity {
      * A database server that only runs for one profile.
      */
     private record Database(Process process, Thread cleanup, Path log) implements AutoCloseable {
-        private static Database start(final Path log, final Map<String, String> environment, final String... command) throws IOException {
+        private static Database start(final Path log, final Map<String, String> environment, final String... command)
+                throws IOException {
             final var builder = new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(log.toFile());
             builder.environment().putAll(environment);
             final var process = builder.start();
@@ -1173,7 +1242,9 @@ public final class Integrity {
                     Thread.sleep(100);
                 }
             }
-            throw new Failure("the database did not start within " + DATABASE_TIMEOUT.toSeconds() + " seconds, see " + log);
+            throw new Failure(
+                    "the database did not start within " + DATABASE_TIMEOUT.toSeconds() + " seconds, see " + log
+            );
         }
 
         @Override
@@ -1214,7 +1285,8 @@ public final class Integrity {
                 case final ClientboundPlayerPositionPacket position ->
                         session.send(new ServerboundAcceptTeleportationPacket(
                                 position.getId(), position.getPosition().getX(), position.getPosition().getY(),
-                                position.getPosition().getZ(), position.getYRot(), position.getXRot()));
+                                position.getPosition().getZ(), position.getYRot(), position.getXRot()
+                        ));
                 case final ClientboundChunkBatchFinishedPacket ignored ->
                         session.send(new ServerboundChunkBatchReceivedPacket(64));
                 default -> {
@@ -1260,8 +1332,10 @@ public final class Integrity {
      * @param message  the reason or problem, if any
      * @param steps    the steps that reported a problem
      */
-    private record Scenario(String status, String service, String provider, String name, String duration,
-                            String message, List<String> steps) {
+    private record Scenario(
+            String status, String service, String provider, String name, String duration,
+            String message, List<String> steps
+    ) {
         private boolean isProblem() {
             return !status.equals("passed") && !status.equals("skipped");
         }
@@ -1279,9 +1353,11 @@ public final class Integrity {
      * @param errors          errors ServiceIO logged
      * @param problem         why the run could not be completed, or {@code null}
      */
-    private record ProfileResult(String profile, Set<String> expectedPlugins, Set<String> enabledPlugins,
-                                 Set<String> failedPlugins, List<Scenario> scenarios, List<String> warnings,
-                                 List<String> errors, String problem, String botProblem) {
+    private record ProfileResult(
+            String profile, Set<String> expectedPlugins, Set<String> enabledPlugins,
+            Set<String> failedPlugins, List<Scenario> scenarios, List<String> warnings,
+            List<String> errors, String problem, String botProblem
+    ) {
     }
 
     /**

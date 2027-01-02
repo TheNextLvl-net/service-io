@@ -16,7 +16,9 @@ public final class WrappedGroup extends LegacyHolder implements Group {
     private final @Nullable Chat chat;
     private final String name;
 
-    public WrappedGroup(final Permission permission, @Nullable final Chat chat, final String name, @Nullable final World world) {
+    public WrappedGroup(
+            final Permission permission, @Nullable final Chat chat, final String name, @Nullable final World world
+    ) {
         super(world);
         this.permission = permission;
         this.chat = chat;

@@ -13,6 +13,7 @@ import net.thenextlvl.service.economy.currency.Currency;
 import net.thenextlvl.service.economy.feature.Leaderboard;
 import net.thenextlvl.service.economy.feature.TransactionHistory;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 
 import java.math.BigDecimal;
@@ -52,7 +53,7 @@ public final class EzEconomyController implements EconomyController, Leaderboard
     }
 
     @Override
-    public Set<Currency> getCurrencies() {
+    public @Unmodifiable Set<Currency> getCurrencies() {
         return EzCurrency.getAll(plugin);
     }
 

@@ -10,6 +10,7 @@ import net.thenextlvl.service.hologram.line.HologramLine;
 import net.thenextlvl.service.hologram.line.PagedLine;
 import org.bukkit.Location;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.List;
@@ -23,7 +24,7 @@ public final class GHoloController implements HologramController {
     }
 
     @Override
-    public List<Hologram> getHolograms() {
+    public @Unmodifiable List<Hologram> getHolograms() {
         return GHoloAPI.getHolos().stream().<Hologram>map(GHoloHologram::new).toList();
     }
 
@@ -33,7 +34,9 @@ public final class GHoloController implements HologramController {
     }
 
     @Override
-    public Effect<Hologram> createHologram(final String name, final Location location, final List<? extends HologramLine> lines) {
+    public Effect<Hologram> createHologram(
+            final String name, final Location location, final List<? extends HologramLine> lines
+    ) {
         final var position = location.clone();
         final var content = List.<HologramLine>copyOf(lines);
         return Effect.on(PaperEffects.region(position), () -> {

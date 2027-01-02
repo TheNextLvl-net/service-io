@@ -19,6 +19,7 @@ import net.thenextlvl.service.providers.temporary.TemporaryData;
 import org.bukkit.World;
 import org.jetbrains.annotations.CheckReturnValue;
 import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -59,7 +60,9 @@ abstract class LuckPermsHolder<H extends net.luckperms.api.model.PermissionHolde
      * @param world      the world, or {@code null} for all of them
      * @param permanent  whether to leave out nodes that expire, see {@link TemporaryData#permanent()}
      */
-    protected LuckPermsHolder(final LuckPermsPermissionController controller, @Nullable final World world, final boolean permanent) {
+    protected LuckPermsHolder(
+            final LuckPermsPermissionController controller, @Nullable final World world, final boolean permanent
+    ) {
         this.controller = controller;
         this.luckPerms = controller.luckPerms();
         this.world = world;
@@ -167,7 +170,7 @@ abstract class LuckPermsHolder<H extends net.luckperms.api.model.PermissionHolde
                 .map(names -> names.orElseGet(Set::of));
     }
 
-    protected final Set<String> groups(final H holder) {
+    protected final @Unmodifiable Set<String> groups(final H holder) {
         return own(holder, NodeType.INHERITANCE)
                 .filter(Node::getValue)
                 .map(InheritanceNode::getGroupName)
@@ -176,7 +179,8 @@ abstract class LuckPermsHolder<H extends net.luckperms.api.model.PermissionHolde
 
     protected final Effect<Boolean> join(final String group) {
         return controller.getGroup(group).exists().flatMap(exists -> exists
-                ? setPermission(InheritanceNode.builder(group).build().getKey(), true) : Effect.succeed(false));
+                ? setPermission(InheritanceNode.builder(group).build().getKey(), true)
+                : Effect.succeed(false));
     }
 
     protected final Effect<Boolean> leave(final String group) {
@@ -222,7 +226,9 @@ abstract class LuckPermsHolder<H extends net.luckperms.api.model.PermissionHolde
         return change(holder -> {
             final var filter = Nodes.permission(permission);
             if (Nodes.has(holder, context(), filter.and(node -> node.getValue() == value))) return false;
-            return Nodes.replace(holder, context(), filter, Node.builder(permission).value(value).context(context()).build());
+            return Nodes.replace(
+                    holder, context(), filter, Node.builder(permission).value(value).context(context()).build()
+            );
         });
     }
 
@@ -278,7 +284,9 @@ abstract class LuckPermsHolder<H extends net.luckperms.api.model.PermissionHolde
     @Override
     public Effect<Map<Integer, String>> getPrefixes() {
         return read(holder -> own(holder, NodeType.PREFIX)
-                .collect(Collectors.toUnmodifiableMap(PrefixNode::getPriority, PrefixNode::getMetaValue, (first, second) -> first)))
+                .collect(Collectors.toUnmodifiableMap(
+                        PrefixNode::getPriority, PrefixNode::getMetaValue, (first, second) -> first
+                )))
                 .map(prefixes -> prefixes.orElseGet(Map::of));
     }
 
@@ -291,7 +299,9 @@ abstract class LuckPermsHolder<H extends net.luckperms.api.model.PermissionHolde
     @Override
     public Effect<Map<Integer, String>> getSuffixes() {
         return read(holder -> own(holder, NodeType.SUFFIX)
-                .collect(Collectors.toUnmodifiableMap(SuffixNode::getPriority, SuffixNode::getMetaValue, (first, second) -> first)))
+                .collect(Collectors.toUnmodifiableMap(
+                        SuffixNode::getPriority, SuffixNode::getMetaValue, (first, second) -> first
+                )))
                 .map(suffixes -> suffixes.orElseGet(Map::of));
     }
 
@@ -303,7 +313,8 @@ abstract class LuckPermsHolder<H extends net.luckperms.api.model.PermissionHolde
 
     @Override
     public Effect<Optional<String>> getMetadata(final String key) {
-        return read(holder -> Optional.ofNullable(meta(holder).getMetaValue(key))).map(value -> value.flatMap(Function.identity()));
+        return read(holder -> Optional.ofNullable(meta(holder).getMetaValue(key)))
+                .map(value -> value.flatMap(Function.identity()));
     }
 
     @Override

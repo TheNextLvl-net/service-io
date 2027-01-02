@@ -43,7 +43,9 @@ public final class BoltProtectionController implements ProtectionController {
     @Override
     public boolean canPlace(final @Nullable Entity entity, final Location location) {
         final var block = location.getBlock();
-        return block.isEmpty() || canAccess(entity, plugin.findProtection(block), block.isReplaceable() ? Permission.DESTROY : Permission.INTERACT);
+        return block.isEmpty()
+                || canAccess(entity, plugin.findProtection(block),
+                        block.isReplaceable() ? Permission.DESTROY : Permission.INTERACT);
     }
 
     @Override
@@ -55,7 +57,8 @@ public final class BoltProtectionController implements ProtectionController {
     public boolean canInteract(final @Nullable Entity entity, final Location location) {
         final var protection = plugin.findProtection(location.getBlock());
         return canAccess(entity, protection, Permission.INTERACT)
-                && (!(location.getBlock().getState(false) instanceof InventoryHolder) || canAccess(entity, protection, Permission.OPEN));
+                && (!(location.getBlock().getState(false) instanceof InventoryHolder)
+                        || canAccess(entity, protection, Permission.OPEN));
     }
 
     @Override
@@ -66,7 +69,9 @@ public final class BoltProtectionController implements ProtectionController {
     @Override
     public boolean canInteractPhysical(final @Nullable Entity entity, final Location location) {
         final var plate = Tag.PRESSURE_PLATES.isTagged(location.getBlock().getType());
-        return canAccess(entity, plugin.findProtection(location.getBlock()), plate ? Permission.INTERACT : Permission.DESTROY);
+        return canAccess(
+                entity, plugin.findProtection(location.getBlock()), plate ? Permission.INTERACT : Permission.DESTROY
+        );
     }
 
     @Override
@@ -80,14 +85,20 @@ public final class BoltProtectionController implements ProtectionController {
         if (victim instanceof final ItemFrame frame && !frame.getItem().isEmpty())
             return canAccess(player, protection, Permission.WITHDRAW);
         return canAccess(player, protection, Permission.DESTROY)
-                || (living ? plugin.getEntitiesAllowLivingPlayerDamage() : plugin.getEntitiesAllowNonlivingPlayerDamage());
+                || (living
+                        ? plugin.getEntitiesAllowLivingPlayerDamage()
+                        : plugin.getEntitiesAllowNonlivingPlayerDamage());
     }
 
-    private boolean canAccess(final @Nullable Entity entity, final @Nullable Protection protection, final String permission) {
+    private boolean canAccess(
+            final @Nullable Entity entity, final @Nullable Protection protection, final String permission
+    ) {
         if (protection == null) return true;
         final var actor = actor(entity);
         if (actor instanceof final Player player) return plugin.canAccess(protection, player, permission);
-        return plugin.canAccess(protection, actor == null ? source -> false : Source.of(SourceTypes.ENTITY)::equals, permission);
+        return plugin.canAccess(
+                protection, actor == null ? source -> false : Source.of(SourceTypes.ENTITY)::equals, permission
+        );
     }
 
     private static @Nullable Object actor(final @Nullable Entity entity) {

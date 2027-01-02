@@ -1,5 +1,6 @@
 package net.thenextlvl.service.plugin.placeholder.api;
 
+import net.thenextlvl.service.Services;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -82,6 +83,6 @@ public abstract class PlaceholderStore<T> implements Listener {
     }
 
     private void updateServices() {
-        this.provider = plugin.getServer().getServicesManager().load(providerClass);
+        this.provider = Services.find(providerClass).orElse(null);
     }
 }

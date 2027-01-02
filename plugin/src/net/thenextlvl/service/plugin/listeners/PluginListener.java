@@ -98,54 +98,73 @@ public final class PluginListener implements Listener {
         this.logger = provider.getComponentLogger();
         this.registrations = Map.ofEntries(
                 Map.entry("PlaceholderAPI", plugin -> {
-                    hookService(plugin, PlaceholderController.class, () -> new PlaceholderApiController(plugin), ServicePriority.Normal);
+                    hookService(plugin, PlaceholderController.class, () -> new PlaceholderApiController(plugin),
+                            ServicePriority.Normal);
                     registerPlaceholders(provider);
                 }),
                 Map.entry("MiniPlaceholders", plugin -> {
-                    hookService(plugin, PlaceholderController.class, () -> new MiniPlaceholdersController(plugin), ServicePriority.Normal);
+                    hookService(plugin, PlaceholderController.class, () -> new MiniPlaceholdersController(plugin),
+                            ServicePriority.Normal);
                 }),
                 Map.entry("ExcellentEconomy", plugin -> {
-                    hookService(plugin, EconomyController.class, () -> new ExcellentEconomyController(plugin), vaultPriority(plugin));
+                    hookService(plugin, EconomyController.class, () -> new ExcellentEconomyController(plugin),
+                            vaultPriority(plugin));
                 }),
                 Map.entry("PlayerPoints", plugin -> {
-                    hookService(plugin, EconomyController.class, () -> new PlayerPointsEconomyController(plugin), vaultPriority(plugin));
+                    hookService(plugin, EconomyController.class, () -> new PlayerPointsEconomyController(plugin),
+                            vaultPriority(plugin));
                 }),
                 Map.entry("RedisEconomy", plugin -> {
-                    hookService(plugin, EconomyController.class, () -> new RedisEconomyController(plugin), vaultPriority(plugin));
+                    hookService(plugin, EconomyController.class, () -> new RedisEconomyController(plugin),
+                            vaultPriority(plugin));
                 }),
                 Map.entry("TotalEconomy", plugin -> {
-                    hookService(plugin, EconomyController.class, () -> new TotalEconomyController(plugin), vaultPriority(plugin));
+                    hookService(plugin, EconomyController.class, () -> new TotalEconomyController(plugin),
+                            vaultPriority(plugin));
                 }),
                 Map.entry("openeco", plugin -> {
-                    hookService(plugin, EconomyController.class, () -> new OpenEcoEconomyController(plugin), vaultPriority(plugin));
+                    hookService(plugin, EconomyController.class, () -> new OpenEcoEconomyController(plugin),
+                            vaultPriority(plugin));
                 }),
                 Map.entry("zEssentials", plugin -> {
-                    hookService(plugin, EconomyController.class, () -> new ZEssentialsEconomyController(plugin), vaultPriority(plugin));
+                    hookService(plugin, EconomyController.class, () -> new ZEssentialsEconomyController(plugin),
+                            vaultPriority(plugin));
                 }),
                 Map.entry("Essentials", plugin -> {
                     if (EssentialsEconomyController.isEnabled(plugin))
-                        hookService(plugin, EconomyController.class, () -> new EssentialsEconomyController(plugin), vaultPriority(plugin));
+                        hookService(plugin, EconomyController.class, () -> new EssentialsEconomyController(plugin),
+                                vaultPriority(plugin));
                 }),
                 Map.entry("EzEconomy", plugin -> {
-                    hookService(plugin, EconomyController.class, () -> new EzEconomyController(plugin), vaultPriority(plugin));
-                    hookService(plugin, BankController.class, () -> new EzBankController(plugin), vaultPriority(plugin));
+                    hookService(plugin, EconomyController.class, () -> new EzEconomyController(plugin),
+                            vaultPriority(plugin));
+                    hookService(
+                            plugin, BankController.class, () -> new EzBankController(plugin), vaultPriority(plugin)
+                    );
                 }),
                 Map.entry("TheNewEconomy", plugin -> {
-                    hookService(plugin, EconomyController.class, () -> new TNEEconomyController(plugin), vaultPriority(plugin));
-                    hookService(plugin, BankController.class, () -> new TNEBankController(plugin), vaultPriority(plugin));
+                    hookService(plugin, EconomyController.class, () -> new TNEEconomyController(plugin),
+                            vaultPriority(plugin));
+                    hookService(
+                            plugin, BankController.class, () -> new TNEBankController(plugin), vaultPriority(plugin)
+                    );
                 }),
                 Map.entry("BankAccounts", plugin -> {
-                    hookService(plugin, BankController.class, () -> new BankAccountsController(plugin), ServicePriority.Normal);
+                    hookService(plugin, BankController.class, () -> new BankAccountsController(plugin),
+                            ServicePriority.Normal);
                 }),
                 Map.entry("MultiBank", plugin -> {
-                    hookService(plugin, BankController.class, () -> new MultiBankController(plugin), ServicePriority.Normal);
+                    hookService(
+                            plugin, BankController.class, () -> new MultiBankController(plugin), ServicePriority.Normal
+                    );
                 }),
                 Map.entry("Citizens", plugin -> {
                     hookService(plugin, CharacterController.class, () -> new CitizensCharacterController(plugin),
                             controller -> new CitizensListener(controller), ServicePriority.Highest);
                 }),
                 Map.entry("DecentHolograms", plugin -> {
-                    hookService(plugin, HologramController.class, () -> new DecentHologramController(), ServicePriority.Highest);
+                    hookService(plugin, HologramController.class, () -> new DecentHologramController(),
+                            ServicePriority.Highest);
                 }),
                 Map.entry("FancyNpcs", plugin -> {
                     hookService(plugin, CharacterController.class, () -> new FancyCharacterController(plugin),
@@ -165,79 +184,106 @@ public final class PluginListener implements Listener {
                     if (controller != null) CustomNpcsListener.register(controller);
                 }),
                 Map.entry("AdvancedDisplays", plugin -> {
-                    hookService(plugin, HologramController.class, () -> new AdvancedDisplaysController(plugin), ServicePriority.Low);
+                    hookService(plugin, HologramController.class, () -> new AdvancedDisplaysController(plugin),
+                            ServicePriority.Low);
                 }),
                 Map.entry("Illusion", plugin -> {
-                    hookService(plugin, HologramController.class, () -> new IllusionController(plugin), ServicePriority.Low);
+                    hookService(
+                            plugin, HologramController.class, () -> new IllusionController(plugin), ServicePriority.Low
+                    );
                 }),
                 Map.entry("GHolo", plugin -> {
                     hookService(plugin, HologramController.class, () -> new GHoloController(), ServicePriority.Normal);
                 }),
                 Map.entry("HologramLib", plugin -> {
-                    hookService(plugin, HologramController.class, () -> new HologramLibController(plugin), controller -> new HologramLibListener(), ServicePriority.Low);
+                    hookService(plugin, HologramController.class, () -> new HologramLibController(plugin),
+                            controller -> new HologramLibListener(), ServicePriority.Low);
                 }),
                 Map.entry("WorldGuard", plugin -> {
-                    hookService(plugin, ProtectionController.class, () -> new WorldGuardProtectionController(plugin), ServicePriority.Highest);
+                    hookService(plugin, ProtectionController.class, () -> new WorldGuardProtectionController(plugin),
+                            ServicePriority.Highest);
                 }),
                 Map.entry("GriefPrevention", plugin -> {
-                    hookService(plugin, ProtectionController.class, () -> new GriefPreventionController(plugin), ServicePriority.High);
+                    hookService(plugin, ProtectionController.class, () -> new GriefPreventionController(plugin),
+                            ServicePriority.High);
                 }),
                 Map.entry("Towny", plugin -> {
-                    hookService(plugin, ProtectionController.class, () -> new TownyProtectionController(plugin), ServicePriority.High);
+                    hookService(plugin, ProtectionController.class, () -> new TownyProtectionController(plugin),
+                            ServicePriority.High);
                 }),
                 Map.entry("PlotSquared", plugin -> {
-                    hookService(plugin, ProtectionController.class, () -> new PlotSquaredController(plugin), ServicePriority.High);
+                    hookService(plugin, ProtectionController.class, () -> new PlotSquaredController(plugin),
+                            ServicePriority.High);
                 }),
                 Map.entry("SuperiorSkyblock2", plugin -> {
-                    hookService(plugin, ProtectionController.class, () -> new SuperiorSkyblockController(plugin), ServicePriority.High);
+                    hookService(plugin, ProtectionController.class, () -> new SuperiorSkyblockController(plugin),
+                            ServicePriority.High);
                 }),
                 Map.entry("Bolt", plugin -> {
-                    hookService(plugin, ProtectionController.class, () -> new BoltProtectionController(plugin), ServicePriority.Low);
+                    hookService(plugin, ProtectionController.class, () -> new BoltProtectionController(plugin),
+                            ServicePriority.Low);
                 }),
                 Map.entry("Skyllia", plugin -> {
-                    hookService(plugin, ProtectionController.class, () -> new SkylliaController(plugin), ServicePriority.High);
+                    hookService(plugin, ProtectionController.class, () -> new SkylliaController(plugin),
+                            ServicePriority.High);
                 }),
                 Map.entry("BentoBox", plugin -> {
-                    hookService(plugin, ProtectionController.class, () -> new BentoBoxController(plugin), ServicePriority.High);
+                    hookService(plugin, ProtectionController.class, () -> new BentoBoxController(plugin),
+                            ServicePriority.High);
                 }),
                 Map.entry("Residence", plugin -> {
-                    hookService(plugin, ProtectionController.class, () -> new ResidenceController(plugin), ServicePriority.High);
+                    hookService(plugin, ProtectionController.class, () -> new ResidenceController(plugin),
+                            ServicePriority.High);
                 }),
                 Map.entry("SimpleClaimSystem", plugin -> {
-                    hookService(plugin, ProtectionController.class, () -> new SimpleClaimSystemController(plugin), ServicePriority.High);
+                    hookService(plugin, ProtectionController.class, () -> new SimpleClaimSystemController(plugin),
+                            ServicePriority.High);
                 }),
                 Map.entry("LandClaimPlugin", plugin -> {
-                    hookService(plugin, ProtectionController.class, () -> new LandClaimPluginController(plugin), ServicePriority.High);
+                    hookService(plugin, ProtectionController.class, () -> new LandClaimPluginController(plugin),
+                            ServicePriority.High);
                 }),
                 Map.entry("Dominion", plugin -> {
-                    hookService(plugin, ProtectionController.class, () -> new DominionController(plugin), ServicePriority.High);
+                    hookService(plugin, ProtectionController.class, () -> new DominionController(plugin),
+                            ServicePriority.High);
                 }),
                 Map.entry("IridiumSkyblock", plugin -> {
-                    hookService(plugin, ProtectionController.class, () -> new IridiumSkyblockController(plugin), ServicePriority.High);
+                    hookService(plugin, ProtectionController.class, () -> new IridiumSkyblockController(plugin),
+                            ServicePriority.High);
                 }),
                 Map.entry("HuskClaims", plugin -> {
-                    hookService(plugin, ProtectionController.class, () -> new HuskClaimsController(plugin), ServicePriority.High);
+                    hookService(plugin, ProtectionController.class, () -> new HuskClaimsController(plugin),
+                            ServicePriority.High);
                 }),
                 Map.entry("HuskTowns", plugin -> {
-                    hookService(plugin, ProtectionController.class, () -> new HuskTownsController(plugin), ServicePriority.High);
+                    hookService(plugin, ProtectionController.class, () -> new HuskTownsController(plugin),
+                            ServicePriority.High);
                 }),
                 Map.entry("RedProtect", plugin -> {
-                    hookService(plugin, ProtectionController.class, () -> new RedProtectController(plugin), ServicePriority.Normal);
+                    hookService(plugin, ProtectionController.class, () -> new RedProtectController(plugin),
+                            ServicePriority.Normal);
                 }),
                 Map.entry("LWC", plugin -> {
-                    hookService(plugin, ProtectionController.class, () -> new LwcProtectionController(plugin), ServicePriority.Low);
+                    hookService(plugin, ProtectionController.class, () -> new LwcProtectionController(plugin),
+                            ServicePriority.Low);
                 }),
                 Map.entry("CoreProtect", plugin -> {
-                    hookService(plugin, BlockLogController.class, () -> new CoreProtectBlockLog(plugin), ServicePriority.Highest);
+                    hookService(plugin, BlockLogController.class, () -> new CoreProtectBlockLog(plugin),
+                            ServicePriority.Highest);
                 }),
                 Map.entry("prism", plugin -> {
-                    hookService(plugin, BlockLogController.class, () -> new PrismBlockLog(plugin), ServicePriority.High);
+                    hookService(
+                            plugin, BlockLogController.class, () -> new PrismBlockLog(plugin), ServicePriority.High
+                    );
                 }),
                 Map.entry("Hawkeye", plugin -> {
-                    hookService(plugin, BlockLogController.class, () -> new HawkeyeBlockLog(plugin), ServicePriority.Normal);
+                    hookService(
+                            plugin, BlockLogController.class, () -> new HawkeyeBlockLog(plugin), ServicePriority.Normal
+                    );
                 }),
                 Map.entry("GroupManager", plugin -> {
-                    hookService(plugin, PermissionController.class, () -> new GroupManagerPermissionController(), ServicePriority.Normal);
+                    hookService(plugin, PermissionController.class, () -> new GroupManagerPermissionController(),
+                            ServicePriority.Normal);
                 }),
                 Map.entry("FancyHolograms", plugin -> {
                     final var version = plugin.getPluginMeta().getVersion();
@@ -250,7 +296,9 @@ public final class PluginListener implements Listener {
                     else logger.warn("Unsupported FancyHolograms version {}", version);
                 }),
                 Map.entry("LuckPerms", plugin -> {
-                    hookService(plugin, PermissionController.class, () -> new LuckPermsPermissionController(plugin), ServicePriority.Highest);
+                    hookService(plugin, PermissionController.class, () -> {
+                        return new LuckPermsPermissionController(plugin);
+                    }, ServicePriority.Highest);
                 })
         );
     }
@@ -265,7 +313,9 @@ public final class PluginListener implements Listener {
      * Vault, because it wants to be loaded before it.
      */
     public void hookEnabledPlugins() {
-        Arrays.stream(serviceIO.getServer().getPluginManager().getPlugins()).filter(Plugin::isEnabled).forEach(this::hook);
+        Arrays.stream(serviceIO.getServer().getPluginManager().getPlugins())
+                .filter(Plugin::isEnabled)
+                .forEach(this::hook);
     }
 
     private void hook(final Plugin plugin) {
@@ -305,17 +355,23 @@ public final class PluginListener implements Listener {
                 .register();
     }
 
-    private <T extends Controller> void hookService(final Plugin plugin, final Class<T> type, final Supplier<? extends T> controller,
-                                                    final Function<T, Listener> listener, final ServicePriority priority) {
+    private <T extends Controller> void hookService(
+            final Plugin plugin, final Class<T> type, final Supplier<? extends T> controller,
+            final Function<T, Listener> listener, final ServicePriority priority
+    ) {
         final T hook = hookService(plugin, type, controller, priority);
         if (hook != null) plugin.getServer().getPluginManager().registerEvents(listener.apply(hook), plugin);
     }
 
-    private <T extends Controller> @Nullable T hookService(final Plugin plugin, final Class<T> type, final Supplier<? extends T> controller, final ServicePriority priority) {
+    private <T extends Controller> @Nullable T hookService(
+            final Plugin plugin, final Class<T> type,
+            final Supplier<? extends T> controller, final ServicePriority priority
+    ) {
         try {
             final var provider = controller.get();
             plugin.getServer().getServicesManager().register(type, provider, plugin, priority);
-            logger.info("Initialized support for {} as {} ({})", provider.getName(), type.getSimpleName(), priority.name());
+            logger.info("Initialized support for {} as {} ({})",
+                    provider.getName(), type.getSimpleName(), priority.name());
             return provider;
         } catch (final Exception | LinkageError e) {
             logger.error("Failed to add {} for {} - make sure you're using a compatible version!",

@@ -17,10 +17,14 @@ import java.util.OptionalInt;
 import java.util.Set;
 
 @NullMarked
-final class LuckPermsGroup extends LuckPermsHolder<Group> implements net.thenextlvl.service.permission.Group, Inheritance, Weight, TemporaryData<LuckPermsGroup> {
+final class LuckPermsGroup extends LuckPermsHolder<Group>
+        implements net.thenextlvl.service.permission.Group, Inheritance, Weight, TemporaryData<LuckPermsGroup> {
     private final String name;
 
-    LuckPermsGroup(final LuckPermsPermissionController controller, final String name, @Nullable final World world, final boolean permanent) {
+    LuckPermsGroup(
+            final LuckPermsPermissionController controller, final String name,
+            @Nullable final World world, final boolean permanent
+    ) {
         super(controller, world, permanent);
         this.name = name.toLowerCase(Locale.ROOT);
     }
@@ -71,13 +75,19 @@ final class LuckPermsGroup extends LuckPermsHolder<Group> implements net.thenext
     }
 
     Effect<Boolean> create() {
-        return controller.locks().run(name, load().flatMap(group -> group.isPresent() ? Effect.succeed(false)
-                : Effect.fromFuture(() -> luckPerms.getGroupManager().createAndLoadGroup(name)).map(created -> true)).uninterruptible());
+        return controller.locks().run(name, load()
+                .flatMap(group -> group.isPresent() ? Effect.succeed(false)
+                        : Effect.fromFuture(() -> luckPerms.getGroupManager().createAndLoadGroup(name))
+                                .map(created -> true))
+                .uninterruptible());
     }
 
     Effect<Boolean> delete() {
-        return controller.locks().run(name, load().flatMap(group -> group.isEmpty() ? Effect.succeed(false)
-                : Effect.fromFuture(() -> luckPerms.getGroupManager().deleteGroup(group.get())).map(deleted -> true)).uninterruptible());
+        return controller.locks().run(name, load()
+                .flatMap(group -> group.isEmpty() ? Effect.succeed(false)
+                        : Effect.fromFuture(() -> luckPerms.getGroupManager().deleteGroup(group.get()))
+                                .map(deleted -> true))
+                .uninterruptible());
     }
 
     @Override
@@ -102,6 +112,8 @@ final class LuckPermsGroup extends LuckPermsHolder<Group> implements net.thenext
 
     @Override
     public Effect<Boolean> setWeight(final int weight) {
-        return change(group -> set(group, NodeType.WEIGHT::matches, WeightNode.builder(weight).context(context()).build()));
+        return change(
+                group -> set(group, NodeType.WEIGHT::matches, WeightNode.builder(weight).context(context()).build())
+        );
     }
 }

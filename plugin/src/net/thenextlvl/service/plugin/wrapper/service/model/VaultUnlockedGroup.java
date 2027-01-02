@@ -16,7 +16,9 @@ public final class VaultUnlockedGroup extends LegacyHolder implements Group {
     private final @Nullable Chat chat;
     private final String name;
 
-    public VaultUnlockedGroup(final Permission permission, @Nullable final Chat chat, final String name, @Nullable final World world) {
+    public VaultUnlockedGroup(
+            final Permission permission, @Nullable final Chat chat, final String name, @Nullable final World world
+    ) {
         super(world);
         this.permission = permission;
         this.chat = chat;

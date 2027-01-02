@@ -62,12 +62,15 @@ record ExamplePermissions(Plugin plugin, Map<UUID, Map<String, Boolean>> permiss
         @Override
         public Effect<Boolean> setPermission(final String permission, final boolean value) {
             return Effect.of(() -> !Boolean.valueOf(value).equals(
-                    permissions.computeIfAbsent(uuid, ignored -> new ConcurrentHashMap<>()).put(permission, value)));
+                    permissions.computeIfAbsent(uuid, ignored -> new ConcurrentHashMap<>()).put(permission, value)
+            ));
         }
 
         @Override
         public Effect<Boolean> removePermission(final String permission) {
-            return Effect.of(() -> permissions.getOrDefault(uuid, new ConcurrentHashMap<>()).remove(permission) != null);
+            return Effect.of(
+                    () -> permissions.getOrDefault(uuid, new ConcurrentHashMap<>()).remove(permission) != null
+            );
         }
     }
 }

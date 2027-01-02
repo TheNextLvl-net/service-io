@@ -195,6 +195,6 @@ public final class Protection {
     }
 
     private static boolean all(final Predicate<ProtectionController> allows) {
-        return Services.all(ProtectionController.class).stream().allMatch(allows);
+        return Services.all(ProtectionController.class).allMatch(allows);
     }
 }

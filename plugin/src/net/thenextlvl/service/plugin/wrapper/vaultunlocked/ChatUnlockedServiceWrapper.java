@@ -64,7 +64,7 @@ public final class ChatUnlockedServiceWrapper implements ChatUnlocked, Wrapper {
     public CompletableFuture<Optional<String>> getPrefixAsync(final Context context, final Subject subject) {
         final var cached = cached(context, subject, Prefixes::getCachedPrefix);
         if (cached.isPresent()) return CompletableFuture.completedFuture(cached);
-        return prefixes(context, subject, Prefixes::getPrefix, Optional.<String>empty()).toFuture();
+        return prefixes(context, subject, Prefixes::getPrefix, Optional.empty()).toFuture();
     }
 
     @Override
@@ -77,7 +77,7 @@ public final class ChatUnlockedServiceWrapper implements ChatUnlocked, Wrapper {
     public CompletableFuture<Optional<String>> getSuffixAsync(final Context context, final Subject subject) {
         final var cached = cached(context, subject, Prefixes::getCachedSuffix);
         if (cached.isPresent()) return CompletableFuture.completedFuture(cached);
-        return prefixes(context, subject, Prefixes::getSuffix, Optional.<String>empty()).toFuture();
+        return prefixes(context, subject, Prefixes::getSuffix, Optional.empty()).toFuture();
     }
 
     @Override
@@ -86,7 +86,9 @@ public final class ChatUnlockedServiceWrapper implements ChatUnlocked, Wrapper {
     }
 
     @Override
-    public CompletableFuture<Boolean> setPrefixAsync(final Context context, final Subject subject, final String prefix) {
+    public CompletableFuture<Boolean> setPrefixAsync(
+            final Context context, final Subject subject, final String prefix
+    ) {
         return prefix(context, subject, prefix).toFuture();
     }
 
@@ -106,7 +108,9 @@ public final class ChatUnlockedServiceWrapper implements ChatUnlocked, Wrapper {
     }
 
     @Override
-    public CompletableFuture<Boolean> setSuffixAsync(final Context context, final Subject subject, final String suffix) {
+    public CompletableFuture<Boolean> setSuffixAsync(
+            final Context context, final Subject subject, final String suffix
+    ) {
         return suffix(context, subject, suffix).toFuture();
     }
 
@@ -126,13 +130,17 @@ public final class ChatUnlockedServiceWrapper implements ChatUnlocked, Wrapper {
     }
 
     @Override
-    public <T> CompletableFuture<Optional<T>> getAsync(final Context context, final Subject subject, final InfoKey<T> key) {
-        return metadata(context, subject, key).map(ChatUnlockedServiceWrapper::<T> text).toFuture();
+    public <T> CompletableFuture<Optional<T>> getAsync(
+            final Context context, final Subject subject, final InfoKey<T> key
+    ) {
+        return metadata(context, subject, key).map(ChatUnlockedServiceWrapper::<T>text).toFuture();
     }
 
     @Override
-    public <T> @Nullable T getOrDefault(final Context context, final Subject subject, final InfoKey<T> key, @Nullable final T defaultValue) {
-        final var value = await(metadata(context, subject, key), Optional.<String>empty());
+    public <T> @Nullable T getOrDefault(
+            final Context context, final Subject subject, final InfoKey<T> key, @Nullable final T defaultValue
+    ) {
+        final var value = await(metadata(context, subject, key), Optional.empty());
         if (value.isEmpty()) return defaultValue;
         try {
             @SuppressWarnings("unchecked") final var converted = (T) switch (defaultValue) {
@@ -148,12 +156,16 @@ public final class ChatUnlockedServiceWrapper implements ChatUnlocked, Wrapper {
     }
 
     @Override
-    public <T> boolean set(final Context context, final Subject subject, final InfoKey<T> key, @Nullable final T value) {
+    public <T> boolean set(
+            final Context context, final Subject subject, final InfoKey<T> key, @Nullable final T value
+    ) {
         return await(metadata(context, subject, key, value), false);
     }
 
     @Override
-    public <T> CompletableFuture<Boolean> setAsync(final Context context, final Subject subject, final InfoKey<T> key, @Nullable final T value) {
+    public <T> CompletableFuture<Boolean> setAsync(
+            final Context context, final Subject subject, final InfoKey<T> key, @Nullable final T value
+    ) {
         return metadata(context, subject, key, value).toFuture();
     }
 
@@ -162,7 +174,9 @@ public final class ChatUnlockedServiceWrapper implements ChatUnlocked, Wrapper {
         return (Optional<T>) value;
     }
 
-    private Optional<String> cached(final Context context, final Subject subject, final Function<Prefixes, Optional<String>> reader) {
+    private Optional<String> cached(
+            final Context context, final Subject subject, final Function<Prefixes, Optional<String>> reader
+    ) {
         return subjects.user(context, subject).flatMap(user -> user.getFeature(Prefixes.class)).flatMap(reader);
     }
 
@@ -181,40 +195,47 @@ public final class ChatUnlockedServiceWrapper implements ChatUnlocked, Wrapper {
     @CheckReturnValue
     @Contract(pure = true)
     private Effect<Boolean> copiedPrefix(final Context context, final Subject from, final Subject to) {
-        return prefixes(context, from, Prefixes::getPrefix, Optional.<String>empty()).flatMap(prefix -> prefix
+        return prefixes(context, from, Prefixes::getPrefix, Optional.empty()).flatMap(prefix -> prefix
                 .map(present -> prefix(context, to, present)).orElseGet(() -> Effect.succeed(false)));
     }
 
     @CheckReturnValue
     @Contract(pure = true)
     private Effect<Boolean> copiedSuffix(final Context context, final Subject from, final Subject to) {
-        return prefixes(context, from, Prefixes::getSuffix, Optional.<String>empty()).flatMap(suffix -> suffix
+        return prefixes(context, from, Prefixes::getSuffix, Optional.empty()).flatMap(suffix -> suffix
                 .map(present -> suffix(context, to, present)).orElseGet(() -> Effect.succeed(false)));
     }
 
     @CheckReturnValue
     @Contract(pure = true)
     private Effect<Optional<String>> metadata(final Context context, final Subject subject, final InfoKey<?> key) {
-        return feature(context, subject, Metadata.class, metadata -> metadata.getMetadata(key.node()), Optional.empty());
+        return feature(
+                context, subject, Metadata.class, metadata -> metadata.getMetadata(key.node()), Optional.empty()
+        );
     }
 
     @CheckReturnValue
     @Contract(pure = true)
-    private Effect<Boolean> metadata(final Context context, final Subject subject, final InfoKey<?> key, @Nullable final Object value) {
+    private Effect<Boolean> metadata(
+            final Context context, final Subject subject, final InfoKey<?> key, @Nullable final Object value
+    ) {
         return feature(context, subject, Metadata.class,
                 metadata -> metadata.setMetadata(key.node(), value != null ? value.toString() : null), false);
     }
 
     @CheckReturnValue
     @Contract(pure = true)
-    private <T> Effect<T> prefixes(final Context context, final Subject subject, final Function<Prefixes, Effect<T>> action, final T missing) {
+    private <T> Effect<T> prefixes(
+            final Context context, final Subject subject, final Function<Prefixes, Effect<T>> action, final T missing
+    ) {
         return feature(context, subject, Prefixes.class, action, missing);
     }
 
     @CheckReturnValue
     @Contract(pure = true)
     private <F extends Feature, T> Effect<T> feature(
-            final Context context, final Subject subject, final Class<F> type, final Function<F, Effect<T>> action, final T missing
+            final Context context, final Subject subject, final Class<F> type,
+            final Function<F, Effect<T>> action, final T missing
     ) {
         return subjects.find(context, subject).flatMap(found -> found
                 .flatMap((final PermissionHolder holder) -> holder.getFeature(type))

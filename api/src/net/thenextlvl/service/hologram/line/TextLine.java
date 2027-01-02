@@ -79,7 +79,9 @@ public record TextLine(Component text, LineSettings settings) implements Hologra
         parts.forEach(part -> {
             if (part instanceof final TextComponent text) {
                 if (text.content().isEmpty()) return;
-                if (!joined.isEmpty() && joined.getLast() instanceof final TextComponent last && last.style().equals(text.style())) {
+                if (!joined.isEmpty()
+                        && joined.getLast() instanceof final TextComponent last
+                        && last.style().equals(text.style())) {
                     joined.set(joined.size() - 1, last.content(last.content() + text.content()));
                     return;
                 }

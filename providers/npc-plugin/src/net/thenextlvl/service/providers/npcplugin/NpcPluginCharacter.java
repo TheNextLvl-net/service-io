@@ -28,6 +28,7 @@ import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -48,8 +49,9 @@ import java.util.stream.Collectors;
  * @param id the ID, which the NPC forgets when it is deleted
  */
 @NullMarked
-record NpcPluginCharacter(NPC npc, UUID id) implements Character, Persistence, Viewers, Skinnable, Equipment, Glowing,
-        LookAtPlayers, Collision, TabList, Scale {
+record NpcPluginCharacter(
+        NPC npc, UUID id
+) implements Character, Persistence, Viewers, Skinnable, Equipment, Glowing, LookAtPlayers, Collision, TabList, Scale {
     @Override
     public <T extends Feature> Optional<T> getFeature(final Class<T> type) {
         if ((type == Skinnable.class || type == TabList.class) && getType() != EntityType.PLAYER)
@@ -137,8 +139,9 @@ record NpcPluginCharacter(NPC npc, UUID id) implements Character, Persistence, V
     public Effect<Boolean> setPersistent(final boolean persistent) {
         return Effect.defer(() -> Effect.on(PaperEffects.region(getLocation()), () -> {
             if (persistent == isPersistent()) return false;
-            if (!persistent)
-                throw new UnsupportedOperationException("NPC-Plugin cannot remove the file of an NPC without deleting it");
+            if (!persistent) throw new UnsupportedOperationException(
+                    "NPC-Plugin cannot remove the file of an NPC without deleting it"
+            );
             npc.save();
             return true;
         }));
@@ -164,7 +167,7 @@ record NpcPluginCharacter(NPC npc, UUID id) implements Character, Persistence, V
     }
 
     @Override
-    public Set<Player> getViewers() {
+    public @Unmodifiable Set<Player> getViewers() {
         if (isVisibleByDefault()) return Set.of();
         return Bukkit.getOnlinePlayers().stream().filter(this::canSee).collect(Collectors.toUnmodifiableSet());
     }
@@ -198,15 +201,21 @@ record NpcPluginCharacter(NPC npc, UUID id) implements Character, Persistence, V
     public Effect<Boolean> setSkin(@Nullable final Skin skin) {
         return change(() -> {
             if (Objects.equals(skin, getSkin().orElse(null))) return false;
-            npc.setOption(NpcOption.SKIN, skin == null ? null : NpcSkin.of(
-                    new de.eisi05.npc.api.objects.Skin(null, skin.value(), skin.signature())));
+            npc.setOption(NpcOption.SKIN, skin == null
+                    ? null
+                    : NpcSkin.of(
+                            new de.eisi05.npc.api.objects.Skin(null, skin.value(), skin.signature())
+                    ));
             return true;
         });
     }
 
     @Override
     public ItemStack getItem(final EquipmentSlot slot) {
-        return option(NpcOption.EQUIPMENT).map(items -> items.get(slot)).map(ItemStack::clone).orElseGet(ItemStack::empty);
+        return option(NpcOption.EQUIPMENT)
+                .map(items -> items.get(slot))
+                .map(ItemStack::clone)
+                .orElseGet(ItemStack::empty);
     }
 
     @Override
@@ -233,7 +242,8 @@ record NpcPluginCharacter(NPC npc, UUID id) implements Character, Persistence, V
     public Effect<Boolean> setGlowColor(@Nullable final NamedTextColor color) {
         return change(() -> {
             if (Objects.equals(color, getGlowColor().orElse(null))) return false;
-            npc.setOption(NpcOption.GLOWING, color != null ? ChatFormat.valueOf(color.toString().toUpperCase(Locale.ROOT)) : null);
+            npc.setOption(NpcOption.GLOWING,
+                    color != null ? ChatFormat.valueOf(color.toString().toUpperCase(Locale.ROOT)) : null);
             return true;
         });
     }

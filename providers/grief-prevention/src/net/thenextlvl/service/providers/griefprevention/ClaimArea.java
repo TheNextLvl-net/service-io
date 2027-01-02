@@ -2,6 +2,7 @@ package net.thenextlvl.service.providers.griefprevention;
 
 import me.ryanhamshire.GriefPrevention.Claim;
 import net.thenextlvl.service.protection.Area;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.ArrayList;
@@ -19,13 +20,13 @@ record ClaimArea(Claim claim) implements Area {
     }
 
     @Override
-    public Set<UUID> getOwners() {
+    public @Unmodifiable Set<UUID> getOwners() {
         final var owner = claim.getOwnerID();
         return owner != null ? Set.of(owner) : Set.of();
     }
 
     @Override
-    public Set<UUID> getMembers() {
+    public @Unmodifiable Set<UUID> getMembers() {
         final var builders = new ArrayList<String>();
         final var containers = new ArrayList<String>();
         final var accessors = new ArrayList<String>();

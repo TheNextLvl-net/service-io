@@ -14,6 +14,7 @@ import net.thenextlvl.service.character.CharacterController;
 import org.bukkit.Location;
 import org.bukkit.entity.EntityType;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 
 import java.time.Duration;
@@ -43,15 +44,20 @@ public final class NpcPluginController implements CharacterController {
     @Override
     public Optional<Character> getCharacter(final String id) {
         try {
-            return NpcManager.fromUUID(UUID.fromString(id)).filter(NpcPluginController::isPlaced).map(NpcPluginController::character);
+            return NpcManager.fromUUID(UUID.fromString(id))
+                    .filter(NpcPluginController::isPlaced)
+                    .map(NpcPluginController::character);
         } catch (final IllegalArgumentException e) {
             return Optional.empty();
         }
     }
 
     @Override
-    public List<Character> getCharacters() {
-        return NpcManager.getList().stream().filter(NpcPluginController::isPlaced).map(NpcPluginController::character).toList();
+    public @Unmodifiable List<Character> getCharacters() {
+        return NpcManager.getList().stream()
+                .filter(NpcPluginController::isPlaced)
+                .map(NpcPluginController::character)
+                .toList();
     }
 
     @Override

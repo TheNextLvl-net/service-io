@@ -87,12 +87,15 @@ public final class IridiumSkyblockController implements ProtectionController, Ar
 
     @Override
     public boolean canInteract(final @Nullable Entity entity, final Entity interacted) {
-        return island(interacted.getLocation()).map(island -> isAllowed(entity, island, PermissionType.INTERACT)).orElse(true);
+        return island(interacted.getLocation())
+                .map(island -> isAllowed(entity, island, PermissionType.INTERACT))
+                .orElse(true);
     }
 
     @Override
     public boolean canInteractPhysical(final @Nullable Entity entity, final Location location) {
-        final var trampled = location.getBlock().getType() == Material.FARMLAND && isDisabled(location, SettingType.CROP_TRAMPLE);
+        final var trampled = location.getBlock().getType() == Material.FARMLAND
+                && isDisabled(location, SettingType.CROP_TRAMPLE);
         return !trampled && (isMob(entity) || canInteract(entity, location));
     }
 
@@ -109,7 +112,9 @@ public final class IridiumSkyblockController implements ProtectionController, Ar
             if (plugin.getUserManager().getUser(target).getTeamID() != island.getId()) return false;
             if (actor(attacker) instanceof Player && !attacker.equals(victim)) return false;
         }
-        return !(attacker instanceof Player) || isObject(victim) || isAllowed(attacker, island, PermissionType.KILL_MOBS);
+        return !(attacker instanceof Player)
+                || isObject(victim)
+                || isAllowed(attacker, island, PermissionType.KILL_MOBS);
     }
 
     /**

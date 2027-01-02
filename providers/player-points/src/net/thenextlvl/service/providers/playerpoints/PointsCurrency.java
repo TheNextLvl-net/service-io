@@ -27,8 +27,11 @@ record PointsCurrency(PlayerPointsAPI api) implements Currency {
 
     @Override
     public Component format(final BigDecimal amount, final Locale locale) {
-        final var name = amount.abs().compareTo(BigDecimal.ONE) == 0 ? api.getCurrencyNameSingular() : api.getCurrencyNamePlural();
-        return LegacyComponentSerializer.legacySection().deserialize(PointsUtils.formatPoints(amount.longValue()) + " " + name);
+        final var name = amount.abs().compareTo(BigDecimal.ONE) == 0
+                ? api.getCurrencyNameSingular()
+                : api.getCurrencyNamePlural();
+        return LegacyComponentSerializer.legacySection()
+                .deserialize(PointsUtils.formatPoints(amount.longValue()) + " " + name);
     }
 
     @Override

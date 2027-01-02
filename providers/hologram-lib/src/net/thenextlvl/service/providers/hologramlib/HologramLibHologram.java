@@ -18,6 +18,7 @@ import org.bukkit.Location;
 import org.bukkit.entity.Display.Brightness;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.joml.Vector3f;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -34,7 +35,8 @@ import java.util.stream.Collectors;
 
 @NullMarked
 record HologramLibHologram(
-        com.maximde.hologramlib.hologram.Hologram<?> hologram) implements Hologram, Viewers, Styling, Clickable {
+        com.maximde.hologramlib.hologram.Hologram<?> hologram
+) implements Hologram, Viewers, Styling, Clickable {
     static final ClickHandlers<String> CLICKS = new ClickHandlers<>();
     /**
      * How many blocks a view range of 1 is.
@@ -64,7 +66,7 @@ record HologramLibHologram(
     }
 
     @Override
-    public List<HologramLine> getLines() {
+    public @Unmodifiable List<HologramLine> getLines() {
         return HologramLibLines.read(hologram);
     }
 
@@ -133,9 +135,12 @@ record HologramLibHologram(
     }
 
     @Override
-    public Set<Player> getViewers() {
+    public @Unmodifiable Set<Player> getViewers() {
         if (isVisibleByDefault()) return Set.of();
-        return hologram.getViewerUUIDs().stream().map(Bukkit::getPlayer).filter(Objects::nonNull).collect(Collectors.toUnmodifiableSet());
+        return hologram.getViewerUUIDs().stream()
+                .map(Bukkit::getPlayer)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     @Override
@@ -162,11 +167,16 @@ record HologramLibHologram(
         final var style = HologramStyle.DEFAULT.withBillboard(hologram.getBillboard())
                 .withScale(new Vector3f(scale.x, scale.y, scale.z)).withBrightness(brightness(hologram.getBrightness()))
                 .withGlowColor(hologram.isGlowing() ? Color.fromRGB(hologram.getGlowColor() & 0xFFFFFF) : null)
-                .withViewDistance(hologram.getViewRange() == 1 ? null : (int) Math.round(hologram.getViewRange() * VIEW_DISTANCE));
+                .withViewDistance(
+                        hologram.getViewRange() == 1 ? null : (int) Math.round(hologram.getViewRange() * VIEW_DISTANCE)
+                );
         if (!(hologram instanceof final TextHologram text)) return style;
         final var background = text.getBackgroundColor();
-        return style.withBackground(background == HologramLibLines.DEFAULT_BACKGROUND ? null : Color.fromARGB(background))
-                .withShadowed(text.isShadow()).withSeeThrough(text.isSeeThroughBlocks()).withAlignment(text.getAlignment())
+        return style.withBackground(
+                        background == HologramLibLines.DEFAULT_BACKGROUND ? null : Color.fromARGB(background)
+                )
+                .withShadowed(text.isShadow()).withSeeThrough(text.isSeeThroughBlocks())
+                .withAlignment(text.getAlignment())
                 .withTextOpacity(Byte.toUnsignedInt(text.getTextOpacity()))
                 .withLineWidth(text.getMaxLineWidth() == LINE_WIDTH ? null : text.getMaxLineWidth());
     }
@@ -183,9 +193,12 @@ record HologramLibHologram(
             if (style.glowColor() != null) setGlowColor(style.glowColor());
             hologram.setViewRange(style.viewDistance() != null ? style.viewDistance() / VIEW_DISTANCE : 1);
             if (hologram instanceof final TextHologram text) text.setShadow(style.shadowed())
-                    .setBackgroundColor(style.background() != null ? style.background().asARGB() : HologramLibLines.DEFAULT_BACKGROUND)
+                    .setBackgroundColor(style.background() != null
+                            ? style.background().asARGB()
+                            : HologramLibLines.DEFAULT_BACKGROUND)
                     .setSeeThroughBlocks(style.seeThrough()).setAlignment(style.alignment())
-                    .setTextOpacity((byte) style.textOpacity()).setMaxLineWidth(style.lineWidth() != null ? style.lineWidth() : LINE_WIDTH);
+                    .setTextOpacity((byte) style.textOpacity())
+                    .setMaxLineWidth(style.lineWidth() != null ? style.lineWidth() : LINE_WIDTH);
             hologram.update();
             return !before.equals(getStyle());
         });

@@ -17,10 +17,14 @@ import java.util.UUID;
 import java.util.function.Function;
 
 @NullMarked
-final class LuckPermsUser extends LuckPermsHolder<User> implements net.thenextlvl.service.permission.User, GroupMember, TemporaryData<LuckPermsUser> {
+final class LuckPermsUser extends LuckPermsHolder<User>
+        implements net.thenextlvl.service.permission.User, GroupMember, TemporaryData<LuckPermsUser> {
     private final UUID uuid;
 
-    LuckPermsUser(final LuckPermsPermissionController controller, final UUID uuid, @Nullable final World world, final boolean permanent) {
+    LuckPermsUser(
+            final LuckPermsPermissionController controller, final UUID uuid,
+            @Nullable final World world, final boolean permanent
+    ) {
         super(controller, world, permanent);
         this.uuid = uuid;
     }
@@ -91,7 +95,10 @@ final class LuckPermsUser extends LuckPermsHolder<User> implements net.thenextlv
     @Override
     public Effect<Boolean> inGroup(final String group) {
         final var key = "group." + group.toLowerCase(Locale.ROOT);
-        return read(user -> user.getCachedData().getPermissionData(options(user)).getPermissionMap().getOrDefault(key, false))
+        return read(user -> user.getCachedData()
+                .getPermissionData(options(user))
+                .getPermissionMap()
+                .getOrDefault(key, false))
                 .map(inGroup -> inGroup.orElse(false));
     }
 

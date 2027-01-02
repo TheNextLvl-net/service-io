@@ -99,7 +99,8 @@ abstract class WrappedBalance extends AbstractAccount {
         if (!isExact(amount, currency)) return TransactionResult.refused(Status.INVALID_AMOUNT, currency, amount);
         final var balance = read(currency);
         if (balance.compareTo(amount) < 0) return TransactionResult.refused(
-                find() ? Status.INSUFFICIENT_FUNDS : Status.ACCOUNT_NOT_FOUND, currency, amount).withBalance(balance);
+                find() ? Status.INSUFFICIENT_FUNDS : Status.ACCOUNT_NOT_FOUND, currency, amount
+        ).withBalance(balance);
         final var response = requestWithdrawal(amount.doubleValue());
         if (response.transactionSuccess()) return success(amount, currency);
         if (!find()) return refused(Status.ACCOUNT_NOT_FOUND, amount, currency, response);
@@ -124,8 +125,9 @@ abstract class WrappedBalance extends AbstractAccount {
      */
     private static boolean isExact(final BigDecimal amount, final Currency currency) {
         final var value = amount.doubleValue();
-        return Double.isFinite(value) && (currency.getFractionalDigits().isEmpty()
-                || currency.round(BigDecimal.valueOf(value)).compareTo(amount) == 0);
+        return Double.isFinite(value)
+                && (currency.getFractionalDigits().isEmpty()
+                        || currency.round(BigDecimal.valueOf(value)).compareTo(amount) == 0);
     }
 
     private static TransactionResult refused(

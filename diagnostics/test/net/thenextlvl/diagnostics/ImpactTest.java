@@ -62,7 +62,8 @@ class ImpactTest extends DiagnosticsTestBase {
     void impactMustBeDeclared() {
         final var error = assertThrows(IllegalStateException.class, () -> Scenario.builder("s", "undeclared")
                 .step("step", scope -> Effect.succeed(1)).build());
-        assertEquals("Scenario 'undeclared' must declare its impact: readOnly(), selfCleaning() or mutating()", error.getMessage());
+        assertEquals("Scenario 'undeclared' must declare its impact: readOnly(), selfCleaning() or mutating()",
+                error.getMessage());
     }
 
     @Test

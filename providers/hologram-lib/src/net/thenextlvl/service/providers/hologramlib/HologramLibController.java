@@ -15,6 +15,7 @@ import net.thenextlvl.service.hologram.line.HologramLine;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -41,7 +42,9 @@ public final class HologramLibController implements HologramController, PrivateH
 
     private static boolean isSupported(final com.maximde.hologramlib.hologram.Hologram<?> hologram) {
         return hologram.getLocation() != null
-                && (hologram instanceof TextHologram || hologram instanceof ItemHologram || hologram instanceof BlockHologram);
+                && (hologram instanceof TextHologram
+                        || hologram instanceof ItemHologram
+                        || hologram instanceof BlockHologram);
     }
 
     /**
@@ -65,8 +68,11 @@ public final class HologramLibController implements HologramController, PrivateH
     }
 
     @Override
-    public List<Hologram> getHolograms() {
-        return manager().getHolograms().stream().filter(HologramLibController::isSupported).<Hologram>map(HologramLibHologram::new).toList();
+    public @Unmodifiable List<Hologram> getHolograms() {
+        return manager().getHolograms().stream()
+                .filter(HologramLibController::isSupported)
+                .<Hologram>map(HologramLibHologram::new)
+                .toList();
     }
 
     @Override
@@ -80,19 +86,26 @@ public final class HologramLibController implements HologramController, PrivateH
      * The hologram is gone after a restart, HologramLib only saves those created with its commands.
      */
     @Override
-    public Effect<Hologram> createHologram(final String name, final Location location, final List<? extends HologramLine> lines) {
+    public Effect<Hologram> createHologram(
+            final String name, final Location location, final List<? extends HologramLine> lines
+    ) {
         return create(name, location, lines, RenderMode.ALL);
     }
 
     @Override
-    public Effect<Hologram> createPrivateHologram(final String name, final Location location, final Collection<? extends Player> viewers, final List<? extends HologramLine> lines) {
+    public Effect<Hologram> createPrivateHologram(
+            final String name, final Location location,
+            final Collection<? extends Player> viewers, final List<? extends HologramLine> lines
+    ) {
         final var selected = List.<Player>copyOf(viewers);
         return create(name, location, lines, RenderMode.VIEWER_LIST).tap(hologram -> {
             if (hologram instanceof HologramLibHologram(final var lib)) lib.addAllViewers(selected);
         });
     }
 
-    private Effect<Hologram> create(final String name, final Location location, final List<? extends HologramLine> lines, final RenderMode mode) {
+    private Effect<Hologram> create(
+            final String name, final Location location, final List<? extends HologramLine> lines, final RenderMode mode
+    ) {
         final var position = location.clone();
         final var content = List.<HologramLine>copyOf(lines);
         return Effect.on(PaperEffects.region(position), () -> {
@@ -102,7 +115,9 @@ public final class HologramLibController implements HologramController, PrivateH
             final var hologram = HologramLibLines.create(name, mode, content);
             manager().spawn((com.maximde.hologramlib.hologram.Hologram) hologram, position.clone());
             return hologram;
-        }).flatMap(hologram -> until(() -> hologram.getLocation() != null).map(ignored -> new HologramLibHologram(hologram)));
+        })
+                .flatMap(hologram -> until(() -> hologram.getLocation() != null)
+                        .map(ignored -> new HologramLibHologram(hologram)));
     }
 
     @Override

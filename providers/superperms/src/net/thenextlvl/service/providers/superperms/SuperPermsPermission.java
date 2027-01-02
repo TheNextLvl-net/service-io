@@ -39,7 +39,9 @@ public final class SuperPermsPermission extends Permission {
 
     @Override
     public boolean playerAdd(@Nullable final String world, final String player, final String permission) {
-        return getPlayer(player).map(online -> TransientPermissions.set(plugin, online, permission, true)).orElse(false);
+        return getPlayer(player)
+                .map(online -> TransientPermissions.set(plugin, online, permission, true))
+                .orElse(false);
     }
 
     @Override

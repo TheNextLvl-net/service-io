@@ -2,6 +2,7 @@ package net.thenextlvl.service.providers.husk;
 
 import net.thenextlvl.service.protection.Area;
 import net.william278.husktowns.claim.TownClaim;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.HashSet;
@@ -17,12 +18,12 @@ record HuskTownsArea(TownClaim claim, boolean admin) implements Area {
     }
 
     @Override
-    public Set<UUID> getOwners() {
+    public @Unmodifiable Set<UUID> getOwners() {
         return admin ? Set.of() : Set.of(claim.town().getMayor());
     }
 
     @Override
-    public Set<UUID> getMembers() {
+    public @Unmodifiable Set<UUID> getMembers() {
         final var members = new HashSet<>(claim.town().getMembers().keySet());
         members.removeAll(getOwners());
         return Set.copyOf(members);

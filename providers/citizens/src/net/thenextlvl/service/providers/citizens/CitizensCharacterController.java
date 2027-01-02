@@ -12,6 +12,7 @@ import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.List;
@@ -51,11 +52,15 @@ public final class CitizensCharacterController implements CharacterController {
 
     @Override
     public Optional<Character> getCharacter(final Entity entity) {
-        return registries().map(registry -> registry.getNPC(entity)).filter(Objects::nonNull).findFirst().map(CitizensCharacter::new);
+        return registries()
+                .map(registry -> registry.getNPC(entity))
+                .filter(Objects::nonNull)
+                .findFirst()
+                .map(CitizensCharacter::new);
     }
 
     @Override
-    public List<Character> getCharacters() {
+    public @Unmodifiable List<Character> getCharacters() {
         return registries().flatMap(registry -> StreamSupport.stream(registry.spliterator(), false))
                 .filter(CitizensCharacterController::isPlaced).<Character>map(CitizensCharacter::new).toList();
     }

@@ -62,13 +62,17 @@ final class EzAccount extends AbstractAccount implements PlayerAccount {
             final var storage = EzStorage.get(plugin);
             final var before = storage.getBalance(owner, currency.getName());
             storage.setBalance(owner, currency.getName(), balance.doubleValue());
-            final var result = EzStorage.verifyBalance(storage.getBalance(owner, currency.getName()), balance, currency);
+            final var result = EzStorage.verifyBalance(
+                    storage.getBalance(owner, currency.getName()), balance, currency
+            );
             record(balance.subtract(BigDecimal.valueOf(before)), currency);
             return result;
         });
     }
 
-    private Effect<TransactionResult> change(final BigDecimal amount, final Currency currency, final boolean withdrawal) {
+    private Effect<TransactionResult> change(
+            final BigDecimal amount, final Currency currency, final boolean withdrawal
+    ) {
         return Effect.async(() -> {
             if (!EzStorage.isRepresentable(amount))
                 return TransactionResult.refused(Status.INVALID_AMOUNT, currency, amount);
@@ -89,6 +93,7 @@ final class EzAccount extends AbstractAccount implements PlayerAccount {
      * Adds a change to the history players see, like EzEconomy does for changes made through Vault.
      */
     private void record(final BigDecimal difference, final Currency currency) {
-        LedgerRecorder.record(plugin, owner, currency.getName(), difference.doubleValue(), LedgerCategory.SHOP, plugin.resolveCallingPlugin());
+        LedgerRecorder.record(plugin, owner, currency.getName(), difference.doubleValue(), LedgerCategory.SHOP,
+                plugin.resolveCallingPlugin());
     }
 }

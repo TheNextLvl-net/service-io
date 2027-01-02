@@ -27,6 +27,7 @@ import org.bukkit.entity.Projectile;
 import org.bukkit.entity.Tameable;
 import org.bukkit.entity.Vehicle;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -103,7 +104,9 @@ public final class LandClaimPluginController implements ProtectionController, Ar
     }
 
     private static boolean isOwner(final @Nullable Entity entity, final Entity animal) {
-        return entity != null && animal instanceof final Tameable tameable && entity.getUniqueId().equals(tameable.getOwnerUniqueId());
+        return entity != null
+                && animal instanceof final Tameable tameable
+                && entity.getUniqueId().equals(tameable.getOwnerUniqueId());
     }
 
     @Override
@@ -166,11 +169,12 @@ public final class LandClaimPluginController implements ProtectionController, Ar
         if (config.isRaidForcePvp() && (profile == null || !profile.isAdminClaim())) return true;
         if (profile == null) return WildernessProtection.isAllowed(location.getWorld(), null, "PVP")
                 && WildernessProtection.isAllowed(location.getWorld(), null, "DAMAGE_PLAYERS");
-        return profile.isPvpEnabled() && (profile.getPvpTimerEnd() == 0 || System.currentTimeMillis() <= profile.getPvpTimerEnd());
+        return profile.isPvpEnabled()
+                && (profile.getPvpTimerEnd() == 0 || System.currentTimeMillis() <= profile.getPvpTimerEnd());
     }
 
     @Override
-    public List<Area> getAreas(final Location location) {
+    public @Unmodifiable List<Area> getAreas(final Location location) {
         final var profile = plugin.getClaimAt(location);
         return profile != null ? List.of(new LandClaimPluginArea(profile)) : List.of();
     }

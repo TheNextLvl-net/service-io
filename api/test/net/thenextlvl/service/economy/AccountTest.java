@@ -28,8 +28,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class AccountTest {
     private static final Duration WAIT = Duration.ofSeconds(5);
 
-    private final Plugin plugin = (Plugin) Proxy.newProxyInstance(Plugin.class.getClassLoader(), new Class<?>[]{Plugin.class},
-            (proxy, method, args) -> null);
+    private final Plugin plugin = (Plugin) Proxy.newProxyInstance(Plugin.class.getClassLoader(),
+            new Class<?>[]{Plugin.class}, (proxy, method, args) -> null);
     private final ExampleEconomy economy = new ExampleEconomy(plugin);
     private final PlayerAccount alice = economy.getAccount(UUID.randomUUID());
     private final PlayerAccount bob = economy.getAccount(UUID.randomUUID());
@@ -86,7 +86,8 @@ class AccountTest {
     void refundsWhenTheTargetRefuses() {
         await(alice.deposit(100));
         final var full = new Target(Effect.succeed(
-                TransactionResult.refused(Status.LIMIT_REACHED, economy.getDefaultCurrency(), BigDecimal.TEN)));
+                TransactionResult.refused(Status.LIMIT_REACHED, economy.getDefaultCurrency(), BigDecimal.TEN)
+        ));
         assertEquals(Status.LIMIT_REACHED, await(alice.transfer(full, BigDecimal.TEN)).status());
         assertBalance("100", alice);
     }

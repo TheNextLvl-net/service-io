@@ -1,6 +1,7 @@
 package net.thenextlvl.service.providers.openeco;
 
 import dev.alexisbinh.openeco.api.CurrencyInfo;
+import dev.alexisbinh.openeco.api.OpenEcoApi;
 import net.kyori.adventure.text.Component;
 import net.thenextlvl.service.economy.currency.Currency;
 import org.jspecify.annotations.NullMarked;
@@ -22,13 +23,17 @@ record OpenEcoCurrency(OpenEcoEconomyController controller, String id) implement
     }
 
     /**
-     * OpenEco throws for amounts it cannot store, those are formatted without its help.
+     * OpenEco throws for amounts it cannot store, those are formatted without its help. Rounding can add a digit, so
+     * the rounded amount is checked too.
      */
     @Override
     public Component format(final BigDecimal amount, final Locale locale) {
-        return Component.text(find().filter(info -> isStorable(amount)).flatMap(info -> controller.findApi()
-                .map(api -> api.format(amount.setScale(info.fractionalDigits(), RoundingMode.HALF_UP), id))
-        ).orElseGet(() -> amount.toPlainString() + " " + id));
+        return Component.text(controller.findApi().filter(api -> isPersistable(api, amount))
+                .flatMap(api -> find()
+                        .map(info -> amount.setScale(info.fractionalDigits(), RoundingMode.HALF_UP))
+                        .filter(rounded -> isPersistable(api, rounded))
+                        .map(rounded -> api.format(rounded, id)))
+                .orElseGet(() -> amount.toPlainString() + " " + id));
     }
 
     @Override
@@ -67,9 +72,23 @@ record OpenEcoCurrency(OpenEcoEconomyController controller, String id) implement
     }
 
     /**
-     * Balances are stored with 22 digits before and 8 digits after the decimal point.
+     * Asks OpenEco whether it can store an amount.
+     * Versions before 1.8.0 cannot tell, for them the digits are counted.
      */
-    static boolean isStorable(final BigDecimal amount) {
+    static boolean isPersistable(final OpenEcoApi api, final BigDecimal amount) {
+        try {
+            return api.isPersistableAmount(amount);
+        } catch (final NoSuchMethodError ignored) {
+            return isStorable(amount);
+        }
+    }
+
+    /**
+     * Balances are stored with 22 digits before and 8 digits after the decimal point.
+     * <p>
+     * This method is only used as a fallback for OpenEco versions before 1.8.0
+     */
+    private static boolean isStorable(final BigDecimal amount) {
         return (long) amount.precision() - amount.scale() <= 22 && amount.stripTrailingZeros().scale() <= 8;
     }
 

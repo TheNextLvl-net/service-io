@@ -21,6 +21,7 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.BlockState;
 import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Duration;
@@ -42,7 +43,7 @@ final class BlockLogScenarios {
     private BlockLogScenarios() {
     }
 
-    static List<Scenario> create(
+    static @Unmodifiable List<Scenario> create(
             final String subject, final BlockLogController controller, final Supplier<? extends List<World>> worlds
     ) {
         final var hidden = Checks.hidden(worlds, ABOVE_BEDROCK);
@@ -52,12 +53,15 @@ final class BlockLogScenarios {
                 scenarios.add(recording(subject, controller, recording, hidden)));
         controller.getFeature(ContainerRecording.class).ifPresent(recording ->
                 scenarios.add(containerRecording(subject, controller, recording, hidden)));
-        controller.getFeature(Recording.class).ifPresent(recording -> controller.getFeature(Rollback.class).ifPresent(rollback ->
-                scenarios.add(rollback(subject, controller, recording, rollback, hidden))));
+        controller.getFeature(Recording.class).ifPresent(recording -> controller.getFeature(Rollback.class)
+                .ifPresent(rollback ->
+                        scenarios.add(rollback(subject, controller, recording, rollback, hidden))));
         return List.copyOf(scenarios);
     }
 
-    private static Scenario lookup(final String subject, final BlockLogController controller, final Requirement<Location> hidden) {
+    private static Scenario lookup(
+            final String subject, final BlockLogController controller, final Requirement<Location> hidden
+    ) {
         return Scenario.builder(subject, "lookup")
                 .description("Looks for changes around the spawn point of the first world")
                 .readOnly()
@@ -65,23 +69,32 @@ final class BlockLogScenarios {
                 .step("look up", scope -> {
                     final var query = LogQuery.around(scope.get(hidden), 5, Duration.ofDays(1)).withLimit(20);
                     return controller.lookup(query).tap(entries -> {
-                        Expect.that(entries.size() <= query.limit(), entries.size() + " entries are more than the limit");
+                        Expect.that(
+                                entries.size() <= query.limit(), entries.size() + " entries are more than the limit"
+                        );
                         for (var i = 1; i < entries.size(); i++)
-                            Expect.that(!entries.get(i).time().isAfter(entries.get(i - 1).time()), "the entries are not sorted, newest first");
+                            Expect.that(!entries.get(i).time().isAfter(entries.get(i - 1).time()),
+                                    "the entries are not sorted, newest first");
                         scope.note(entries.size() + " entries");
                     });
                 })
                 .build();
     }
 
-    private static Scenario recording(final String subject, final BlockLogController controller, final Recording recording, final Requirement<Location> hidden) {
+    private static Scenario recording(
+            final String subject, final BlockLogController controller,
+            final Recording recording, final Requirement<Location> hidden
+    ) {
         return Scenario.builder(subject, "log blocks")
-                .description("Logs blocks that were never placed below the spawn point of the first world and looks them up")
+                .description(
+                        "Logs blocks that were never placed below the spawn point of the first world and looks them up"
+                )
                 .mutating()
                 .requires(hidden)
                 .step("log", scope -> Effect.on(PaperEffects.region(scope.get(hidden)), () -> {
                     final var block = state(scope.get(hidden), Material.OAK_LOG);
-                    Expect.that(recording.logPlace(ACTOR, block, state(scope.get(hidden), Material.AIR)), "logPlace returned false");
+                    Expect.that(recording.logPlace(ACTOR, block, state(scope.get(hidden), Material.AIR)),
+                            "logPlace returned false");
                     Expect.that(recording.logDestroy(ACTOR, block), "logDestroy returned false");
                     return true;
                 }))
@@ -92,9 +105,14 @@ final class BlockLogScenarios {
                 .build();
     }
 
-    private static Scenario containerRecording(final String subject, final BlockLogController controller, final ContainerRecording recording, final Requirement<Location> hidden) {
+    private static Scenario containerRecording(
+            final String subject, final BlockLogController controller,
+            final ContainerRecording recording, final Requirement<Location> hidden
+    ) {
         return Scenario.builder(subject, "log items")
-                .description("Logs items that were never moved below the spawn point of the first world and looks them up")
+                .description(
+                        "Logs items that were never moved below the spawn point of the first world and looks them up"
+                )
                 .mutating()
                 .requires(hidden)
                 .step("log", scope -> Effect.on(PaperEffects.region(scope.get(hidden)), () -> {
@@ -103,14 +121,16 @@ final class BlockLogScenarios {
                     Expect.that(recording.logWithdraw(ACTOR, scope.get(hidden), item), "logWithdraw returned false");
                     return true;
                 }))
-                .step("deposited item is logged", scope -> logged(controller, scope.get(hidden), LogAction.DEPOSIT, BlockLogScenarios::isItem))
-                .step("withdrawn item is logged", scope -> logged(controller, scope.get(hidden), LogAction.WITHDRAW, BlockLogScenarios::isItem))
+                .step("deposited item is logged",
+                        scope -> logged(controller, scope.get(hidden), LogAction.DEPOSIT, BlockLogScenarios::isItem))
+                .step("withdrawn item is logged",
+                        scope -> logged(controller, scope.get(hidden), LogAction.WITHDRAW, BlockLogScenarios::isItem))
                 .build();
     }
 
     private static Scenario rollback(
-            final String subject, final BlockLogController controller, final Recording recording, final Rollback rollback,
-            final Requirement<Location> hidden
+            final String subject, final BlockLogController controller, final Recording recording,
+            final Rollback rollback, final Requirement<Location> hidden
     ) {
         final var actor = new PluginActor(controller.getPlugin());
         return Scenario.builder(subject, "rollback")
@@ -118,7 +138,8 @@ final class BlockLogScenarios {
                         + "if nobody else changed something around it in the last " + AGE.toSeconds() + " seconds")
                 .mutating()
                 .requires(hidden)
-                .setup("find a location", LOCATION, scope -> Effect.succeed(scope.get(hidden).clone().add(ROLLBACK_DISTANCE, 0, 0)))
+                .setup("find a location", LOCATION,
+                        scope -> Effect.succeed(scope.get(hidden).clone().add(ROLLBACK_DISTANCE, 0, 0)))
                 .setup("remember the block", BEFORE, scope -> Effect.on(PaperEffects.region(scope.get(LOCATION)),
                         () -> scope.get(LOCATION).getBlock().getState()))
                 .step("place and log a block", scope -> Effect.on(PaperEffects.region(scope.get(LOCATION)), () -> {
@@ -166,7 +187,10 @@ final class BlockLogScenarios {
     /**
      * Block logs write in the background, so this looks until the entry is there or the step times out.
      */
-    private static Effect<LogEntry> logged(final BlockLogController controller, final Location location, final LogAction action, final Predicate<LogEntry> expected) {
+    private static Effect<LogEntry> logged(
+            final BlockLogController controller, final Location location,
+            final LogAction action, final Predicate<LogEntry> expected
+    ) {
         return until(controller.lookup(LogQuery.at(location, AGE).withActions(action)), entries -> entries.stream()
                 .filter(entry -> entry.action() == action && entry.location().equals(location.toBlockLocation()))
                 .filter(expected).findFirst().orElse(null));
@@ -180,7 +204,9 @@ final class BlockLogScenarios {
     private static <T, R> Effect<R> until(final Effect<T> effect, final Function<T, @Nullable R> result) {
         return effect.flatMap(value -> {
             final var found = result.apply(value);
-            return found != null ? Effect.succeed(found) : Effect.sleep(POLL).andThen(Effect.defer(() -> until(effect, result)));
+            return found != null
+                    ? Effect.succeed(found)
+                    : Effect.sleep(POLL).andThen(Effect.defer(() -> until(effect, result)));
         });
     }
 }

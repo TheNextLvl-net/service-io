@@ -9,6 +9,7 @@ import net.thenextlvl.service.economy.bank.BankAction;
 import net.thenextlvl.service.economy.bank.BankController;
 import net.thenextlvl.service.economy.bank.feature.BankManagement;
 import net.thenextlvl.service.economy.bank.feature.BankMembers;
+import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,7 +24,9 @@ final class BankScenarios {
     private BankScenarios() {
     }
 
-    static List<Scenario> create(final String subject, final BankController controller, final Players players) {
+    static @Unmodifiable List<Scenario> create(
+            final String subject, final BankController controller, final Players players
+    ) {
         final var scenarios = new ArrayList<Scenario>();
         scenarios.add(CurrencyScenarios.create(subject, controller));
         scenarios.add(banks(subject, controller));
@@ -46,26 +49,37 @@ final class BankScenarios {
      * owns it while the scenario runs, which is why it only runs on request.
      */
     private static Scenario lifecycle(
-            final String subject, final BankController controller, final BankManagement management, final Players players
+            final String subject, final BankController controller,
+            final BankManagement management, final Players players
     ) {
         final var player = players.requirement();
-        return AccountSteps.transactions(Scenario.builder(subject, "bank lifecycle")
-                        .description("Creates a disposable bank for an online player, uses it and deletes it again")
-                        .mutating()
-                        .requires(player)
-                        .step("create bank", BANK, scope ->
-                                management.createBank(Checks.disposableName("sio-"), scope.get(player).getUniqueId()))
-                        .check("owner", scope -> Expect.equal(scope.get(player).getUniqueId(),
-                                Expect.present(scope.get(BANK).getOwner(), "getOwner"), "getOwner"))
-                        .step("find bank by id", scope -> controller.getBank(scope.get(BANK).getId()).tap(found ->
-                                Expect.equal(scope.get(BANK).getId(), Expect.present(found, "getBank(id)").getId(), "id of the found bank")))
-                        .step("find bank by owner", scope -> controller.getBanks(scope.get(player)).tap(banks ->
-                                Expect.that(banks.stream().anyMatch(bank -> bank.getId().equals(scope.get(BANK).getId())),
-                                        "getBanks(player) does not contain the new bank")))
-                        .step("owner is allowed to withdraw", scope -> scope.get(BANK)
-                                .isAllowed(scope.get(player).getUniqueId(), BankAction.WITHDRAW)
-                                .tap(allowed -> Expect.that(allowed, "the owner is not allowed to withdraw"))),
-                        BANK)
+        return AccountSteps.transactions(
+                        Scenario.builder(subject, "bank lifecycle")
+                                .description(
+                                        "Creates a disposable bank for an online player, uses it and deletes it again"
+                                )
+                                .mutating()
+                                .requires(player)
+                                .step("create bank", BANK, scope -> management.createBank(
+                                        Checks.disposableName("sio-"), scope.get(player).getUniqueId()
+                                ))
+                                .check("owner", scope -> Expect.equal(scope.get(player).getUniqueId(),
+                                        Expect.present(scope.get(BANK).getOwner(), "getOwner"), "getOwner"))
+                                .step("find bank by id", scope -> controller.getBank(scope.get(BANK).getId())
+                                        .tap(found -> Expect.equal(scope.get(BANK).getId(),
+                                                Expect.present(found, "getBank(id)").getId(), "id of the found bank")))
+                                .step("find bank by owner", scope -> controller.getBanks(scope.get(player))
+                                        .tap(banks -> Expect.that(
+                                                banks.stream().anyMatch(
+                                                        bank -> bank.getId().equals(scope.get(BANK).getId())
+                                                ),
+                                                "getBanks(player) does not contain the new bank"
+                                        )))
+                                .step("owner is allowed to withdraw", scope -> scope.get(BANK)
+                                        .isAllowed(scope.get(player).getUniqueId(), BankAction.WITHDRAW)
+                                        .tap(allowed -> Expect.that(allowed, "the owner is not allowed to withdraw"))),
+                        BANK
+                )
                 .step("members", scope -> members(scope.get(BANK).require(BankMembers.class)))
                 .onlyIf(scope -> scope.find(BANK).filter(bank -> bank.hasFeature(BankMembers.class)).isPresent(),
                         "the bank has no members")
@@ -86,6 +100,8 @@ final class BankScenarios {
                 .andThen(bank.removeMember(member))
                 .tap(removed -> Expect.that(removed, "removeMember returned false"))
                 .andThen(bank.getMembers())
-                .tap(members -> Expect.that(!members.contains(member), "getMembers() still contains the removed member"));
+                .tap(members -> Expect.that(
+                        !members.contains(member), "getMembers() still contains the removed member"
+                ));
     }
 }

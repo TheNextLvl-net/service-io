@@ -27,7 +27,8 @@ class IdempotenceTest extends DiagnosticsTestBase {
                     });
                 })
                 .step("create account", ACCOUNT, scope -> bank.create(scope.get(ID)))
-                .step("deposit 10", scope -> bank.deposit(scope.get(ACCOUNT), BigDecimal.TEN)).within(Duration.ofMillis(200))
+                .step("deposit 10", scope -> bank.deposit(scope.get(ACCOUNT), BigDecimal.TEN))
+                .within(Duration.ofMillis(200))
                 .step("balance is 10", scope -> bank.balance(scope.get(ACCOUNT))
                         .map(balance -> Expect.equal(BigDecimal.TEN, Expect.present(balance, "balance"), "balance")))
                 .cleanup("delete account", ACCOUNT, id -> bank.delete(id)

@@ -57,7 +57,9 @@ final class BankAccountsBank extends AbstractAccount implements Bank {
 
     @Override
     protected Effect<BigDecimal> loadBalance(final Currency currency) {
-        return Effect.async(() -> controller.findAccount(getId()).map(BankAccountsBank::balance).orElse(BigDecimal.ZERO));
+        return Effect.async(
+                () -> controller.findAccount(getId()).map(BankAccountsBank::balance).orElse(BigDecimal.ZERO)
+        );
     }
 
     @Override

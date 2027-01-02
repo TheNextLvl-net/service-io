@@ -12,8 +12,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class SinkTest extends DiagnosticsTestBase {
     private void registerMixed() {
         diagnostics.register(Scenario.builder("a", "passes").readOnly().step("ok", scope -> Effect.succeed(1)).build());
-        diagnostics.register(Scenario.builder("a", "fails").readOnly().step("bad", scope -> Effect.fail(new Exception("bad"))).build());
-        diagnostics.register(Scenario.builder("b", "times out").readOnly().step("hangs", scope -> never()).within(SHORT).build());
+        diagnostics.register(Scenario.builder("a", "fails")
+                .readOnly()
+                .step("bad", scope -> Effect.fail(new Exception("bad")))
+                .build());
+        diagnostics.register(
+                Scenario.builder("b", "times out").readOnly().step("hangs", scope -> never()).within(SHORT).build()
+        );
         diagnostics.register(Scenario.builder("b", "skipped").readOnly()
                 .requires(Requirement.when("never", () -> false, "not today"))
                 .step("ok", scope -> Effect.succeed(1)).build());

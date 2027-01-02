@@ -47,7 +47,10 @@ class LogQueryTest {
 
     @Test
     void narrowsAQuery() {
-        final var query = LogQuery.around(location, 5, AGE).withPlayer(player).withActions(LogAction.DESTROY).withLimit(3);
+        final var query = LogQuery.around(location, 5, AGE)
+                .withPlayer(player)
+                .withActions(LogAction.DESTROY)
+                .withLimit(3);
         assertEquals(player, query.player());
         assertEquals(Set.of(LogAction.DESTROY), query.actions());
         assertEquals(3, query.limit());
@@ -56,7 +59,9 @@ class LogQueryTest {
 
     @Test
     void refusesQueriesForEverything() {
-        assertThrows(IllegalArgumentException.class, () -> new LogQuery(null, 0, AGE, null, Set.of(LogAction.PLACE), 1));
+        assertThrows(
+                IllegalArgumentException.class, () -> new LogQuery(null, 0, AGE, null, Set.of(LogAction.PLACE), 1)
+        );
     }
 
     @Test
@@ -70,8 +75,8 @@ class LogQueryTest {
     }
 
     private static <T> T fake(final Class<T> type) {
-        return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, (proxy, method, arguments) ->
-                switch (method.getName()) {
+        return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type},
+                (proxy, method, arguments) -> switch (method.getName()) {
                     case "equals" -> proxy == arguments[0];
                     case "hashCode" -> System.identityHashCode(proxy);
                     case "toString" -> type.getSimpleName();

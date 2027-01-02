@@ -8,12 +8,12 @@ import net.thenextlvl.diagnostics.RunOptions;
 import net.thenextlvl.diagnostics.RunReport;
 import net.thenextlvl.diagnostics.Selection;
 import net.thenextlvl.service.Controller;
+import net.thenextlvl.service.Services;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.server.ServiceRegisterEvent;
 import org.bukkit.event.server.ServiceUnregisterEvent;
-import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.Contract;
@@ -40,7 +40,9 @@ public final class DiagnosticsPlugin extends JavaPlugin implements Listener {
     private final Set<Handle<?>> runs = ConcurrentHashMap.newKeySet();
     private final Diagnostics diagnostics = Diagnostics.create();
     private final Players players = new Players(() -> getServer().getOnlinePlayers());
-    private final ServiceScenarios scenarios = new ServiceScenarios(diagnostics, players, () -> getServer().getWorlds());
+    private final ServiceScenarios scenarios = new ServiceScenarios(
+            diagnostics, players, () -> getServer().getWorlds()
+    );
 
     @Override
     public void onEnable() {
@@ -48,9 +50,7 @@ public final class DiagnosticsPlugin extends JavaPlugin implements Listener {
         services.register(Diagnostics.class, diagnostics, this, ServicePriority.Normal);
         diagnostics.addSink(new ConsoleSink(getComponentLogger()));
         getServer().getPluginManager().registerEvents(this, this);
-        services.getKnownServices().forEach(service -> services.getRegistrations(service).stream()
-                .map(RegisteredServiceProvider::getProvider)
-                .forEach(this::register));
+        services.getKnownServices().forEach(service -> Services.all(service).forEach(this::register));
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
                 event.registrar().register(ServiceTestCommand.create(this), "Tests the providers of ServiceIO"));
     }
@@ -61,7 +61,8 @@ public final class DiagnosticsPlugin extends JavaPlugin implements Listener {
         diagnostics.awaitIdle(SHUTDOWN_GRACE).forEach(scenario -> getComponentLogger().warn(
                 "Diagnostics scenario {} / {} did not finish within {}s of shutting down and is interrupted; "
                         + "its cleanup may not have run, so it may have left state behind",
-                scenario.subject(), scenario.name(), SHUTDOWN_GRACE.toSeconds()));
+                scenario.subject(), scenario.name(), SHUTDOWN_GRACE.toSeconds()
+        ));
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -107,7 +108,9 @@ public final class DiagnosticsPlugin extends JavaPlugin implements Listener {
      * @param player    the player that scenarios use if they need one, or {@code null} for any
      * @return the running diagnostics
      */
-    Handle<RunReport> run(final Selection selection, final boolean mutating, final ReportSink sink, @Nullable final UUID player) {
+    Handle<RunReport> run(
+            final Selection selection, final boolean mutating, final ReportSink sink, @Nullable final UUID player
+    ) {
         final Runnable release = player == null ? () -> {
         } : players.prefer(player);
         final var options = mutating ? RunOptions.defaults().allowMutating() : RunOptions.defaults();

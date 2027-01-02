@@ -9,6 +9,7 @@ import net.kyori.adventure.sound.Sound.Source;
 import net.thenextlvl.service.action.ClickAction;
 import net.thenextlvl.service.action.ClickType;
 import org.bukkit.Registry;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -35,10 +36,12 @@ final class DecentActions {
         return copy;
     }
 
-    static Map<ClickType, List<ClickAction>> read(final HologramPage page) {
+    static @Unmodifiable Map<ClickType, List<ClickAction>> read(final HologramPage page) {
         final var actions = new EnumMap<ClickType, List<ClickAction>>(ClickType.class);
         for (final var type : ClickType.values()) {
-            final var list = page.getActions(decent(type)).stream().flatMap(action -> read(page, action).stream()).toList();
+            final var list = page.getActions(decent(type)).stream()
+                    .flatMap(action -> read(page, action).stream())
+                    .toList();
             if (!list.isEmpty()) actions.put(type, list);
         }
         return Map.copyOf(actions);
@@ -51,7 +54,8 @@ final class DecentActions {
         final var written = new EnumMap<ClickType, List<Action>>(ClickType.class);
         actions.forEach((type, list) -> written.put(type, list.stream().map(action -> write(page, action)).toList()));
         final var unchanged = Arrays.stream(ClickType.values()).allMatch(type -> page.getActions(decent(type)).stream()
-                .map(Action::toString).toList().equals(written.getOrDefault(type, List.of()).stream().map(Action::toString).toList()));
+                .map(Action::toString).toList()
+                .equals(written.getOrDefault(type, List.of()).stream().map(Action::toString).toList()));
         if (unchanged) return false;
         for (final var type : ClickType.values()) {
             page.clearActions(decent(type));
@@ -116,12 +120,16 @@ final class DecentActions {
             case ClickAction.ConsoleCommand(final var command) -> new Action(ActionType.CONSOLE, command);
             case ClickAction.Connect(final var server) -> new Action(ActionType.CONNECT, server);
             case ClickAction.Teleport(final var target) -> new Action(ActionType.TELEPORT, target.getWorld().getName()
-                    + ":" + target.getX() + ":" + target.getY() + ":" + target.getZ() + ":" + target.getYaw() + ":" + target.getPitch());
+                    + ":" + target.getX() + ":" + target.getY() + ":" + target.getZ() + ":" + target.getYaw() + ":"
+                    + target.getPitch());
             case ClickAction.PlaySound(final var sound) -> {
                 final var constant = sound.name().asString().equals("minecraft:" + sound.name().value())
-                        ? sound.name().value().toUpperCase(Locale.ROOT).replace('.', '_') : "";
+                        ? sound.name().value().toUpperCase(Locale.ROOT).replace('.', '_')
+                        : "";
                 if (sound(constant) == null)
-                    throw new UnsupportedOperationException("DecentHolograms only plays sounds of the game, not " + sound.name());
+                    throw new UnsupportedOperationException(
+                            "DecentHolograms only plays sounds of the game, not " + sound.name()
+                    );
                 yield new Action(ActionType.SOUND, constant + ":" + sound.volume() + ":" + sound.pitch());
             }
             case ClickAction.NextPage() -> new Action(ActionType.NEXT_PAGE, name);

@@ -17,7 +17,8 @@ import java.util.regex.Pattern;
 
 public final class ServiceBootstrapper implements PluginBootstrap {
     public static final ErrorTracker ERROR_TRACKER = ErrorTracker.contextAware();
-    public static final String ISSUES = "https://github.com/TheNextLvl-net/service-io/issues/new?template=bug_report.yml";
+    public static final String ISSUES =
+            "https://github.com/TheNextLvl-net/service-io/issues/new?template=bug_report.yml";
     public static final @Nullable String COMPATIBILITY_MODE = System.getenv("COMPATIBILITY_MODE");
     private static final Pattern SEMVER_PATTERN = Pattern.compile("^\\d+\\.\\d+\\.\\d+$");
 
@@ -72,7 +73,10 @@ public final class ServiceBootstrapper implements PluginBootstrap {
         }
         if (SEMVER_PATTERN.matcher(value).matches()) return Optional.of(value);
 
-        context.getLogger().warn("Ignoring COMPATIBILITY_MODE value '{}': expected false, 1, 2, true, or a version like 2.19.0", value);
+        context.getLogger().warn(
+                "Ignoring COMPATIBILITY_MODE value '{}': expected false, 1, 2, true, or a version like 2.19.0",
+                value
+        );
         return Optional.empty();
     }
 
@@ -87,7 +91,8 @@ public final class ServiceBootstrapper implements PluginBootstrap {
         if (!rename(context, renamed)) return;
         own = original;
         vault = renamed;
-        context.getLogger().warn("Enabled compatibility mode with version {}, only use this if you really need to!", version);
+        context.getLogger()
+                .warn("Enabled compatibility mode with version {}, only use this if you really need to!", version);
     }
 
     private static boolean rename(final PluginProviderContext context, final Identity identity) {

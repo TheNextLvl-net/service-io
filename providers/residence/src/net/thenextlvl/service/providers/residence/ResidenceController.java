@@ -40,6 +40,7 @@ import org.bukkit.entity.minecart.ExplosiveMinecart;
 import org.bukkit.entity.minecart.PoweredMinecart;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -93,7 +94,9 @@ public final class ResidenceController implements ProtectionController, Areas, M
         final var residence = ClaimedResidence.getByLoc(location);
         if (player != null && ConfigManager.RaidEnabled && residence != null && residence.getRaid().isUnderRaid()) {
             if (residence.getRaid().isAttacker(player)) return true;
-            if (!ConfigManager.RaidDefenderContainerUsage && flag == Flags.container && residence.getRaid().isDefender(player))
+            if (!ConfigManager.RaidDefenderContainerUsage
+                    && flag == Flags.container
+                    && residence.getRaid().isDefender(player))
                 return ResAdmin.isResAdmin(player);
         }
         if (isAllowed(player, location, flag, flag == Flags.use ? null : Flags.use)) return true;
@@ -191,11 +194,16 @@ public final class ResidenceController implements ProtectionController, Areas, M
         final var location = victim.getLocation();
         if (player == null && !(attacker instanceof Projectile)) {
             final var permissions = plugin.getWorldFlags().getPerms(victim.getWorld());
-            return !Flags.destroy.isGlobalyEnabled() || permissions.has(Flags.destroy, permissions.has(Flags.build, true));
+            return !Flags.destroy.isGlobalyEnabled()
+                    || permissions.has(Flags.destroy, permissions.has(Flags.build, true));
         }
-        if (player == null || !Flags.container.isGlobalyEnabled() || !(victim instanceof final ItemFrame frame) || frame.getItem().isEmpty())
+        if (player == null
+                || !Flags.container.isGlobalyEnabled()
+                || !(victim instanceof final ItemFrame frame)
+                || frame.getItem().isEmpty())
             return isAllowed(player, location, Flags.destroy, Flags.build);
-        return ResPerm.bypass_container.hasPermission(player, 10000L) || isAllowed(player, location, Flags.container, Flags.use);
+        return ResPerm.bypass_container.hasPermission(player, 10000L)
+                || isAllowed(player, location, Flags.container, Flags.use);
     }
 
     private boolean canExplode(final Entity attacker, final Location location) {
@@ -221,8 +229,9 @@ public final class ResidenceController implements ProtectionController, Areas, M
             final var team = to.getRaid().onSameTeam(attacker, victim);
             if (!team || !ConfigManager.RaidFriendlyFire) return !team;
         }
-        return isPvpAllowed(to) && !(to.getPermissions().playerHas(victim, Flags.friendlyfire, FlagCombo.OnlyFalse)
-                && to.getPermissions().playerHas(attacker, Flags.friendlyfire, FlagCombo.OnlyFalse));
+        return isPvpAllowed(to)
+                && !(to.getPermissions().playerHas(victim, Flags.friendlyfire, FlagCombo.OnlyFalse)
+                        && to.getPermissions().playerHas(attacker, Flags.friendlyfire, FlagCombo.OnlyFalse));
     }
 
     private static boolean isPvpAllowed(final @Nullable ClaimedResidence residence) {
@@ -230,7 +239,7 @@ public final class ResidenceController implements ProtectionController, Areas, M
     }
 
     @Override
-    public List<Area> getAreas(final Location location) {
+    public @Unmodifiable List<Area> getAreas(final Location location) {
         final var residence = ClaimedResidence.getByLoc(location);
         return residence != null ? List.of(new ResidenceArea(residence)) : List.of();
     }
@@ -243,7 +252,8 @@ public final class ResidenceController implements ProtectionController, Areas, M
         final var raid = residence.getRaid();
         return isAllowed(player, location, Flags.move, null) || residence.isOwner(player)
                 || ResPerm.admin_move.hasPermission(player, 10000L)
-                || raid.isUnderRaid() && (raid.isAttacker(player.getUniqueId()) || raid.isDefender(player.getUniqueId()));
+                || raid.isUnderRaid()
+                        && (raid.isAttacker(player.getUniqueId()) || raid.isDefender(player.getUniqueId()));
     }
 
     @Override
@@ -251,7 +261,9 @@ public final class ResidenceController implements ProtectionController, Areas, M
         return true;
     }
 
-    private boolean isAllowed(final @Nullable Player player, final Location location, final Flags flag, final @Nullable Flags fallback) {
+    private boolean isAllowed(
+            final @Nullable Player player, final Location location, final Flags flag, final @Nullable Flags fallback
+    ) {
         if (!flag.isGlobalyEnabled() || isIgnored(player, location)) return true;
         if (player != null) return !FlagPermissions.shouldDenyAndNotify(player, location, flag, fallback, false);
         final var permissions = FlagPermissions.getPerms(location);

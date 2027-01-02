@@ -21,8 +21,9 @@ import java.util.Set;
 @NullMarked
 final class GHoloStyles {
     static final Set<GHoloUpdateType> UPDATES = Set.of(GHoloUpdateType.BILLBOARD, GHoloUpdateType.SCALE,
-            GHoloUpdateType.BRIGHTNESS, GHoloUpdateType.BACKGROUND_COLOR, GHoloUpdateType.TEXT_SHADOW, GHoloUpdateType.SEE_THROUGH,
-            GHoloUpdateType.TEXT_ALIGNMENT, GHoloUpdateType.TEXT_OPACITY, GHoloUpdateType.RANGE);
+            GHoloUpdateType.BRIGHTNESS, GHoloUpdateType.BACKGROUND_COLOR, GHoloUpdateType.TEXT_SHADOW,
+            GHoloUpdateType.SEE_THROUGH, GHoloUpdateType.TEXT_ALIGNMENT, GHoloUpdateType.TEXT_OPACITY,
+            GHoloUpdateType.RANGE);
 
     private static final int DEFAULT_ALPHA = 0x40;
 
@@ -48,7 +49,9 @@ final class GHoloStyles {
                 .setBrightness(style.brightness() != null ? (byte) style.brightness().getBlockLight() : null)
                 .setBackgroundColor(background(style.background())).setTextShadow(style.shadowed())
                 .setSeeThrough(style.seeThrough()).setTextAlignment(style.alignment().name().toLowerCase(Locale.ROOT))
-                .setTextOpacity(style.textOpacity() == 255 ? GHoloData.DEFAULT_TEXT_OPACITY : (byte) style.textOpacity())
+                .setTextOpacity(
+                        style.textOpacity() == 255 ? GHoloData.DEFAULT_TEXT_OPACITY : (byte) style.textOpacity()
+                )
                 .setRange(style.viewDistance() != null ? style.viewDistance() : GHoloData.DEFAULT_RANGE);
     }
 
@@ -60,10 +63,14 @@ final class GHoloStyles {
         if (color.equalsIgnoreCase("transparent")) return Color.fromARGB(0);
         final var hex = color.startsWith("#") ? color.substring(1) : color;
         final var value = Integer.parseUnsignedInt(hex, 16);
-        return hex.length() == 6 ? Color.fromRGB(value).setAlpha(DEFAULT_ALPHA) : Color.fromRGB(value >>> 8).setAlpha(value & 0xFF);
+        return hex.length() == 6
+                ? Color.fromRGB(value).setAlpha(DEFAULT_ALPHA)
+                : Color.fromRGB(value >>> 8).setAlpha(value & 0xFF);
     }
 
     private static String background(@Nullable final Color color) {
-        return color == null ? GHoloData.DEFAULT_BACKGROUND_COLOR : "#%06X%02X".formatted(color.asRGB(), color.getAlpha());
+        return color == null
+                ? GHoloData.DEFAULT_BACKGROUND_COLOR
+                : "#%06X%02X".formatted(color.asRGB(), color.getAlpha());
     }
 }

@@ -84,27 +84,30 @@ public final class UnlockedEconomyPlaceholderStore extends PlaceholderStore<Econ
         }, IllegalArgumentException.class));
 
         // %vaultunlocked_account_<uuid>_currency_<currency>_formatted%
-        registerResolver("account_%s_currency_%s_formatted", PlaceholderResolver.throwing((provider, player, matcher) -> {
-            final var accountId = UUID.fromString(matcher.group(1));
-            final var currency = decode(matcher.group(2));
-            return provider.format(PLUGIN_NAME, provider.balance(PLUGIN_NAME, accountId, "world", currency));
-        }, IllegalArgumentException.class));
+        registerResolver("account_%s_currency_%s_formatted",
+                PlaceholderResolver.throwing((provider, player, matcher) -> {
+                    final var accountId = UUID.fromString(matcher.group(1));
+                    final var currency = decode(matcher.group(2));
+                    return provider.format(PLUGIN_NAME, provider.balance(PLUGIN_NAME, accountId, "world", currency));
+                }, IllegalArgumentException.class));
 
         // %vaultunlocked_account_<uuid>_currency_<currency>_world_<world>%
-        registerResolver("account_%s_currency_%s_world_%s", PlaceholderResolver.throwing((provider, player, matcher) -> {
-            final var accountId = UUID.fromString(matcher.group(1));
-            final var currency = decode(matcher.group(2));
-            final var world = matcher.group(3);
-            return provider.balance(PLUGIN_NAME, accountId, world, currency).toPlainString();
-        }, IllegalArgumentException.class));
+        registerResolver("account_%s_currency_%s_world_%s",
+                PlaceholderResolver.throwing((provider, player, matcher) -> {
+                    final var accountId = UUID.fromString(matcher.group(1));
+                    final var currency = decode(matcher.group(2));
+                    final var world = matcher.group(3);
+                    return provider.balance(PLUGIN_NAME, accountId, world, currency).toPlainString();
+                }, IllegalArgumentException.class));
 
         // %vaultunlocked_account_<uuid>_currency_<currency>_world_<world>_formatted%
-        registerResolver("account_%s_currency_%s_world_%s_formatted", PlaceholderResolver.throwing((provider, player, matcher) -> {
-            final var accountId = UUID.fromString(matcher.group(1));
-            final var currency = decode(matcher.group(2));
-            final var world = matcher.group(3);
-            return provider.format(PLUGIN_NAME, provider.balance(PLUGIN_NAME, accountId, world, currency));
-        }, IllegalArgumentException.class));
+        registerResolver("account_%s_currency_%s_world_%s_formatted",
+                PlaceholderResolver.throwing((provider, player, matcher) -> {
+                    final var accountId = UUID.fromString(matcher.group(1));
+                    final var currency = decode(matcher.group(2));
+                    final var world = matcher.group(3);
+                    return provider.format(PLUGIN_NAME, provider.balance(PLUGIN_NAME, accountId, world, currency));
+                }, IllegalArgumentException.class));
 
         registerResolver("can_%s_%s", PlaceholderResolver.throwing((provider, player, matcher) -> {
             final var accountId = UUID.fromString(matcher.group(2));
@@ -120,7 +123,9 @@ public final class UnlockedEconomyPlaceholderStore extends PlaceholderStore<Econ
                 default -> null;
             };
             if (permission == null) return null;
-            return provider.hasAccountPermission(PLUGIN_NAME, accountId, player.getUniqueId(), permission) ? "yes" : "no";
+            return provider.hasAccountPermission(PLUGIN_NAME, accountId, player.getUniqueId(), permission)
+                    ? "yes"
+                    : "no";
         }, IllegalArgumentException.class));
 
         // %vaultunlocked_accounts%

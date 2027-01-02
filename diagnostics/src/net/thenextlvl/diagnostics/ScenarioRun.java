@@ -72,7 +72,7 @@ final class ScenarioRun {
     private <T extends @Nullable Object> Effect<Boolean> evaluate(final Requirement<T> requirement) {
         return Effect.defer(() -> {
             final var start = System.nanoTime();
-            return onWorker(Effect.<Effect<Availability<T>>>of(requirement::evaluate)
+            return onWorker(Effect.of(requirement::evaluate)
                     .flatMap(effect -> Objects.requireNonNull(effect, "The requirement returned no effect")))
                     .timeout(options.requirementDeadline())
                     .exit()
@@ -80,18 +80,24 @@ final class ScenarioRun {
         });
     }
 
-    private <T extends @Nullable Object> boolean recordRequirement(final Requirement<T> requirement, final Exit<Availability<T>> exit, final long start) {
+    private <T extends @Nullable Object> boolean recordRequirement(
+            final Requirement<T> requirement, final Exit<Availability<T>> exit, final long start
+    ) {
         synchronized (lock) {
             final var elapsed = since(start);
             final Cause cause;
             if (exit instanceof Exit.Success<Availability<T>>(final var availability)) {
                 if (availability instanceof Availability.Available<T>(final var value)) {
                     scope.provide(requirement, value);
-                    requirementResults.add(new StepResult(requirement.name(), Phase.REQUIREMENT, Status.PASSED, elapsed, null, List.of(), null));
+                    requirementResults.add(new StepResult(
+                            requirement.name(), Phase.REQUIREMENT, Status.PASSED, elapsed, null, List.of(), null
+                    ));
                     return true;
                 }
                 if (availability instanceof Availability.Unavailable<T>(final var reason)) {
-                    requirementResults.add(new StepResult(requirement.name(), Phase.REQUIREMENT, Status.SKIPPED, elapsed, reason, List.of(), null));
+                    requirementResults.add(new StepResult(
+                            requirement.name(), Phase.REQUIREMENT, Status.SKIPPED, elapsed, reason, List.of(), null
+                    ));
                     if (skipReason == null)
                         skipReason = "requirement '" + requirement.name() + "' is not met: " + reason;
                     return false;
@@ -102,7 +108,9 @@ final class ScenarioRun {
             }
             final var status = statusOf(cause);
             final var message = describe(cause, options.requirementDeadline());
-            requirementResults.add(new StepResult(requirement.name(), Phase.REQUIREMENT, status, elapsed, message, List.of(), cause));
+            requirementResults.add(
+                    new StepResult(requirement.name(), Phase.REQUIREMENT, status, elapsed, message, List.of(), cause)
+            );
             if (mainStatus == Status.PASSED) {
                 mainStatus = status;
                 mainMessage = "requirement '" + requirement.name() + "' "
@@ -176,9 +184,9 @@ final class ScenarioRun {
                 }
             }
             final var condition = step.condition();
-            return onWorker(Effect.<Effect<?>>of(() -> condition != null && !condition.test(scope)
-                    ? Effect.succeed(NOT_RUN)
-                    : Objects.requireNonNull(step.action().run(scope), "The step returned no effect"))
+            return onWorker(Effect.of(() -> condition != null && !condition.test(scope)
+                            ? Effect.succeed(NOT_RUN)
+                            : Objects.requireNonNull(step.action().run(scope), "The step returned no effect"))
                     .<@Nullable Object>flatMap(effect -> effect))
                     .timeout(step.deadline())
                     .exit()
@@ -193,18 +201,23 @@ final class ScenarioRun {
             if (cleanupCurrent == step) cleanupCurrent = null;
             final var elapsed = since(start);
             if (exit instanceof Exit.Success<?>(final var value) && value == NOT_RUN) {
-                results.put(step, new StepResult(step.name(), step.phase(), Status.SKIPPED, elapsed, step.skipReason(), notesOf(step), null));
+                results.put(step, new StepResult(
+                        step.name(), step.phase(), Status.SKIPPED, elapsed, step.skipReason(), notesOf(step), null
+                ));
                 return true;
             }
             if (exit instanceof Exit.Success<?>(final var value)) {
                 final var key = step.stores();
                 if (key == null || value != null) {
                     if (key != null) scope.store(key, value);
-                    results.put(step, new StepResult(step.name(), step.phase(), Status.PASSED, elapsed, null, notesOf(step), null));
+                    results.put(step, new StepResult(
+                            step.name(), step.phase(), Status.PASSED, elapsed, null, notesOf(step), null
+                    ));
                     return true;
                 }
                 return fail(step, elapsed, Cause.failure(new IllegalStateException(
-                        "produced no value to store under '" + key.name() + "'")));
+                        "produced no value to store under '" + key.name() + "'"
+                )));
             }
             return fail(step, elapsed, classify(((Exit.Failure<@Nullable Object>) exit).cause()));
         }
@@ -233,13 +246,18 @@ final class ScenarioRun {
             if (mainClosed) return;
             mainClosed = true;
             final var status = statusOf(cause);
-            final var message = cause.kind() != Cause.Kind.TIMEOUT ? describe(cause, limit) : byRun
-                    ? "timed out because the run's deadline of " + Durations.format(options.deadline()) + " was reached"
-                    : "timed out because the scenario took longer than " + Durations.format(limit);
+            final var message = cause.kind() != Cause.Kind.TIMEOUT
+                    ? describe(cause, limit)
+                    : byRun
+                            ? "timed out because the run's deadline of " + Durations.format(options.deadline())
+                                    + " was reached"
+                            : "timed out because the scenario took longer than " + Durations.format(limit);
             final var step = current;
             if (step != null && !results.containsKey(step)) {
                 current = null;
-                results.put(step, new StepResult(step.name(), step.phase(), status, since(currentStarted), message, notesOf(step), cause));
+                results.put(step, new StepResult(
+                        step.name(), step.phase(), status, since(currentStarted), message, notesOf(step), cause
+                ));
                 problem(step, message, status);
             } else if (mainStatus == Status.PASSED) {
                 mainStatus = status;
@@ -259,10 +277,14 @@ final class ScenarioRun {
             final var step = cleanupCurrent;
             if (step != null && !results.containsKey(step)) {
                 cleanupCurrent = null;
-                results.put(step, new StepResult(step.name(), step.phase(), status, since(cleanupStarted), message, notesOf(step), cause));
+                results.put(step, new StepResult(
+                        step.name(), step.phase(), status, since(cleanupStarted), message, notesOf(step), cause
+                ));
                 problem(step, message, status);
             } else {
-                cleanupMessage = cleanupMessage == null ? "the cleanup " + message : cleanupMessage + "; the cleanup " + message;
+                cleanupMessage = cleanupMessage == null
+                        ? "the cleanup " + message
+                        : cleanupMessage + "; the cleanup " + message;
             }
         }
     }
@@ -329,8 +351,8 @@ final class ScenarioRun {
             final var cleaning = cleanupCurrent;
             if (cleaning != null && !results.containsKey(cleaning)) {
                 cleanupCurrent = null;
-                results.put(cleaning, new StepResult(cleaning.name(), cleaning.phase(), Status.FAILED, since(cleanupStarted),
-                        what, notesOf(cleaning), interruption));
+                results.put(cleaning, new StepResult(cleaning.name(), cleaning.phase(), Status.FAILED,
+                        since(cleanupStarted), what, notesOf(cleaning), interruption));
                 problem(cleaning, what, Status.FAILED);
             }
             mainClosed = true;

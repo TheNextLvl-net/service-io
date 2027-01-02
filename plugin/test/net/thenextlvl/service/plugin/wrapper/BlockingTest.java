@@ -33,7 +33,9 @@ class BlockingTest {
         syncExecutor = Executors.newSingleThreadExecutor(runnable -> new Thread(runnable, "fake-sync"));
         asyncExecutor = Executors.newFixedThreadPool(2, runnable -> new Thread(runnable, "fake-async"));
         sync = Context.of("sync", syncExecutor, () -> Thread.currentThread().getName().equals("fake-sync"));
-        final var async = Context.of("async", asyncExecutor, () -> Thread.currentThread().getName().equals("fake-async"));
+        final var async = Context.of(
+                "async", asyncExecutor, () -> Thread.currentThread().getName().equals("fake-async")
+        );
         runtime = EffectRuntime.builder().sync(sync).async(async).reporter(cause -> {
         }).build().install();
     }
@@ -48,7 +50,9 @@ class BlockingTest {
     }
 
     private <T> T await(final Effect<T> effect, final T fallback, final Duration timeout) {
-        return Blocking.await(effect, fallback, "Test Economy", timeout, (message, error) -> logged.add(new Entry(message, error)));
+        return Blocking.await(
+                effect, fallback, "Test Economy", timeout, (message, error) -> logged.add(new Entry(message, error))
+        );
     }
 
     @Test
@@ -80,7 +84,8 @@ class BlockingTest {
     @Test
     void logsTimeoutsWithTheServiceAndReturnsTheFallback() {
         final var started = System.nanoTime();
-        assertEquals("fallback", await(Effect.sleep(Duration.ofSeconds(10)).map(ignored -> "late"), "fallback", Duration.ofMillis(100)));
+        assertEquals("fallback",
+                await(Effect.sleep(Duration.ofSeconds(10)).map(ignored -> "late"), "fallback", Duration.ofMillis(100)));
         assertTrue(System.nanoTime() - started < TimeUnit.SECONDS.toNanos(5));
         assertEquals(1, logged.size());
         assertTrue(logged.getFirst().message().startsWith("Timed out after"));
@@ -91,7 +96,8 @@ class BlockingTest {
     void logsInterruptionsAndRestoresTheInterruptFlag() {
         Thread.currentThread().interrupt();
         try {
-            assertEquals("fallback", await(Effect.sleep(Duration.ofSeconds(10)).map(ignored -> "late"), "fallback", Blocking.TIMEOUT));
+            assertEquals("fallback",
+                    await(Effect.sleep(Duration.ofSeconds(10)).map(ignored -> "late"), "fallback", Blocking.TIMEOUT));
             assertTrue(Thread.currentThread().isInterrupted());
         } finally {
             Thread.interrupted();

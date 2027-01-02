@@ -19,6 +19,7 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
 import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.Unmodifiable;
 import org.joml.Vector3f;
 import org.jspecify.annotations.NullMarked;
 
@@ -40,7 +41,7 @@ final class GHoloLines {
     private GHoloLines() {
     }
 
-    static List<HologramLine> read(final List<GHoloRow> rows) {
+    static @Unmodifiable List<HologramLine> read(final List<GHoloRow> rows) {
         return rows.stream().map(row -> read(row.getContent()).withSettings(settings(row))).toList();
     }
 
@@ -69,8 +70,9 @@ final class GHoloLines {
         final var offset = settings.offset();
         if (!offset.equals(before.offset()))
             GHoloAPI.updateHoloRowOffset(row, new SimpleVector(offset.x(), offset.y(), offset.z()));
-        GHoloAPI.updateHoloRowData(row, GHoloStyles.write(row.getData(), settings.style() != null ? settings.style() : HologramStyle.DEFAULT)
-                .setPermission(settings.viewPermission()));
+        GHoloAPI.updateHoloRowData(row,
+                GHoloStyles.write(row.getData(), settings.style() != null ? settings.style() : HologramStyle.DEFAULT)
+                        .setPermission(settings.viewPermission()));
         final var content = row.getHoloRowContent();
         if (content == null) return;
         content.publishUpdate(GHoloUpdateType.LOCATION);
@@ -89,7 +91,9 @@ final class GHoloLines {
         final var value = parts.length == 2 ? parts[1].toLowerCase(Locale.ROOT) : "";
         final Optional<HologramLine> line = switch (parts[0].toLowerCase(Locale.ROOT)) {
             case "entity" ->
-                    Optional.ofNullable(NamespacedKey.fromString(value)).map(Registry.ENTITY_TYPE::get).map(HologramLine::entity);
+                    Optional.ofNullable(NamespacedKey.fromString(value))
+                            .map(Registry.ENTITY_TYPE::get)
+                            .map(HologramLine::entity);
             case "block" -> Optional.ofNullable(Material.matchMaterial(value)).filter(Material::isBlock)
                     .map(block -> HologramLine.block(block.createBlockData()));
             case "item", "itemstack" -> Optional.ofNullable(Material.matchMaterial(value)).filter(Material::isItem)
@@ -108,12 +112,13 @@ final class GHoloLines {
      * Describes the lines. Lines that are already there keep their description, which can say more than a line does,
      * such as an animation.
      */
-    static List<Row> write(final List<GHoloRow> existing, final List<HologramLine> lines) {
+    static @Unmodifiable List<Row> write(final List<GHoloRow> existing, final List<HologramLine> lines) {
         final var known = new HashMap<HologramLine, String>();
         existing.forEach(row -> known.putIfAbsent(read(row.getContent()), row.getContent()));
         return lines.stream().flatMap(line -> {
             final var plain = line.withSettings(LineSettings.DEFAULT);
-            return (known.containsKey(plain) ? Stream.of(known.get(plain)) : write(line)).map(content -> new Row(content, line.settings()));
+            return (known.containsKey(plain) ? Stream.of(known.get(plain)) : write(line))
+                    .map(content -> new Row(content, line.settings()));
         }).toList();
     }
 
@@ -133,6 +138,8 @@ final class GHoloLines {
      */
     private static String escape(final String text) {
         final var colon = text.indexOf(':');
-        return colon >= 0 && PREFIXES.contains(text.substring(0, colon).toLowerCase(Locale.ROOT)) ? "<reset>" + text : text;
+        return colon >= 0 && PREFIXES.contains(text.substring(0, colon).toLowerCase(Locale.ROOT))
+                ? "<reset>" + text
+                : text;
     }
 }

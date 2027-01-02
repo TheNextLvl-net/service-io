@@ -14,6 +14,7 @@ import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.ArrayList;
@@ -63,7 +64,7 @@ public final class CustomNpcsController implements CharacterController {
     }
 
     @Override
-    public List<Character> getCharacters() {
+    public @Unmodifiable List<Character> getCharacters() {
         return plugin.getNPCs().stream().filter(CustomNpcsController::isPlaced).map(this::character).toList();
     }
 
@@ -88,8 +89,9 @@ public final class CustomNpcsController implements CharacterController {
             settings.setInteractable(true);
             settings.setHideClickableHologram(true);
             settings.setHolograms(CustomNpcCharacter.write(Component.text(name)));
-            final var npc = plugin.createNPC(target.getWorld(), target.clone(), new Equipment(null, null, null, null, null, null),
-                    settings, UUID.randomUUID(), null, new ArrayList<>(), new ArrayList<>(), Selector.ONE);
+            final var npc = plugin.createNPC(target.getWorld(), target.clone(),
+                    new Equipment(null, null, null, null, null, null), settings, UUID.randomUUID(), null,
+                    new ArrayList<>(), new ArrayList<>(), Selector.ONE);
             npc.createNPC();
             return character(npc);
         });
@@ -103,7 +105,10 @@ public final class CustomNpcsController implements CharacterController {
             npc.remove();
             plugin.npcs.remove(npc.getUniqueID());
             return true;
-        })).flatMap(deleted -> deleted && npc.getSettings().isResilient() ? storage.remove(npc) : Effect.succeed(deleted));
+        }))
+                .flatMap(deleted -> deleted && npc.getSettings().isResilient()
+                        ? storage.remove(npc)
+                        : Effect.succeed(deleted));
     }
 
     @Override

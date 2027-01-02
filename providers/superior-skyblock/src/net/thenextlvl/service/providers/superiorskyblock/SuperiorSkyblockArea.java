@@ -3,6 +3,7 @@ package net.thenextlvl.service.providers.superiorskyblock;
 import com.bgsoftware.superiorskyblock.api.island.Island;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
 import net.thenextlvl.service.protection.Area;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.Optional;
@@ -19,12 +20,12 @@ record SuperiorSkyblockArea(Island island) implements Area {
     }
 
     @Override
-    public Set<UUID> getOwners() {
+    public @Unmodifiable Set<UUID> getOwners() {
         return island.isSpawn() ? Set.of() : Set.of(island.getOwner().getUniqueId());
     }
 
     @Override
-    public Set<UUID> getMembers() {
+    public @Unmodifiable Set<UUID> getMembers() {
         if (island.isSpawn()) return Set.of();
         final var owners = getOwners();
         return Stream.concat(island.getIslandMembers(false).stream(), island.getCoopPlayers().stream())

@@ -39,7 +39,9 @@ public final class ServiceScenarios {
      * @param players     the player that player-dependent scenarios run against
      * @param worlds      looks up the loaded worlds
      */
-    public ServiceScenarios(final Diagnostics diagnostics, final Players players, final Supplier<? extends List<World>> worlds) {
+    public ServiceScenarios(
+            final Diagnostics diagnostics, final Players players, final Supplier<? extends List<World>> worlds
+    ) {
         this.diagnostics = Objects.requireNonNull(diagnostics, "diagnostics");
         this.players = Objects.requireNonNull(players, "players");
         this.worlds = Objects.requireNonNull(worlds, "worlds");

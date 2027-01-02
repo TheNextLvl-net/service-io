@@ -67,7 +67,9 @@ public interface EconomyController extends Controller, CurrencyProvider {
     @CheckReturnValue
     @Contract(pure = true)
     default Effect<@Unmodifiable Set<PlayerAccount>> getAccounts() {
-        return Effect.async(() -> Arrays.stream(getPlugin().getServer().getOfflinePlayers()).map(this::getAccount).iterator())
+        return Effect.async(() -> Arrays.stream(getPlugin().getServer().getOfflinePlayers())
+                        .map(this::getAccount)
+                        .iterator())
                 .flatMap(accounts -> Existing.collect(accounts, new HashSet<>()));
     }
 }

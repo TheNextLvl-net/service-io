@@ -16,7 +16,8 @@ class PagedLineTest {
     @Test
     void pagesWithoutSettingsHaveThoseOfTheLine() {
         final var own = PAGE.withOffset(0, 1, 0);
-        final var line = HologramLine.paged(SECOND, PAGE, own).withSettings(LineSettings.DEFAULT.withViewPermission("staff"));
+        final var line = HologramLine.paged(SECOND, PAGE, own)
+                .withSettings(LineSettings.DEFAULT.withViewPermission("staff"));
         assertEquals(PAGE.withViewPermission("staff"), line.page(0));
         assertEquals(own, line.page(1));
     }

@@ -20,7 +20,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PermissionControllerTest {
     private final PermissionController permissions = new ExamplePermissions((Plugin) Proxy.newProxyInstance(
-            Plugin.class.getClassLoader(), new Class<?>[]{Plugin.class}, (proxy, method, arguments) -> null));
+            Plugin.class.getClassLoader(), new Class<?>[]{Plugin.class}, (proxy, method, arguments) -> null
+    ));
     private final User user = permissions.getUser(UUID.randomUUID());
 
     @Test

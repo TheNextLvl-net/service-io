@@ -3,6 +3,7 @@ package net.thenextlvl.service.plugin.placeholder;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.ComponentLike;
 import net.thenextlvl.service.Controller;
+import net.thenextlvl.service.Services;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.bank.Bank;
 import net.thenextlvl.service.economy.bank.BankController;
@@ -42,14 +43,12 @@ public final class ServicePlaceholders {
     private final LastKnown<Key, Set<String>> groups = new LastKnown<>(INTERVAL);
     private final Balances accountBalances = new Balances();
     private final Balances bankBalances = new Balances();
-    private final Plugin plugin;
 
-    private ServicePlaceholders(final Plugin plugin) {
-        this.plugin = plugin;
+    private ServicePlaceholders() {
     }
 
     public static Expansion create(final Plugin plugin) {
-        final var placeholders = new ServicePlaceholders(plugin);
+        final var placeholders = new ServicePlaceholders();
         return Expansion.builder(plugin, "serviceio")
                 .global("version", arguments -> Component.text(plugin.getPluginMeta().getVersion()))
                 .player("balance", placeholders.with(EconomyController.class, (economy, player) ->
@@ -61,9 +60,14 @@ public final class ServicePlaceholders {
                 .player("bank_balance", placeholders.with(BankController.class, (controller, player) ->
                         Component.text(placeholders.bankBalance(controller, player).toPlainString())))
                 .player("bank_balance_formatted", placeholders.with(BankController.class, (controller, player) ->
-                        Balances.format(controller.getDefaultCurrency(), placeholders.bankBalance(controller, player), player)))
-                .player("banks", placeholders.with(BankController.class, (controller, player) ->
-                        Component.text(placeholders.banks(controller, player).stream().map(Bank::getName).collect(Collectors.joining(", ")))))
+                        Balances.format(
+                                controller.getDefaultCurrency(), placeholders.bankBalance(controller, player), player
+                        )))
+                .player("banks", placeholders.with(BankController.class, (controller, player) -> Component.text(
+                        placeholders.banks(controller, player).stream()
+                                .map(Bank::getName)
+                                .collect(Collectors.joining(", "))
+                )))
                 .player("prefix", placeholders.with(PermissionController.class, placeholders::prefix))
                 .player("suffix", placeholders.with(PermissionController.class, placeholders::suffix))
                 .player("group", placeholders.with(PermissionController.class, placeholders::group))
@@ -74,7 +78,7 @@ public final class ServicePlaceholders {
 
     private <C extends Controller> Expansion.PlayerPlaceholder with(final Class<C> type, final Resolver<C> resolver) {
         return (player, arguments) -> {
-            final var controller = plugin.getServer().getServicesManager().load(type);
+            final var controller = Services.find(type).orElse(null);
             return controller != null ? resolver.resolve(controller, player) : null;
         };
     }
@@ -86,10 +90,11 @@ public final class ServicePlaceholders {
     private List<Bank> banks(final BankController controller, final OfflinePlayer player) {
         final var id = player.getUniqueId();
         return banks.get(new Key(controller, id), controller.getBanks(id).map(found -> found.stream()
-                .sorted(Comparator.comparing((Bank bank) -> bank.getOwner().filter(id::equals).isEmpty())
-                        .thenComparing(Bank::getName)
-                        .thenComparing(Bank::getId))
-                .toList())).orElse(List.of());
+                        .sorted(Comparator.comparing((Bank bank) -> bank.getOwner().filter(id::equals).isEmpty())
+                                .thenComparing(Bank::getName)
+                                .thenComparing(Bank::getId))
+                        .toList()))
+                .orElse(List.of());
     }
 
     private Optional<Bank> bank(final BankController controller, final OfflinePlayer player) {

@@ -26,15 +26,18 @@ public final class NpcPluginListener implements Listener {
         final var player = event.getPlayer();
         if (player == null) return;
         final var type = ClickType.of(event.getAction() == ClickActionType.LEFT, player.isSneaking());
-        final var interactEvent = new PlayerInteractCharacterEvent(controller, NpcPluginController.character(event.getNpc()), player, type);
+        final var interactEvent = new PlayerInteractCharacterEvent(
+                controller, NpcPluginController.character(event.getNpc()), player, type
+        );
         interactEvent.setCancelled(event.isCancelled());
         event.setCancelled(!interactEvent.callEvent());
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onDamage(final NpcDamageEvent event) {
-        final var damageEvent = new EntityDamageCharacterEvent(controller, NpcPluginController.character(event.getNpc()),
-                event.getDamager(), DamageCause.ENTITY_ATTACK, event.getDamage(), event.isCritical());
+        final var damageEvent = new EntityDamageCharacterEvent(controller,
+                NpcPluginController.character(event.getNpc()), event.getDamager(), DamageCause.ENTITY_ATTACK,
+                event.getDamage(), event.isCritical());
         damageEvent.setCancelled(event.isCancelled());
         event.setCancelled(!damageEvent.callEvent());
         event.setDamage(damageEvent.getDamage());

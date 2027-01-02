@@ -110,7 +110,7 @@ class DeadlineTest extends DiagnosticsTestBase {
     void stepThatStoresNothingFails() {
         final Key<String> key = Key.of("value");
         final var report = runOne(scenario("null")
-                .step("produce", key, scope -> Effect.<String>succeed(null))
+                .step("produce", key, scope -> Effect.succeed(null))
                 .build());
         assertEquals(Status.FAILED, report.status());
         assertEquals("produced no value to store under 'value'", step(report, "produce").message());

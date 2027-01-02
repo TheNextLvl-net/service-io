@@ -1,6 +1,7 @@
 package net.thenextlvl.service.providers.bentobox;
 
 import net.thenextlvl.service.protection.Area;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 import world.bentobox.bentobox.database.objects.Island;
 import world.bentobox.bentobox.managers.RanksManager;
@@ -23,7 +24,7 @@ record BentoBoxArea(Island island) implements Area {
     }
 
     @Override
-    public Set<UUID> getMembers() {
+    public @Unmodifiable Set<UUID> getMembers() {
         final var members = new HashSet<>(island.getMemberSet(RanksManager.COOP_RANK));
         members.removeAll(getOwners());
         return Set.copyOf(members);

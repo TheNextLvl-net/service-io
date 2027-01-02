@@ -11,6 +11,7 @@ import org.bukkit.entity.Hanging;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -93,11 +94,13 @@ public final class SpawnProtectionController implements ProtectionController, Ar
     }
 
     private static boolean isDecoration(final Entity entity) {
-        return entity instanceof Hanging || entity instanceof ArmorStand || entity.getType().getKey().getKey().equals("cushion");
+        return entity instanceof Hanging
+                || entity instanceof ArmorStand
+                || entity.getType().getKey().getKey().equals("cushion");
     }
 
     @Override
-    public List<Area> getAreas(final Location location) {
+    public @Unmodifiable List<Area> getAreas(final Location location) {
         return isProtected(location) ? List.of(new SpawnArea()) : List.of();
     }
 
@@ -113,7 +116,9 @@ public final class SpawnProtectionController implements ProtectionController, Ar
         final var world = respawnWorld();
         if (!world.equals(location.getWorld())) return false;
         final var spawn = world.getSpawnLocation();
-        final var distance = Math.max(Math.abs(location.getBlockX() - spawn.getBlockX()), Math.abs(location.getBlockZ() - spawn.getBlockZ()));
+        final var distance = Math.max(
+                Math.abs(location.getBlockX() - spawn.getBlockX()), Math.abs(location.getBlockZ() - spawn.getBlockZ())
+        );
         return distance <= radius && !server.getOperators().isEmpty();
     }
 

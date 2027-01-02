@@ -29,6 +29,7 @@ import org.bukkit.entity.WanderingTrader;
 import org.bukkit.entity.minecart.RideableMinecart;
 import org.bukkit.material.Colorable;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -64,14 +65,17 @@ public final class DominionController implements ProtectionController, Areas, Mo
 
     @Override
     public boolean canDestroy(final @Nullable Entity entity, final Location location) {
-        return isAllowed(entity, location, Tag.CROPS.isTagged(location.getBlock().getType()) ? Flags.HARVEST : Flags.BREAK_BLOCK);
+        return isAllowed(
+                entity, location, Tag.CROPS.isTagged(location.getBlock().getType()) ? Flags.HARVEST : Flags.BREAK_BLOCK
+        );
     }
 
     @Override
     public boolean canInteract(final @Nullable Entity entity, final Location location) {
         final var type = location.getBlock().getType();
         if (type == Material.FLOWER_POT)
-            return isAllowed(entity, location, Flags.FLOWER_POT) && isAllowed(entity, location, Flags.PLACE_FLOWER_POT_CONTENT);
+            return isAllowed(entity, location, Flags.FLOWER_POT)
+                    && isAllowed(entity, location, Flags.PLACE_FLOWER_POT_CONTENT);
         final var flag = flag(type);
         return flag == null || isAllowed(entity, location, flag);
     }
@@ -169,7 +173,8 @@ public final class DominionController implements ProtectionController, Areas, Mo
         if (!(actor(attacker) instanceof final Player player)) return canMobAttack(attacker, victim);
         if (attacker instanceof Arrow && !isAllowed(player, location, Flags.ARROW_HIT)) return false;
         if (attacker instanceof Arrow && !isObject(victim)
-                && !isAllowed(player, location, Flags.ARROW_DAMAGE)) return false;
+                && !isAllowed(player, location, Flags.ARROW_DAMAGE))
+            return false;
         if (victim instanceof final Player target) return player.equals(target)
                 || isAllowed(player, location, Flags.PVP) && isAllowed(target, location, Flags.PVP);
         final var direct = attacker instanceof Player;
@@ -192,7 +197,9 @@ public final class DominionController implements ProtectionController, Areas, Mo
      * Hits on these are not reported as damage by an arrow.
      */
     private static boolean isObject(final Entity entity) {
-        return entity instanceof Hanging ? !isHoldingItem(entity) : entity instanceof Vehicle && !(entity instanceof LivingEntity);
+        return entity instanceof Hanging
+                ? !isHoldingItem(entity)
+                : entity instanceof Vehicle && !(entity instanceof LivingEntity);
     }
 
     private static boolean isHoldingItem(final Entity entity) {
@@ -204,11 +211,13 @@ public final class DominionController implements ProtectionController, Areas, Mo
         if (isHoldingItem(victim)) return true;
         if (victim instanceof Hanging) return isAllowed(victim.getLocation(), Flags.HANGING_ENTITY_MOB_DAMAGE);
         if (!(victim instanceof Player) || !(actor(attacker) instanceof Enemy)) return true;
-        return isAllowed(attacker instanceof Projectile ? victim.getLocation() : attacker.getLocation(), Flags.MONSTER_DAMAGE);
+        return isAllowed(
+                attacker instanceof Projectile ? victim.getLocation() : attacker.getLocation(), Flags.MONSTER_DAMAGE
+        );
     }
 
     @Override
-    public List<Area> getAreas(final Location location) {
+    public @Unmodifiable List<Area> getAreas(final Location location) {
         final var dominion = DominionAPI.getInstance().getDominion(location);
         return dominion != null ? List.of(new DominionArea(dominion)) : List.of();
     }

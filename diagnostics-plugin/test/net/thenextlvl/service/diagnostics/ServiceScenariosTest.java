@@ -8,6 +8,7 @@ import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.permission.PermissionController;
 import net.thenextlvl.service.permission.feature.GroupManagement;
 import org.bukkit.entity.Player;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.InvocationHandler;
@@ -61,10 +62,12 @@ class ServiceScenariosTest {
 
     @Test
     void scenariosThatChangeRealPlayersAreMutating() {
-        assertImpacts(ServiceScenarios.scenarios("permission: Fake", fake(PermissionController.class, "Fake"), players, List::of),
-                Impact.READ_ONLY, Impact.MUTATING);
-        assertImpacts(ServiceScenarios.scenarios("permission: Fake", fake(GroupedPermissions.class, "Fake"), players, List::of),
-                Impact.READ_ONLY, Impact.MUTATING, Impact.READ_ONLY, Impact.SELF_CLEANING, Impact.MUTATING);
+        assertImpacts(ServiceScenarios.scenarios(
+                "permission: Fake", fake(PermissionController.class, "Fake"), players, List::of
+        ), Impact.READ_ONLY, Impact.MUTATING);
+        assertImpacts(ServiceScenarios.scenarios(
+                "permission: Fake", fake(GroupedPermissions.class, "Fake"), players, List::of
+        ), Impact.READ_ONLY, Impact.MUTATING, Impact.READ_ONLY, Impact.SELF_CLEANING, Impact.MUTATING);
     }
 
     @Test
@@ -85,9 +88,11 @@ class ServiceScenariosTest {
         assertInstanceOf(Availability.Unavailable.class, availability);
     }
 
-    private static Player available(final Players players) {
+    private static @Nullable Player available(final Players players) {
         return assertInstanceOf(Availability.Available.class, players.find().await(Duration.ofSeconds(5)))
-                .value() instanceof final Player player ? player : null;
+                .value() instanceof final Player player
+                ? player
+                : null;
     }
 
     private static void assertImpacts(final List<Scenario> scenarios, final Impact... impacts) {

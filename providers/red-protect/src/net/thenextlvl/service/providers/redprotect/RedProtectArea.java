@@ -3,6 +3,7 @@ package net.thenextlvl.service.providers.redprotect;
 import br.net.fabiozumbi12.RedProtect.Bukkit.Region;
 import br.net.fabiozumbi12.RedProtect.Core.region.PlayerRegion;
 import net.thenextlvl.service.protection.Area;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.HashSet;
@@ -19,12 +20,12 @@ record RedProtectArea(Region region) implements Area {
     }
 
     @Override
-    public Set<UUID> getOwners() {
+    public @Unmodifiable Set<UUID> getOwners() {
         return Set.copyOf(ids(region.getLeaders()));
     }
 
     @Override
-    public Set<UUID> getMembers() {
+    public @Unmodifiable Set<UUID> getMembers() {
         final var members = ids(region.getMembers());
         members.addAll(ids(region.getAdmins()));
         members.removeAll(getOwners());

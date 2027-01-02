@@ -61,7 +61,9 @@ class CleanupTest extends DiagnosticsTestBase {
                 .cleanup("remove", RESOURCE, value -> Effect.fail(new Exception("cannot delete " + value)))
                 .build());
         assertEquals(Status.CLEANUP_FAILED, report.status());
-        assertEquals("cleanup step 'remove' failed: cannot delete r1; state may have been left behind", report.message());
+        assertEquals(
+                "cleanup step 'remove' failed: cannot delete r1; state may have been left behind", report.message()
+        );
         assertEquals(Status.FAILED, step(report, "remove").status());
         assertTrue(sink.reports.contains(report));
     }

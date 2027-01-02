@@ -87,7 +87,8 @@ public final class MemoryPermissions implements PermissionController, GroupManag
         }
 
         protected final Data data() {
-            return holders.computeIfAbsent(id, ignored -> new HashMap<>()).computeIfAbsent(world, ignored -> new Data());
+            return holders.computeIfAbsent(id, ignored -> new HashMap<>())
+                    .computeIfAbsent(world, ignored -> new Data());
         }
 
         private Optional<String> applied(final String key) {
@@ -99,7 +100,9 @@ public final class MemoryPermissions implements PermissionController, GroupManag
         }
 
         private Effect<Boolean> set(final String key, @Nullable final String value) {
-            return Effect.of(() -> !Objects.equals(value == null ? data().metadata.remove(key) : data().metadata.put(key, value), value));
+            return Effect.of(() -> !Objects.equals(
+                    value == null ? data().metadata.remove(key) : data().metadata.put(key, value), value
+            ));
         }
 
         protected final Effect<Boolean> join(final String group) {

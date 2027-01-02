@@ -3,6 +3,7 @@ package net.thenextlvl.service.providers.plotsquared;
 import com.plotsquared.core.database.DBFunc;
 import com.plotsquared.core.plot.Plot;
 import net.thenextlvl.service.protection.Area;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.HashSet;
@@ -23,12 +24,12 @@ record PlotSquaredArea(Plot plot) implements Area {
     }
 
     @Override
-    public Set<UUID> getOwners() {
+    public @Unmodifiable Set<UUID> getOwners() {
         return players(plot.getOwners());
     }
 
     @Override
-    public Set<UUID> getMembers() {
+    public @Unmodifiable Set<UUID> getMembers() {
         final var members = new HashSet<>(plot.getTrusted());
         members.addAll(plot.getMembers());
         members.removeAll(plot.getOwners());

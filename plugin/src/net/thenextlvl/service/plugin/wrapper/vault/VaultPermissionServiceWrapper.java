@@ -52,7 +52,9 @@ public final class VaultPermissionServiceWrapper extends Permission implements W
     }
 
     @Override
-    public boolean playerHas(@Nullable final String world, @Nullable final OfflinePlayer player, final String permission) {
+    public boolean playerHas(
+            @Nullable final String world, @Nullable final OfflinePlayer player, final String permission
+    ) {
         return holders.user(player, world).map(user -> has(user, permission)).orElse(false);
     }
 
@@ -62,7 +64,9 @@ public final class VaultPermissionServiceWrapper extends Permission implements W
     }
 
     @Override
-    public boolean playerAdd(@Nullable final String world, @Nullable final OfflinePlayer player, final String permission) {
+    public boolean playerAdd(
+            @Nullable final String world, @Nullable final OfflinePlayer player, final String permission
+    ) {
         return answer(holders.user(player, world), user -> user.addPermission(permission));
     }
 
@@ -72,7 +76,9 @@ public final class VaultPermissionServiceWrapper extends Permission implements W
     }
 
     @Override
-    public boolean playerRemove(@Nullable final String world, @Nullable final OfflinePlayer player, final String permission) {
+    public boolean playerRemove(
+            @Nullable final String world, @Nullable final OfflinePlayer player, final String permission
+    ) {
         return answer(holders.user(player, world), user -> user.removePermission(permission));
     }
 
@@ -97,7 +103,9 @@ public final class VaultPermissionServiceWrapper extends Permission implements W
     }
 
     @Override
-    public boolean playerInGroup(@Nullable final String world, @Nullable final OfflinePlayer player, final String group) {
+    public boolean playerInGroup(
+            @Nullable final String world, @Nullable final OfflinePlayer player, final String group
+    ) {
         return answer(member(world, player), member -> member.inGroup(group));
     }
 
@@ -107,7 +115,9 @@ public final class VaultPermissionServiceWrapper extends Permission implements W
     }
 
     @Override
-    public boolean playerAddGroup(@Nullable final String world, @Nullable final OfflinePlayer player, final String group) {
+    public boolean playerAddGroup(
+            @Nullable final String world, @Nullable final OfflinePlayer player, final String group
+    ) {
         return answer(member(world, player), member -> member.addGroup(group));
     }
 
@@ -117,7 +127,9 @@ public final class VaultPermissionServiceWrapper extends Permission implements W
     }
 
     @Override
-    public boolean playerRemoveGroup(@Nullable final String world, @Nullable final OfflinePlayer player, final String group) {
+    public boolean playerRemoveGroup(
+            @Nullable final String world, @Nullable final OfflinePlayer player, final String group
+    ) {
         return answer(member(world, player), member -> member.removeGroup(group));
     }
 
@@ -129,7 +141,7 @@ public final class VaultPermissionServiceWrapper extends Permission implements W
     @Override
     public String[] getPlayerGroups(@Nullable final String world, @Nullable final OfflinePlayer player) {
         return member(world, player)
-                .map(member -> Blocking.await(member.getGroups(), Set.<String>of(), controller.getName()))
+                .map(member -> Blocking.await(member.getGroups(), Set.of(), controller.getName()))
                 .orElseGet(Set::of).toArray(String[]::new);
     }
 
@@ -141,13 +153,13 @@ public final class VaultPermissionServiceWrapper extends Permission implements W
     @Override
     public String getPrimaryGroup(@Nullable final String world, @Nullable final OfflinePlayer player) {
         return member(world, player)
-                .flatMap(member -> Blocking.await(member.getPrimaryGroup(), Optional.<String>empty(), controller.getName()))
+                .flatMap(member -> Blocking.await(member.getPrimaryGroup(), Optional.empty(), controller.getName()))
                 .orElse("");
     }
 
     @Override
     public String[] getGroups() {
-        return Blocking.await(controller.require(Groups.class).getGroups(), Set.<Group>of(), controller.getName()).stream()
+        return Blocking.await(controller.require(Groups.class).getGroups(), Set.of(), controller.getName()).stream()
                 .map(Group::getName)
                 .distinct()
                 .toArray(String[]::new);
@@ -167,8 +179,9 @@ public final class VaultPermissionServiceWrapper extends Permission implements W
     }
 
     private boolean has(final PermissionHolder holder, final String permission) {
-        return holder.getCachedPermission(permission)
-                .orElseGet(() -> Blocking.await(holder.checkPermission(permission), TriState.NOT_SET, controller.getName()))
+        return holder.getCachedPermission(permission).orElseGet(
+                () -> Blocking.await(holder.checkPermission(permission), TriState.NOT_SET, controller.getName())
+        )
                 == TriState.TRUE;
     }
 

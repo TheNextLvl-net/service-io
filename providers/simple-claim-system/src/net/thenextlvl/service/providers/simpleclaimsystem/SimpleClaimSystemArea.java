@@ -2,6 +2,7 @@ package net.thenextlvl.service.providers.simpleclaimsystem;
 
 import fr.xyness.SCS.Types.Claim;
 import net.thenextlvl.service.protection.Area;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.HashSet;
@@ -19,12 +20,12 @@ record SimpleClaimSystemArea(Claim claim) implements Area {
     }
 
     @Override
-    public Set<UUID> getOwners() {
+    public @Unmodifiable Set<UUID> getOwners() {
         return claim.getUUID().equals(SERVER) ? Set.of() : Set.of(claim.getUUID());
     }
 
     @Override
-    public Set<UUID> getMembers() {
+    public @Unmodifiable Set<UUID> getMembers() {
         final var members = new HashSet<>(claim.getMembers());
         members.remove(claim.getUUID());
         return Set.copyOf(members);

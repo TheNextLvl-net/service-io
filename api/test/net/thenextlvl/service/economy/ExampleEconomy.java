@@ -91,7 +91,9 @@ record ExampleEconomy(Plugin plugin, Map<UUID, BigDecimal> balances) implements 
 
         @Override
         protected Effect<TransactionResult> applyDeposit(final BigDecimal amount, final Currency currency) {
-            return Effect.of(() -> TransactionResult.success(currency, amount, balances.merge(owner, amount, BigDecimal::add)));
+            return Effect.of(
+                    () -> TransactionResult.success(currency, amount, balances.merge(owner, amount, BigDecimal::add))
+            );
         }
 
         @Override

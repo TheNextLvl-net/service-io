@@ -5,6 +5,7 @@ import net.thenextlvl.service.economy.TransactionResult.Status;
 import net.thenextlvl.service.economy.bank.Bank;
 import net.thenextlvl.service.economy.currency.Currency;
 import net.thenextlvl.service.economy.currency.CurrencyProvider;
+import org.jetbrains.annotations.Contract;
 import org.jspecify.annotations.Nullable;
 
 import java.math.BigDecimal;
@@ -84,7 +85,9 @@ public abstract class AbstractAccount implements Account {
      * @return a lazy effect that produces the result with the balance of this account; it is not interrupted
      * @since 3.0.0
      */
-    protected Effect<TransactionResult> applyTransfer(final Account target, final BigDecimal amount, final Currency currency) {
+    protected Effect<TransactionResult> applyTransfer(
+            final Account target, final BigDecimal amount, final Currency currency
+    ) {
         return Transfers.transfer(this, target, amount, currency);
     }
 
@@ -117,7 +120,9 @@ public abstract class AbstractAccount implements Account {
     }
 
     @Override
-    public final Effect<TransactionResult> transfer(final Account target, final BigDecimal amount, final Currency currency) {
+    public final Effect<TransactionResult> transfer(
+            final Account target, final BigDecimal amount, final Currency currency
+    ) {
         return Effect.defer(() -> {
             if (canHold(currency) && !target.canHold(currency))
                 return Effect.succeed(TransactionResult.refused(Status.CURRENCY_NOT_SUPPORTED, currency, amount));
@@ -137,11 +142,14 @@ public abstract class AbstractAccount implements Account {
      * Two accounts are equal if they come from the same controller and have the same owner, or the same id for banks.
      */
     @Override
+    @Contract("null -> false")
     public final boolean equals(@Nullable final Object other) {
         if (this == other) return true;
         if (!(other instanceof final AbstractAccount account) || getClass() != account.getClass()) return false;
         final var identity = identity();
-        return identity != null && identity.equals(account.identity()) && currencyProvider.equals(account.currencyProvider);
+        return identity != null
+                && identity.equals(account.identity())
+                && currencyProvider.equals(account.currencyProvider);
     }
 
     @Override

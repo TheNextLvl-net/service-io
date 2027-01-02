@@ -15,6 +15,7 @@ import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.Collection;
@@ -53,8 +54,11 @@ public final class AdvancedDisplaysController implements HologramController, Pri
     }
 
     @Override
-    public List<Hologram> getHolograms() {
-        return managers().flatMap(manager -> manager.getDisplays().values().stream()).<Hologram>map(AdvancedDisplay::new).toList();
+    public @Unmodifiable List<Hologram> getHolograms() {
+        return managers()
+                .flatMap(manager -> manager.getDisplays().values().stream())
+                .<Hologram>map(AdvancedDisplay::new)
+                .toList();
     }
 
     @Override
@@ -68,7 +72,9 @@ public final class AdvancedDisplaysController implements HologramController, Pri
      * The hologram is gone after a restart. AdvancedDisplays decides whether a display is saved when it is created.
      */
     @Override
-    public Effect<Hologram> createHologram(final String name, final Location location, final List<? extends HologramLine> lines) {
+    public Effect<Hologram> createHologram(
+            final String name, final Location location, final List<? extends HologramLine> lines
+    ) {
         return create(name, location, lines, display -> {
         });
     }
@@ -79,7 +85,10 @@ public final class AdvancedDisplaysController implements HologramController, Pri
      * AdvancedDisplays shows a new display to players a moment later, so nobody else sees it.
      */
     @Override
-    public Effect<Hologram> createPrivateHologram(final String name, final Location location, final Collection<? extends Player> viewers, final List<? extends HologramLine> lines) {
+    public Effect<Hologram> createPrivateHologram(
+            final String name, final Location location,
+            final Collection<? extends Player> viewers, final List<? extends HologramLine> lines
+    ) {
         final var players = List.<Player>copyOf(viewers);
         return create(name, location, lines, display -> {
             display.getVisibilityManager().setGlobalVisibility(Visibility.HIDE);
@@ -87,7 +96,10 @@ public final class AdvancedDisplaysController implements HologramController, Pri
         });
     }
 
-    private Effect<Hologram> create(final String name, final Location location, final List<? extends HologramLine> lines, final Consumer<ADBaseEntity> setup) {
+    private Effect<Hologram> create(
+            final String name, final Location location,
+            final List<? extends HologramLine> lines, final Consumer<ADBaseEntity> setup
+    ) {
         final var position = location.clone();
         final var content = List.<HologramLine>copyOf(lines);
         return Effect.on(PaperEffects.region(position), () -> {
@@ -123,8 +135,9 @@ public final class AdvancedDisplaysController implements HologramController, Pri
     }
 
     private Stream<DisplaysManager> managers() {
-        return Stream.concat(Stream.of(plugin.getDisplaysManager()), plugin.getApiDisplays().getApiMap().values().stream()
-                .map(ADAPIImplementation::getDisplaysManager));
+        return Stream.concat(Stream.of(plugin.getDisplaysManager()),
+                plugin.getApiDisplays().getApiMap().values().stream()
+                        .map(ADAPIImplementation::getDisplaysManager));
     }
 
     /**

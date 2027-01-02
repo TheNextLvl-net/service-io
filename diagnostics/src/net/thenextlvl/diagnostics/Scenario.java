@@ -2,6 +2,7 @@ package net.thenextlvl.diagnostics;
 
 import dev.nonswag.effect.Effect;
 import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Duration;
@@ -131,7 +132,7 @@ public final class Scenario {
      * @return the requirements, in order
      */
     @Contract(pure = true)
-    public List<Requirement<?>> requirements() {
+    public @Unmodifiable List<Requirement<?>> requirements() {
         return requirements;
     }
 
@@ -142,7 +143,7 @@ public final class Scenario {
      * @return the steps, in order; empty for {@link Phase#REQUIREMENT}
      */
     @Contract(pure = true)
-    public List<Step> steps(final Phase phase) {
+    public @Unmodifiable List<Step> steps(final Phase phase) {
         return switch (phase) {
             case REQUIREMENT -> List.of();
             case SETUP -> setup;
@@ -183,6 +184,7 @@ public final class Scenario {
     }
 
     @Override
+    @Contract(pure = true)
     public String toString() {
         return "Scenario[" + subject + " / " + name + "]";
     }
@@ -309,7 +311,9 @@ public final class Scenario {
         public Builder requires(final Requirement<?> requirement) {
             final var more = new ArrayList<>(requirements);
             more.add(Objects.requireNonNull(requirement, "requirement"));
-            return new Builder(subject, name, description, impact, more, steps, stepDeadline, deadline, cleanupDeadline);
+            return new Builder(
+                    subject, name, description, impact, more, steps, stepDeadline, deadline, cleanupDeadline
+            );
         }
 
         /**
@@ -335,7 +339,9 @@ public final class Scenario {
          */
         @Contract(value = "_, _, _ -> new", pure = true)
         public <T> Builder setup(final String name, final Key<T> key, final StepAction<? extends T> action) {
-            return add(new Step(requireText(name, "name"), Phase.SETUP, null, Objects.requireNonNull(key, "key"), null, action));
+            return add(new Step(
+                    requireText(name, "name"), Phase.SETUP, null, Objects.requireNonNull(key, "key"), null, action
+            ));
         }
 
         /**
@@ -361,7 +367,9 @@ public final class Scenario {
          */
         @Contract(value = "_, _, _ -> new", pure = true)
         public <T> Builder step(final String name, final Key<T> key, final StepAction<? extends T> action) {
-            return add(new Step(requireText(name, "name"), Phase.TEST, null, Objects.requireNonNull(key, "key"), null, action));
+            return add(new Step(
+                    requireText(name, "name"), Phase.TEST, null, Objects.requireNonNull(key, "key"), null, action
+            ));
         }
 
         /**

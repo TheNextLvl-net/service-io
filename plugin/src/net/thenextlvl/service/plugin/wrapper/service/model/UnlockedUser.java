@@ -30,7 +30,10 @@ public final class UnlockedUser extends UnlockedHolder implements User, GroupMem
     private final Server server;
     private final UUID uuid;
 
-    public UnlockedUser(final PermissionUnlocked permission, @Nullable final ChatUnlocked chat, final Server server, final UUID uuid, @Nullable final World world) {
+    public UnlockedUser(
+            final PermissionUnlocked permission, @Nullable final ChatUnlocked chat,
+            final Server server, final UUID uuid, @Nullable final World world
+    ) {
         super(permission, chat, Subject.player(uuid, name(server, uuid)), world);
         this.server = server;
         this.uuid = uuid;
@@ -70,14 +73,19 @@ public final class UnlockedUser extends UnlockedHolder implements User, GroupMem
     public Effect<Map<String, Boolean>> getPermissions() {
         return Effect.of(() -> {
             final var online = server.getPlayer(uuid);
-            return online == null ? Map.of() : online.getEffectivePermissions().stream().collect(Collectors.toUnmodifiableMap(
-                    PermissionAttachmentInfo::getPermission, PermissionAttachmentInfo::getValue, (first, second) -> first));
+            return online == null
+                    ? Map.of()
+                    : online.getEffectivePermissions().stream().collect(Collectors.toUnmodifiableMap(
+                            PermissionAttachmentInfo::getPermission, PermissionAttachmentInfo::getValue,
+                            (first, second) -> first
+                    ));
         });
     }
 
     @Override
     public Effect<Set<String>> getGroups() {
-        return Effect.fromFuture(() -> permission.getGroupsAsync(context, subject)).map(groups -> Set.copyOf(Arrays.asList(groups)));
+        return Effect.fromFuture(() -> permission.getGroupsAsync(context, subject))
+                .map(groups -> Set.copyOf(Arrays.asList(groups)));
     }
 
     @Override
@@ -97,11 +105,14 @@ public final class UnlockedUser extends UnlockedHolder implements User, GroupMem
 
     @Override
     public Effect<Optional<String>> getPrimaryGroup() {
-        return Effect.<@Nullable String>fromFuture(() -> permission.primaryGroupAsync(context, subject)).map(UnlockedHolder::present);
+        return Effect.<@Nullable String>fromFuture(() -> permission.primaryGroupAsync(context, subject))
+                .map(UnlockedHolder::present);
     }
 
     @Override
     public Effect<Boolean> setPrimaryGroup(final String group) {
-        return Effect.defer(() -> Effect.fail(new UnsupportedOperationException("VaultUnlocked cannot change the primary group")));
+        return Effect.defer(
+                () -> Effect.fail(new UnsupportedOperationException("VaultUnlocked cannot change the primary group"))
+        );
     }
 }

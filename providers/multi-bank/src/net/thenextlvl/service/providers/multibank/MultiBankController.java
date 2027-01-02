@@ -54,7 +54,8 @@ public final class MultiBankController implements BankController, BankManagement
 
     @Override
     public Effect<Set<Bank>> getBanks() {
-        return Effect.fromFuture(() -> plugin.getAccountRepo().getTopBalances(Integer.MAX_VALUE, 0, "all")).map(this::toBanks);
+        return Effect.fromFuture(() -> plugin.getAccountRepo().getTopBalances(Integer.MAX_VALUE, 0, "all"))
+                .map(this::toBanks);
     }
 
     @Override
@@ -82,7 +83,9 @@ public final class MultiBankController implements BankController, BankManagement
             if (found.isEmpty()) return Effect.succeed(false);
             final var account = found.get();
             if (account.getType() != AccountType.GROUP)
-                return Effect.fail(new IllegalStateException("Accounts of type " + account.getType() + " cannot be deleted"));
+                return Effect.fail(
+                        new IllegalStateException("Accounts of type " + account.getType() + " cannot be deleted")
+                );
             if (account.isFrozen())
                 return Effect.fail(new IllegalStateException("The account " + id + " is frozen"));
             return Effect.fromFuture(() -> plugin.getAccountRepo().deleteAccount(id)).map(ignored -> true);

@@ -116,8 +116,12 @@ final class TotalEconomyAccount extends AbstractAccount implements PlayerAccount
      * not tell the new balance. Everything it does not validate is left to the default implementation.
      */
     @Override
-    protected Effect<TransactionResult> applyTransfer(final Account target, final BigDecimal amount, final Currency currency) {
-        if (!(target instanceof final TotalEconomyAccount other) || other.service != service || other.owner.equals(owner))
+    protected Effect<TransactionResult> applyTransfer(
+            final Account target, final BigDecimal amount, final Currency currency
+    ) {
+        if (!(target instanceof final TotalEconomyAccount other)
+                || other.service != service
+                || other.owner.equals(owner))
             return super.applyTransfer(target, amount, currency);
         return Effect.async(() -> attempt(amount, currency, () -> {
             try {
@@ -134,10 +138,15 @@ final class TotalEconomyAccount extends AbstractAccount implements PlayerAccount
      * Tells whether the database refused a deposit because the balance would have been too high for its column.
      */
     private boolean exceedsLimit(final BigDecimal amount, final Currency currency) {
-        return findBalance(currency.getName()).orElse(BigDecimal.ZERO).add(amount).compareTo(TotalEconomyCurrency.MAX_BALANCE) > 0;
+        return findBalance(currency.getName())
+                .orElse(BigDecimal.ZERO)
+                .add(amount)
+                .compareTo(TotalEconomyCurrency.MAX_BALANCE) > 0;
     }
 
-    private static TransactionResult attempt(final BigDecimal amount, final Currency currency, final Supplier<TransactionResult> transaction) {
+    private static TransactionResult attempt(
+            final BigDecimal amount, final Currency currency, final Supplier<TransactionResult> transaction
+    ) {
         try {
             return transaction.get();
         } catch (final InsufficientFundsException e) {

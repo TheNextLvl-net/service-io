@@ -40,7 +40,9 @@ final class DiagnosticRun {
     private final Queue<List<Scenario>> groups = new ConcurrentLinkedQueue<>();
     private final List<Scenario> exclusive = new ArrayList<>();
     private final Map<Scenario, Report> reports = Collections.synchronizedMap(new IdentityHashMap<>());
-    private final Set<Scenario> launched = Collections.newSetFromMap(Collections.synchronizedMap(new IdentityHashMap<>()));
+    private final Set<Scenario> launched = Collections.newSetFromMap(
+            Collections.synchronizedMap(new IdentityHashMap<>())
+    );
     private final AtomicBoolean deadlineReached = new AtomicBoolean();
 
     DiagnosticRun(
@@ -95,7 +97,8 @@ final class DiagnosticRun {
             if (!busy.add(subject)) {
                 for (final var scenario : group) {
                     launched.add(scenario);
-                    deliver(scenario, ScenarioRun.skipped(scenario, "another run is evaluating " + subject + " right now"));
+                    deliver(scenario,
+                            ScenarioRun.skipped(scenario, "another run is evaluating " + subject + " right now"));
                 }
                 return Effect.succeed(null);
             }
@@ -147,12 +150,16 @@ final class DiagnosticRun {
         }
         final var list = selected.stream().map(scenario -> {
             final var report = reports.get(scenario);
-            return report != null ? report : ScenarioRun.of(scenario, Status.TIMED_OUT,
-                    "did not finish before the run gave up after " + Durations.format(hardLimit())
-                            + "; its report follows when it finishes");
+            return report != null
+                    ? report
+                    : ScenarioRun.of(scenario, Status.TIMED_OUT,
+                            "did not finish before the run gave up after " + Durations.format(hardLimit())
+                                    + "; its report follows when it finishes");
         }).toList();
         if (System.nanoTime() - deadlineAt >= 0) deadlineReached.set(true);
-        final var report = new RunReport(startedAt, Duration.ofNanos(System.nanoTime() - started), list, deadlineReached.get());
+        final var report = new RunReport(
+                startedAt, Duration.ofNanos(System.nanoTime() - started), list, deadlineReached.get()
+        );
         publisher.finished(report);
         return report;
     }
@@ -190,9 +197,9 @@ final class DiagnosticRun {
             try {
                 started = run.effect()
                         .exit()
-                        .map(exit -> exit instanceof Exit.Failure<Report>(
-                                final var cause
-                        ) ? run.crashed(cause) : exit.getOrThrow())
+                        .map(exit -> exit instanceof Exit.Failure<Report>(final var cause)
+                                ? run.crashed(cause)
+                                : exit.getOrThrow())
                         .runAsync();
             } catch (final Throwable t) {
                 complete(run.crashed(Cause.defect(t)));
@@ -204,9 +211,9 @@ final class DiagnosticRun {
                 handle = started;
                 cancel = cancelled;
             }
-            started.onExit(exit -> complete(exit instanceof Exit.Success<Report>(
-                    final var report
-            ) ? report : run.interrupted()));
+            started.onExit(exit -> complete(exit instanceof Exit.Success<Report>(final var report)
+                    ? report
+                    : run.interrupted()));
             if (cancel) started.cancel();
         }
 

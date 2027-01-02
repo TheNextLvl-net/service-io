@@ -3,6 +3,7 @@ package net.thenextlvl.service.providers.totaleconomy;
 import com.ericgrandt.totaleconomy.api.service.EconomyService;
 import dev.nonswag.effect.Effect;
 import net.thenextlvl.service.DoNotWrap;
+import net.thenextlvl.service.Services;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.PlayerAccount;
 import net.thenextlvl.service.economy.currency.Currency;
@@ -28,10 +29,9 @@ public final class TotalEconomyController implements EconomyController, AccountC
     private final EconomyService<?> service;
 
     public TotalEconomyController(final Plugin plugin) {
-        final var service = plugin.getServer().getServicesManager().load(EconomyService.class);
-        if (service == null) throw new IllegalStateException("TotalEconomy did not register its economy service");
         this.plugin = plugin;
-        this.service = service;
+        this.service = Services.find(EconomyService.class).orElseThrow(() ->
+                new IllegalStateException("TotalEconomy did not register its economy service"));
     }
 
     @Override

@@ -148,8 +148,8 @@ class EconomyScenariosTest {
 
         @Override
         public Plugin getPlugin() {
-            return proxy(Plugin.class, Map.of("getServer", arguments ->
-                    proxy(Server.class, Map.of("getOfflinePlayer", names -> player(UUID.nameUUIDFromBytes(((String) names[0]).getBytes(StandardCharsets.UTF_8)))))));
+            return proxy(Plugin.class, Map.of("getServer", arguments -> proxy(Server.class, Map.of("getOfflinePlayer",
+                    names -> player(UUID.nameUUIDFromBytes(((String) names[0]).getBytes(StandardCharsets.UTF_8)))))));
         }
 
         @Override
@@ -188,16 +188,17 @@ class EconomyScenariosTest {
     }
 
     private static <T> T proxy(final Class<T> type, final Map<String, Function<Object[], Object>> methods) {
-        return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, (proxy, method, arguments) -> {
-            final var implementation = methods.get(method.getName());
-            if (implementation != null) return implementation.apply(arguments);
-            return switch (method.getName()) {
-                case "hashCode" -> System.identityHashCode(proxy);
-                case "equals" -> proxy == arguments[0];
-                case "toString" -> "fake " + type.getSimpleName();
-                default -> throw new UnsupportedOperationException(method.getName());
-            };
-        }));
+        return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type},
+                (proxy, method, arguments) -> {
+                    final var implementation = methods.get(method.getName());
+                    if (implementation != null) return implementation.apply(arguments);
+                    return switch (method.getName()) {
+                        case "hashCode" -> System.identityHashCode(proxy);
+                        case "equals" -> proxy == arguments[0];
+                        case "toString" -> "fake " + type.getSimpleName();
+                        default -> throw new UnsupportedOperationException(method.getName());
+                    };
+                }));
     }
 
     private record Dollar() implements Currency {

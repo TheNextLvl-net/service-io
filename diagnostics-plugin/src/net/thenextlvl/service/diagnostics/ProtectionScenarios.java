@@ -12,6 +12,7 @@ import net.thenextlvl.service.protection.feature.Movement;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Entity;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collections;
@@ -23,14 +24,16 @@ final class ProtectionScenarios {
     private ProtectionScenarios() {
     }
 
-    static List<Scenario> create(
+    static @Unmodifiable List<Scenario> create(
             final String subject, final ProtectionController controller, final Players players,
             final Supplier<? extends List<World>> worlds
     ) {
         return List.of(nobody(subject, controller, worlds), player(subject, controller, players));
     }
 
-    private static Scenario nobody(final String subject, final ProtectionController controller, final Supplier<? extends List<World>> worlds) {
+    private static Scenario nobody(
+            final String subject, final ProtectionController controller, final Supplier<? extends List<World>> worlds
+    ) {
         final var hidden = Checks.hidden(worlds);
         return Scenario.builder(subject, "answers for nobody")
                 .description("Asks what everyone may do below the spawn point of the first world")
@@ -63,7 +66,10 @@ final class ProtectionScenarios {
                 .build();
     }
 
-    private static void ask(final Scope scope, final ProtectionController controller, final @Nullable Entity entity, final Location location) {
+    private static void ask(
+            final Scope scope, final ProtectionController controller,
+            final @Nullable Entity entity, final Location location
+    ) {
         final var answers = new StringJoiner(", ");
         final var place = controller.canPlace(entity, location);
         final var destroy = controller.canDestroy(entity, location);
@@ -83,7 +89,9 @@ final class ProtectionScenarios {
         for (final var area : areas)
             Expect.that(Collections.disjoint(area.getOwners(), area.getMembers()),
                     "an owner of the area '" + area.getId() + "' is a member as well");
-        Expect.equal(areas.size(), (int) areas.stream().map(Area::getId).distinct().count(), "number of different area IDs");
+        Expect.equal(
+                areas.size(), (int) areas.stream().map(Area::getId).distinct().count(), "number of different area IDs"
+        );
         scope.note(areas.size() + " area(s)");
     }
 }

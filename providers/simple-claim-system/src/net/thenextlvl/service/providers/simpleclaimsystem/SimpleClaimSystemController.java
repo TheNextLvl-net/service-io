@@ -18,6 +18,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.entity.Vehicle;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -64,7 +65,8 @@ public final class SimpleClaimSystemController implements ProtectionController, 
         final var permission = permission(block.getType());
         return (permission == null || isAllowed(entity, location, permission))
                 && (!"Trapdoors".equals(permission) || isAllowed(entity, location, "Doors"))
-                && (!plugin.getSettings().isRestrictedContainer(block) || isAllowed(entity, location, "InteractBlocks"));
+                && (!plugin.getSettings().isRestrictedContainer(block)
+                        || isAllowed(entity, location, "InteractBlocks"));
     }
 
     private static @Nullable String permission(final Material type) {
@@ -83,7 +85,8 @@ public final class SimpleClaimSystemController implements ProtectionController, 
 
     @Override
     public boolean canInteract(final @Nullable Entity entity, final Entity interacted) {
-        return !plugin.getSettings().isRestrictedEntity(interacted) || isAllowed(entity, interacted.getLocation(), "Entities");
+        return !plugin.getSettings().isRestrictedEntity(interacted)
+                || isAllowed(entity, interacted.getLocation(), "Entities");
     }
 
     @Override
@@ -102,7 +105,9 @@ public final class SimpleClaimSystemController implements ProtectionController, 
     @Override
     public boolean canAttack(final Entity attacker, final Entity victim) {
         final var location = victim.getLocation();
-        if (victim instanceof ArmorStand || victim instanceof Hanging || victim instanceof Vehicle && !(victim instanceof LivingEntity))
+        if (victim instanceof ArmorStand
+                || victim instanceof Hanging
+                || victim instanceof Vehicle && !(victim instanceof LivingEntity))
             return isAllowed(attacker instanceof Player ? attacker : null, location, "Destroy");
         if (!(actor(attacker) instanceof final Player player)) return true;
         if (!(victim instanceof Player)) return victim instanceof Monster || isAllowed(player, location, "Damages");
@@ -113,7 +118,7 @@ public final class SimpleClaimSystemController implements ProtectionController, 
     }
 
     @Override
-    public List<Area> getAreas(final Location location) {
+    public @Unmodifiable List<Area> getAreas(final Location location) {
         final var claim = claim(location);
         return claim != null ? List.of(new SimpleClaimSystemArea(claim)) : List.of();
     }
@@ -137,7 +142,9 @@ public final class SimpleClaimSystemController implements ProtectionController, 
         if (player != null && hasPermission(player, "scs.bypass")) return true;
         final var claim = claim(location);
         if (claim == null) return isAllowedOutside(location, permission);
-        return player != null ? claim.getPermissionForPlayer(permission, player) : claim.getPermission(permission, "Visitors");
+        return player != null
+                ? claim.getPermissionForPlayer(permission, player)
+                : claim.getPermission(permission, "Visitors");
     }
 
     private boolean isAllowedOutside(final Location location, final String permission) {

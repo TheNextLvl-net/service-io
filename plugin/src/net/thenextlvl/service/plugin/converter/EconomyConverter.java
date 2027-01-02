@@ -28,9 +28,11 @@ final class EconomyConverter extends Converter<EconomyController> {
         final var owner = account.getOwner();
         final var converted = target.getAccount(owner);
         return converted.exists()
-                .flatMap(exists -> exists ? Effect.succeed(false) : target.getFeature(AccountCreation.class)
-                        .map(creation -> creation.createAccount(owner))
-                        .orElseGet(() -> Effect.succeed(false)))
+                .flatMap(exists -> exists
+                        ? Effect.succeed(false)
+                        : target.getFeature(AccountCreation.class)
+                                .map(creation -> creation.createAccount(owner))
+                                .orElseGet(() -> Effect.succeed(false)))
                 .andThen(Balances.copy(account, converted, currencies, report));
     }
 }

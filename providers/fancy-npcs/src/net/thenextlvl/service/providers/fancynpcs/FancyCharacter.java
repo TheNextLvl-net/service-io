@@ -33,6 +33,7 @@ import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -49,7 +50,8 @@ import java.util.stream.Collectors;
  * changes run there as well.
  */
 @NullMarked
-record FancyCharacter(Npc npc) implements Character, Persistence, Viewers, ViewDistance, Skinnable, Equipment, Glowing,
+record FancyCharacter(Npc npc)
+        implements Character, Persistence, Viewers, ViewDistance, Skinnable, Equipment, Glowing,
         LookAtPlayers, Collision, TabList, Scale, ClickActions {
     private static final String NO_NAME = "<empty>";
     private static final int DEFAULT_DISTANCE = -1;
@@ -91,7 +93,9 @@ record FancyCharacter(Npc npc) implements Character, Persistence, Viewers, ViewD
     public Effect<Boolean> setDisplayName(final Component name) {
         return change(() -> {
             if (name.compact().equals(getDisplayName().compact())) return false;
-            npc.getData().setDisplayName(name.equals(Component.empty()) ? NO_NAME : MiniMessage.miniMessage().serialize(name));
+            npc.getData().setDisplayName(
+                    name.equals(Component.empty()) ? NO_NAME : MiniMessage.miniMessage().serialize(name)
+            );
             npc.updateForAll();
             return true;
         });
@@ -180,7 +184,7 @@ record FancyCharacter(Npc npc) implements Character, Persistence, Viewers, ViewD
     }
 
     @Override
-    public Set<Player> getViewers() {
+    public @Unmodifiable Set<Player> getViewers() {
         if (npc.getData().getVisibility() != NpcVisibility.MANUAL) return Set.of();
         return Bukkit.getOnlinePlayers().stream().filter(this::canSee).collect(Collectors.toUnmodifiableSet());
     }
@@ -246,7 +250,8 @@ record FancyCharacter(Npc npc) implements Character, Persistence, Viewers, ViewD
     public Effect<Boolean> setItem(final EquipmentSlot slot, @Nullable final ItemStack item) {
         final var copy = item != null ? item.clone() : ItemStack.empty();
         return change(() -> {
-            final var target = fancy(slot).orElseThrow(() -> new UnsupportedOperationException("FancyNpcs has no slot " + slot));
+            final var target = fancy(slot)
+                    .orElseThrow(() -> new UnsupportedOperationException("FancyNpcs has no slot " + slot));
             if (copy.equals(getItem(slot))) return false;
             npc.getData().addEquipment(target, copy.clone());
             npc.updateForAll();
@@ -347,7 +352,7 @@ record FancyCharacter(Npc npc) implements Character, Persistence, Viewers, ViewD
     }
 
     @Override
-    public Map<ClickType, List<ClickAction>> getClickActions() {
+    public @Unmodifiable Map<ClickType, List<ClickAction>> getClickActions() {
         return FancyActions.read(npc.getData());
     }
 

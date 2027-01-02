@@ -19,35 +19,45 @@ record CommandSink(CommandSender sender, boolean mutating) implements ReportSink
     @Override
     public void scenarioFinished(final Report report) {
         final var message = report.message();
-        sender.sendRichMessage(status(report.status())
+        sender.sendRichMessage(
+                status(report.status())
                         + " <gray><subject> <dark_gray>/</dark_gray> <white><scenario></white> <dark_gray>(<duration>)</dark_gray><message>",
                 Placeholder.unparsed("subject", report.subject()),
                 Placeholder.unparsed("scenario", report.scenario()),
                 Placeholder.unparsed("duration", format(report.duration())),
-                Placeholder.unparsed("message", message == null || report.isProblem() ? "" : ": " + message));
+                Placeholder.unparsed("message", message == null || report.isProblem() ? "" : ": " + message)
+        );
         if (!report.isProblem()) return;
         report.steps().stream()
                 .filter(step -> step.status().isProblem())
-                .forEach(step -> sender.sendRichMessage("<dark_gray>  - <gray><step></gray> " + status(step.status())
+                .forEach(step -> sender.sendRichMessage(
+                        "<dark_gray>  - <gray><step></gray> " + status(step.status())
                                 + ": <red><message>",
                         Placeholder.unparsed("step", step.name()),
-                        Placeholder.unparsed("message", step.message() == null ? "" : step.message())));
+                        Placeholder.unparsed("message", step.message() == null ? "" : step.message())
+                ));
     }
 
     @Override
     public void runFinished(final RunReport report) {
-        sender.sendRichMessage("<gray>Diagnostics finished in <green><duration></green>: <green><passed></green> passed, "
+        sender.sendRichMessage(
+                "<gray>Diagnostics finished in <green><duration></green>: <green><passed></green> passed, "
                         + "<red><problems></red> with problems, <yellow><skipped></yellow> skipped",
                 Placeholder.unparsed("duration", format(report.duration())),
                 Placeholder.unparsed("passed", String.valueOf(report.count(Status.PASSED))),
                 Placeholder.unparsed("problems", String.valueOf(report.problems().size())),
-                Placeholder.unparsed("skipped", String.valueOf(report.count(Status.SKIPPED))));
+                Placeholder.unparsed("skipped", String.valueOf(report.count(Status.SKIPPED)))
+        );
         if (mutating) return;
         final var skipped = report.reports().stream()
                 .filter(scenario -> scenario.impact() == Impact.MUTATING && scenario.status() == Status.SKIPPED)
                 .count();
-        if (skipped > 0) sender.sendRichMessage("<gray><yellow><count></yellow> scenario(s) that change real data were "
-                + "skipped, add <yellow>--mutating</yellow> to run them too", Placeholder.unparsed("count", String.valueOf(skipped)));
+        if (skipped > 0)
+            sender.sendRichMessage(
+                    "<gray><yellow><count></yellow> scenario(s) that change real data were "
+                            + "skipped, add <yellow>--mutating</yellow> to run them too",
+                    Placeholder.unparsed("count", String.valueOf(skipped))
+            );
     }
 
     private static String status(final Status status) {

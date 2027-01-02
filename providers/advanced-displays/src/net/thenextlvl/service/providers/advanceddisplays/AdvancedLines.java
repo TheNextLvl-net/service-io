@@ -22,6 +22,7 @@ import net.thenextlvl.service.hologram.line.TextLine;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.EntityType;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 
 import java.time.Duration;
@@ -62,7 +63,9 @@ final class AdvancedLines {
         return !DisplaysManager.FORBIDDEN_ENTITIES.contains(type);
     }
 
-    static ADBaseEntity create(final DisplaysManager manager, final String name, final Location location, final List<HologramLine> lines) {
+    static ADBaseEntity create(
+            final DisplaysManager manager, final String name, final Location location, final List<HologramLine> lines
+    ) {
         final var display = switch (lines.isEmpty() ? null : lines.getFirst()) {
             case final ItemLine ignored ->
                     manager.createDisplay(DisplayType.ITEM, location, name, Material.STONE, false);
@@ -80,7 +83,7 @@ final class AdvancedLines {
         return display;
     }
 
-    static List<HologramLine> read(final BaseEntity display) {
+    static @Unmodifiable List<HologramLine> read(final BaseEntity display) {
         return switch (display) {
             case final TextDisplay text -> read(text);
             case final ItemDisplay item -> List.of(HologramLine.item(item.getItem()));
@@ -96,7 +99,9 @@ final class AdvancedLines {
         final var pages = texts.values().stream().map(AdvancedLines::read).toList();
         if (pages.size() > 1 && display.getAnimationTime() > 0)
             return List.of(new PagedLine(pages, Duration.ofMillis(display.getAnimationTime() * TICK)));
-        return pages.isEmpty() || pages.getFirst().text().equals(Component.empty()) ? List.of() : List.copyOf(pages.getFirst().split());
+        return pages.isEmpty() || pages.getFirst().text().equals(Component.empty())
+                ? List.of()
+                : List.copyOf(pages.getFirst().split());
     }
 
     private static TextLine read(final String text) {
@@ -111,7 +116,9 @@ final class AdvancedLines {
                 return;
             }
             case final TextDisplay text when lines.getFirst() instanceof final PagedLine paged -> {
-                text.setAnimationTime(Math.toIntExact(Math.max(1, Math.round((double) paged.interval().toMillis() / TICK))));
+                text.setAnimationTime(
+                        Math.toIntExact(Math.max(1, Math.round((double) paged.interval().toMillis() / TICK)))
+                );
                 setTexts(text, paged.pages());
                 return;
             }
@@ -136,8 +143,10 @@ final class AdvancedLines {
             default -> {
             }
         }
-        throw new UnsupportedOperationException("A display of AdvancedDisplays shows either text or one item, block or entity"
-                + " and cannot switch between them; this one shows a " + display.getType());
+        throw new UnsupportedOperationException(
+                "A display of AdvancedDisplays shows either text or one item, block or entity"
+                        + " and cannot switch between them; this one shows a " + display.getType()
+        );
     }
 
     private static void setTexts(final TextDisplay display, final List<? extends HologramLine> pages) {

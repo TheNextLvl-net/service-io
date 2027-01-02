@@ -47,14 +47,19 @@ import java.util.stream.Stream;
  * second. Most of it are properties, and which of them it has depends on its type.
  */
 @NullMarked
-record ZNpcCharacter(NpcEntry entry) implements Character, Persistence, ViewPermission, ViewDistance, Skinnable,
+record ZNpcCharacter(NpcEntry entry)
+        implements Character, Persistence, ViewPermission, ViewDistance, Skinnable,
         Equipment, Glowing, LookAtPlayers, Scale {
     private static final String ITEM = "item:";
     /**
      * The name ZNPCsPlus gave the property, including the typo.
      */
     private static final String PERMISSION = "premission_required_perm";
-    private static final LegacyComponentSerializer TEXT = LegacyComponentSerializer.builder().character('&').hexCharacter('#').hexColors().build();
+    private static final LegacyComponentSerializer TEXT = LegacyComponentSerializer.builder()
+            .character('&')
+            .hexCharacter('#')
+            .hexColors()
+            .build();
     private static final Map<Class<? extends Feature>, String> PROPERTIES = Map.of(
             Equipment.class, "hand", Glowing.class, "glow", LookAtPlayers.class, "look", Scale.class, "attribute_scale"
     );
@@ -63,8 +68,9 @@ record ZNpcCharacter(NpcEntry entry) implements Character, Persistence, ViewPerm
     public <T extends Feature> Optional<T> getFeature(final Class<T> type) {
         if (type == Skinnable.class && getType() != EntityType.PLAYER) return Optional.empty();
         final var property = PROPERTIES.get(type);
-        final var supported = property == null || entry.getNpc().getType().getAllowedProperties().stream()
-                .anyMatch(allowed -> allowed.getName().equals(property));
+        final var supported = property == null
+                || entry.getNpc().getType().getAllowedProperties().stream()
+                        .anyMatch(allowed -> allowed.getName().equals(property));
         return supported ? Character.super.getFeature(type) : Optional.empty();
     }
 
@@ -91,7 +97,10 @@ record ZNpcCharacter(NpcEntry entry) implements Character, Persistence, ViewPerm
     @Override
     public Component getDisplayName() {
         final var hologram = entry.getNpc().getHologram();
-        final var lines = IntStream.range(0, hologram.lineCount()).mapToObj(hologram::getLine).filter(line -> !line.startsWith(ITEM)).toList();
+        final var lines = IntStream.range(0, hologram.lineCount())
+                .mapToObj(hologram::getLine)
+                .filter(line -> !line.startsWith(ITEM))
+                .toList();
         return lines.isEmpty() ? Component.empty() : TEXT.deserialize(String.join("\n", lines));
     }
 
@@ -172,7 +181,8 @@ record ZNpcCharacter(NpcEntry entry) implements Character, Persistence, ViewPerm
     public Optional<String> getViewPermission() {
         final var npc = entry.getNpc();
         if (!npc.getProperty(property("permission_required", Boolean.class))) return Optional.empty();
-        return Optional.ofNullable(npc.getProperty(property(PERMISSION, String.class))).or(() -> Optional.of("znpcsplus.npc." + getId()));
+        return Optional.ofNullable(npc.getProperty(property(PERMISSION, String.class)))
+                .or(() -> Optional.of("znpcsplus.npc." + getId()));
     }
 
     @Override
@@ -188,7 +198,9 @@ record ZNpcCharacter(NpcEntry entry) implements Character, Persistence, ViewPerm
     @Override
     public Optional<Integer> getViewDistance() {
         final var property = property("view_distance", Integer.class);
-        return entry.getNpc().hasProperty(property) ? Optional.of(entry.getNpc().getProperty(property)) : Optional.empty();
+        return entry.getNpc().hasProperty(property)
+                ? Optional.of(entry.getNpc().getProperty(property))
+                : Optional.empty();
     }
 
     @Override
@@ -219,7 +231,8 @@ record ZNpcCharacter(NpcEntry entry) implements Character, Persistence, ViewPerm
         return change(() -> {
             if (Objects.equals(skin, getSkin().orElse(null))) return false;
             entry.getNpc().setProperty(property("skin", SkinDescriptor.class), skin == null ? null
-                    : NpcApiProvider.get().getSkinDescriptorFactory().createStaticDescriptor(skin.value(), skin.signature()));
+                    : NpcApiProvider.get().getSkinDescriptorFactory()
+                            .createStaticDescriptor(skin.value(), skin.signature()));
             respawn();
             return true;
         });
@@ -227,14 +240,18 @@ record ZNpcCharacter(NpcEntry entry) implements Character, Persistence, ViewPerm
 
     @Override
     public ItemStack getItem(final EquipmentSlot slot) {
-        return slot(slot).filter(entry.getNpc()::hasProperty).map(entry.getNpc()::getItemProperty).orElseGet(ItemStack::empty);
+        return slot(slot)
+                .filter(entry.getNpc()::hasProperty)
+                .map(entry.getNpc()::getItemProperty)
+                .orElseGet(ItemStack::empty);
     }
 
     @Override
     public Effect<Boolean> setItem(final EquipmentSlot slot, @Nullable final ItemStack item) {
         final var copy = item != null ? item.clone() : ItemStack.empty();
         return change(() -> {
-            final var property = slot(slot).orElseThrow(() -> new UnsupportedOperationException("ZNPCsPlus has no slot " + slot));
+            final var property = slot(slot)
+                    .orElseThrow(() -> new UnsupportedOperationException("ZNPCsPlus has no slot " + slot));
             if (copy.equals(getItem(slot))) return false;
             if (copy.isEmpty()) {
                 entry.getNpc().setProperty(property, null);
@@ -285,7 +302,9 @@ record ZNpcCharacter(NpcEntry entry) implements Character, Persistence, ViewPerm
             if (range == before) return false;
             if (range > 0) entry.getNpc().setProperty(property("look_distance", Double.class), range);
             if (range <= 0 || before == 0)
-                entry.getNpc().setProperty(property("look", LookType.class), range > 0 ? LookType.PER_PLAYER : LookType.FIXED);
+                entry.getNpc().setProperty(
+                        property("look", LookType.class), range > 0 ? LookType.PER_PLAYER : LookType.FIXED
+                );
             return true;
         });
     }

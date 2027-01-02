@@ -8,6 +8,7 @@ import net.thenextlvl.service.placeholder.Expansion;
 import net.thenextlvl.service.placeholder.FormattedText;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -44,7 +45,9 @@ final class RegisteredExpansion extends PlaceholderExpansion implements Relation
 
     Optional<ComponentLike> resolve(final Player player, final Player other, final String params) {
         final var parts = List.of(params.split(":", -1));
-        return expansion.resolveRelational(parts.getFirst().toLowerCase(Locale.ROOT), player, other, parts.subList(1, parts.size()));
+        return expansion.resolveRelational(
+                parts.getFirst().toLowerCase(Locale.ROOT), player, other, parts.subList(1, parts.size())
+        );
     }
 
     @Override
@@ -53,7 +56,9 @@ final class RegisteredExpansion extends PlaceholderExpansion implements Relation
     }
 
     @Override
-    public @Nullable String onPlaceholderRequest(@Nullable final Player player, @Nullable final Player other, final String params) {
+    public @Nullable String onPlaceholderRequest(
+            @Nullable final Player player, @Nullable final Player other, final String params
+    ) {
         if (player == null || other == null) return null;
         return resolve(player, other, params).map(RegisteredExpansion::toString).orElse(null);
     }
@@ -78,12 +83,13 @@ final class RegisteredExpansion extends PlaceholderExpansion implements Relation
     }
 
     @Override
-    public List<String> getPlaceholders() {
+    public @Unmodifiable List<String> getPlaceholders() {
         final var name = expansion.getName();
         return Stream.concat(
                 Stream.concat(expansion.getGlobalPlaceholders().stream(), expansion.getPlayerPlaceholders().stream())
                         .map(placeholder -> "%" + name + "_" + placeholder + "%"),
-                expansion.getRelationalPlaceholders().stream().map(placeholder -> "%rel_" + name + "_" + placeholder + "%")
+                expansion.getRelationalPlaceholders().stream()
+                        .map(placeholder -> "%rel_" + name + "_" + placeholder + "%")
         ).sorted().toList();
     }
 

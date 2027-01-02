@@ -11,6 +11,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Tameable;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -64,7 +65,7 @@ public final class HuskClaimsController extends HuskController implements Moveme
     }
 
     @Override
-    public List<Area> getAreas(final Location location) {
+    public @Unmodifiable List<Area> getAreas(final Location location) {
         return claim(location).stream()
                 .flatMap(claim -> Stream.concat(Stream.of(claim), claim.getParent().stream()))
                 .<Area>map(claim -> new HuskClaimsArea(claim, location.getWorld()))

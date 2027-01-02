@@ -32,7 +32,10 @@ final class PlayerPointsAccount extends AbstractAccount implements PlayerAccount
     private final UUID owner;
     private final KeyedLock<UUID> locks;
 
-    PlayerPointsAccount(final PlayerPointsEconomyController controller, final PlayerPoints playerPoints, final UUID owner, final KeyedLock<UUID> locks) {
+    PlayerPointsAccount(
+            final PlayerPointsEconomyController controller,
+            final PlayerPoints playerPoints, final UUID owner, final KeyedLock<UUID> locks
+    ) {
         super(controller);
         this.playerPoints = playerPoints;
         this.owner = owner;
@@ -75,7 +78,9 @@ final class PlayerPointsAccount extends AbstractAccount implements PlayerAccount
         return locks.run(owner, Effect.async(() -> set(balance.intValueExact(), balance, currency)));
     }
 
-    private TransactionResult offset(final int change, final String description, final BigDecimal amount, final Currency currency) {
+    private TransactionResult offset(
+            final int change, final String description, final BigDecimal amount, final Currency currency
+    ) {
         final var data = playerPoints.getManager(DataManager.class);
         final var before = data.getEffectivePoints(owner);
         final var refusal = check(before, change);
@@ -113,7 +118,9 @@ final class PlayerPointsAccount extends AbstractAccount implements PlayerAccount
         return result > Integer.MAX_VALUE ? Status.LIMIT_REACHED : Status.SUCCESS;
     }
 
-    private static TransactionResult refuse(final Status status, final int balance, final BigDecimal amount, final Currency currency) {
+    private static TransactionResult refuse(
+            final Status status, final int balance, final BigDecimal amount, final Currency currency
+    ) {
         return TransactionResult.refused(status, currency, amount).withBalance(BigDecimal.valueOf(balance));
     }
 }

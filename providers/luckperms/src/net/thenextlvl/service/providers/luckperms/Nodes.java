@@ -22,7 +22,10 @@ final class Nodes {
      *
      * @return whether the node was added
      */
-    static boolean replace(final PermissionHolder holder, final ContextSet context, final Predicate<? super Node> filter, final Node node) {
+    static boolean replace(
+            final PermissionHolder holder, final ContextSet context,
+            final Predicate<? super Node> filter, final Node node
+    ) {
         remove(holder, context, filter);
         return holder.data().add(node).wasSuccessful();
     }
@@ -32,7 +35,9 @@ final class Nodes {
      *
      * @return whether a node was removed
      */
-    static boolean remove(final PermissionHolder holder, final ContextSet context, final Predicate<? super Node> filter) {
+    static boolean remove(
+            final PermissionHolder holder, final ContextSet context, final Predicate<? super Node> filter
+    ) {
         final var matching = holder.data().toCollection().stream()
                 .filter(node -> node.getContexts().equals(context) && filter.test(node))
                 .toList();
@@ -46,7 +51,8 @@ final class Nodes {
      * @return whether such a node exists
      */
     static boolean has(final PermissionHolder holder, final ContextSet context, final Predicate<? super Node> filter) {
-        return holder.data().toCollection().stream().anyMatch(node -> node.getContexts().equals(context) && filter.test(node));
+        return holder.data().toCollection().stream()
+                .anyMatch(node -> node.getContexts().equals(context) && filter.test(node));
     }
 
     /**
@@ -55,7 +61,9 @@ final class Nodes {
      * @return how many there are
      */
     static long count(final PermissionHolder holder, final ContextSet context, final Predicate<? super Node> filter) {
-        return holder.data().toCollection().stream().filter(node -> node.getContexts().equals(context) && filter.test(node)).count();
+        return holder.data().toCollection().stream()
+                .filter(node -> node.getContexts().equals(context) && filter.test(node))
+                .count();
     }
 
     /**

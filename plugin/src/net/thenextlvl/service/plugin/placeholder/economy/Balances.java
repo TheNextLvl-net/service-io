@@ -28,7 +28,9 @@ public final class Balances {
      */
     public BigDecimal get(final Object id, final Account account, final Currency currency) {
         return account.getCachedBalance(currency)
-                .or(() -> balances.get(new Key(account.getCurrencyProvider(), id, currency.getName()), account.getBalance(currency)))
+                .or(() -> balances.get(
+                        new Key(account.getCurrencyProvider(), id, currency.getName()), account.getBalance(currency)
+                ))
                 .orElse(BigDecimal.ZERO);
     }
 

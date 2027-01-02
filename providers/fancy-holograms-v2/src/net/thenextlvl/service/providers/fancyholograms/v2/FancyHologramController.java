@@ -12,6 +12,7 @@ import net.thenextlvl.service.hologram.line.HologramLine;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -27,8 +28,10 @@ public final class FancyHologramController implements HologramController, Privat
     }
 
     @Override
-    public List<Hologram> getHolograms() {
-        return FancyHologramsPlugin.get().getHologramManager().getHolograms().stream().<Hologram>map(FancyHologram::new).toList();
+    public @Unmodifiable List<Hologram> getHolograms() {
+        return FancyHologramsPlugin.get().getHologramManager().getHolograms().stream()
+                .<Hologram>map(FancyHologram::new)
+                .toList();
     }
 
     @Override
@@ -37,16 +40,24 @@ public final class FancyHologramController implements HologramController, Privat
     }
 
     @Override
-    public Effect<Hologram> createHologram(final String name, final Location location, final List<? extends HologramLine> lines) {
+    public Effect<Hologram> createHologram(
+            final String name, final Location location, final List<? extends HologramLine> lines
+    ) {
         return create(name, location, lines, null);
     }
 
     @Override
-    public Effect<Hologram> createPrivateHologram(final String name, final Location location, final Collection<? extends Player> viewers, final List<? extends HologramLine> lines) {
+    public Effect<Hologram> createPrivateHologram(
+            final String name, final Location location,
+            final Collection<? extends Player> viewers, final List<? extends HologramLine> lines
+    ) {
         return create(name, location, lines, List.copyOf(viewers));
     }
 
-    private Effect<Hologram> create(final String name, final Location location, final List<? extends HologramLine> lines, @Nullable final List<Player> viewers) {
+    private Effect<Hologram> create(
+            final String name, final Location location,
+            final List<? extends HologramLine> lines, @Nullable final List<Player> viewers
+    ) {
         final var position = location.clone();
         final var content = List.<HologramLine>copyOf(lines);
         return Effect.on(PaperEffects.region(position), () -> {
@@ -69,7 +80,8 @@ public final class FancyHologramController implements HologramController, Privat
     public Effect<Boolean> deleteHologram(final Hologram hologram) {
         if (!(hologram instanceof FancyHologram(final var fancy))) return Effect.succeed(false);
         return Effect.defer(() -> Effect.on(PaperEffects.region(fancy.getData().getLocation()), () -> {
-            if (FancyHologramsPlugin.get().getHologramManager().getHologram(fancy.getData().getName()).orElse(null) != fancy)
+            if (FancyHologramsPlugin.get().getHologramManager().getHologram(fancy.getData().getName()).orElse(null)
+                    != fancy)
                 return false;
             FancyHologramsPlugin.get().getHologramManager().removeHologram(fancy);
             ManualVisibility.remove(fancy);

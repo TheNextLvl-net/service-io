@@ -39,7 +39,9 @@ import java.util.stream.Stream;
  * group inherits it or a player joins it.
  */
 final class PermissionConverter extends PlayerConverter<PermissionController> {
-    public PermissionConverter(final Plugin plugin, final PermissionController source, final PermissionController target) {
+    public PermissionConverter(
+            final Plugin plugin, final PermissionController source, final PermissionController target
+    ) {
         super(plugin, source, target);
     }
 
@@ -61,30 +63,48 @@ final class PermissionConverter extends PlayerConverter<PermissionController> {
     @Contract(pure = true)
     private Effect<?> create(final Group group) {
         final var created = counterpart(group);
-        return created.exists().flatMap(exists -> exists ? Effect.succeed(false) : target.getFeature(GroupManagement.class)
-                .map(management -> management.createGroup(created))
-                .orElseGet(() -> Effect.fail(new UnsupportedOperationException(target.getName() + " cannot create groups"))));
+        return created.exists().flatMap(exists -> exists
+                ? Effect.succeed(false)
+                : target.getFeature(GroupManagement.class)
+                        .map(management -> management.createGroup(created))
+                        .orElseGet(() -> Effect.fail(
+                                new UnsupportedOperationException(target.getName() + " cannot create groups")
+                        )));
     }
 
     @CheckReturnValue
     @Contract(pure = true)
     private Effect<?> convert(final Group group) {
         final var which = " of group " + describe(group);
-        final var weight = group.getFeature(Weight.class).map(Weight::getWeight).orElseGet(() -> Effect.succeed(OptionalInt.empty()))
-                .flatMap(value -> value.isEmpty() ? Effect.succeed(true) : counterpart(group).getFeature(Weight.class)
-                        .map(feature -> set("Weight " + value.getAsInt() + which, feature.setWeight(value.getAsInt()),
-                                feature.getWeight().map(value::equals)))
-                        .orElseGet(() -> lost("Weight " + value.getAsInt() + which)));
-        final var permanent = group instanceof final TemporaryData<?> temporary && temporary.permanent() instanceof final Group without ? without : group;
-        return scopes(permanent, Group::in, Group::getWorld, this::groupData).flatMap(data -> sequence(data.stream()
-                .map(entry -> write(counterpart(entry.holder()), entry.data(), " of group " + describe(entry.holder())))
-                .toList())).flatMap(ignored -> weight).flatMap(ignored -> reportTemporary(group, Group::in, Group::getWorld, which));
+        final var weight = group.getFeature(Weight.class).map(Weight::getWeight)
+                .orElseGet(() -> Effect.succeed(OptionalInt.empty()))
+                .flatMap(value -> value.isEmpty()
+                        ? Effect.succeed(true)
+                        : counterpart(group).getFeature(Weight.class)
+                                .map(feature -> set("Weight " + value.getAsInt() + which,
+                                        feature.setWeight(value.getAsInt()), feature.getWeight().map(value::equals)))
+                                .orElseGet(() -> lost("Weight " + value.getAsInt() + which)));
+        final var permanent = group instanceof final TemporaryData<?> temporary
+                && temporary.permanent() instanceof final Group without
+                ? without
+                : group;
+        return scopes(permanent, Group::in, Group::getWorld, this::groupData)
+                .flatMap(data -> sequence(data.stream()
+                        .map(entry -> write(
+                                counterpart(entry.holder()), entry.data(), " of group " + describe(entry.holder())
+                        ))
+                        .toList()))
+                .flatMap(ignored -> weight)
+                .flatMap(ignored -> reportTemporary(group, Group::in, Group::getWorld, which));
     }
 
     @Override
     public Effect<@Nullable Void> convert(final OfflinePlayer player) {
         final var user = source.getUser(player);
-        final var from = user instanceof final TemporaryData<?> temporary && temporary.permanent() instanceof final User without ? without : user;
+        final var from = user instanceof final TemporaryData<?> temporary
+                && temporary.permanent() instanceof final User without
+                ? without
+                : user;
         final var to = target.getUser(player);
         return scopes(from, User::in, User::getWorld, this::userData)
                 .flatMap(data -> sequence(data.stream().map(entry -> {
@@ -95,7 +115,8 @@ final class PermissionConverter extends PlayerConverter<PermissionController> {
                 }).toList()))
                 .flatMap(ignored -> from.getFeature(GroupMember.class).map(GroupMember::getPrimaryGroup)
                         .orElseGet(() -> Effect.succeed(Optional.empty())))
-                .flatMap(primary -> primary.map(group -> primaryGroup(to, group, player)).orElseGet(() -> Effect.succeed(true)))
+                .flatMap(primary -> primary.map(group -> primaryGroup(to, group, player))
+                        .orElseGet(() -> Effect.succeed(true)))
                 .flatMap(ignored -> reportTemporary(user, User::in, User::getWorld, " of player " + describe(player)))
                 .map(ignored -> null);
     }
@@ -106,14 +127,16 @@ final class PermissionConverter extends PlayerConverter<PermissionController> {
     @CheckReturnValue
     @Contract(pure = true)
     private <H extends PermissionHolder> Effect<?> reportTemporary(
-            final H holder, final BiFunction<H, World, H> in, final Function<H, Optional<World>> world, final String which
+            final H holder, final BiFunction<H, World, H> in,
+            final Function<H, Optional<World>> world, final String which
     ) {
         final var holders = Stream.concat(Stream.of(holder), world.apply(holder).isPresent() ? Stream.empty()
                 : plugin.getServer().getWorlds().stream().map(loaded -> in.apply(holder, loaded)));
         return Effect.all(holders.<Effect<Set<String>>>mapMulti((scoped, effects) -> {
             if (scoped instanceof final TemporaryData<?> temporary) effects.accept(temporary.getTemporary());
-        }).toList()).tap(found -> found.stream().flatMap(Set::stream).distinct().sorted()
-                .forEach(name -> report.warn(name + which + " is temporary and was not converted")));
+        }).toList())
+                .tap(found -> found.stream().flatMap(Set::stream).distinct().sorted()
+                        .forEach(name -> report.warn(name + which + " is temporary and was not converted")));
     }
 
     @CheckReturnValue
@@ -122,7 +145,9 @@ final class PermissionConverter extends PlayerConverter<PermissionController> {
         final var what = "Primary group '" + group + "' of player " + describe(player);
         return user.getFeature(GroupMember.class).map(member -> {
             final var present = member.getPrimaryGroup().map(current -> same(group, current));
-            return present.flatMap(held -> held ? Effect.succeed(true) : set(what, member.setPrimaryGroup(group), present));
+            return present.flatMap(
+                    held -> held ? Effect.succeed(true) : set(what, member.setPrimaryGroup(group), present)
+            );
         }).orElseGet(() -> lost(what));
     }
 
@@ -144,7 +169,10 @@ final class PermissionConverter extends PlayerConverter<PermissionController> {
     @CheckReturnValue
     @Contract(pure = true)
     private Effect<Data> groupData(final Group group) {
-        return data(group, group.getFeature(Inheritance.class).map(Inheritance::getParents).orElseGet(() -> Effect.succeed(Set.of())),
+        return data(group,
+                group.getFeature(Inheritance.class)
+                        .map(Inheritance::getParents)
+                        .orElseGet(() -> Effect.succeed(Set.of())),
                 Effect.succeed(Set.of()), Effect.succeed(Set.of()));
     }
 
@@ -163,14 +191,18 @@ final class PermissionConverter extends PlayerConverter<PermissionController> {
                     .map(group -> user.getWorld().map(group::in).orElse(group))
                     .toList();
             return data(user, Effect.succeed(names),
-                    Effect.all(groups.stream().map(group -> prefix(group, Prefixes::getPrefix)).toList()).map(PermissionConverter::values),
-                    Effect.all(groups.stream().map(group -> prefix(group, Prefixes::getSuffix)).toList()).map(PermissionConverter::values));
+                    Effect.all(groups.stream().map(group -> prefix(group, Prefixes::getPrefix)).toList())
+                            .map(PermissionConverter::values),
+                    Effect.all(groups.stream().map(group -> prefix(group, Prefixes::getSuffix)).toList())
+                            .map(PermissionConverter::values));
         });
     }
 
     @CheckReturnValue
     @Contract(pure = true)
-    private static Effect<Optional<String>> prefix(final PermissionHolder holder, final Function<Prefixes, Effect<Optional<String>>> value) {
+    private static Effect<Optional<String>> prefix(
+            final PermissionHolder holder, final Function<Prefixes, Effect<Optional<String>>> value
+    ) {
         return holder.getFeature(Prefixes.class).map(value).orElseGet(() -> Effect.succeed(Optional.empty()));
     }
 
@@ -195,7 +227,9 @@ final class PermissionConverter extends PlayerConverter<PermissionController> {
 
     @CheckReturnValue
     @Contract(pure = true)
-    private static Effect<Map<Integer, String>> single(final Effect<Optional<String>> value, final Effect<Set<String>> inherited) {
+    private static Effect<Map<Integer, String>> single(
+            final Effect<Optional<String>> value, final Effect<Set<String>> inherited
+    ) {
         return value.zip(inherited, (own, others) -> own.filter(found -> !others.contains(found))
                 .map(found -> Map.of(0, found)).orElseGet(Map::of));
     }
@@ -211,10 +245,12 @@ final class PermissionConverter extends PlayerConverter<PermissionController> {
             final Function<H, Optional<World>> world, final Function<H, Effect<Data>> reader
     ) {
         return reader.apply(holder).flatMap(global -> {
-            final var worlds = world.apply(holder).isPresent() ? List.<H>of() : plugin.getServer().getWorlds().stream()
-                    .map(loaded -> in.apply(holder, loaded))
-                    .filter(scoped -> world.apply(scoped).isPresent())
-                    .toList();
+            final var worlds = world.apply(holder).isPresent()
+                    ? List.<H>of()
+                    : plugin.getServer().getWorlds().stream()
+                            .map(loaded -> in.apply(holder, loaded))
+                            .filter(scoped -> world.apply(scoped).isPresent())
+                            .toList();
             return Effect.all(worlds.stream().map(reader).toList()).map(data -> {
                 final var scopes = new ArrayList<Scoped<H>>();
                 scopes.add(new Scoped<>(holder, global));
@@ -230,9 +266,11 @@ final class PermissionConverter extends PlayerConverter<PermissionController> {
     private Effect<?> write(final PermissionHolder holder, final Data data, final String which) {
         final var changes = new ArrayList<Effect<Boolean>>();
         data.groups().forEach(group -> changes.add(join(holder, group, which)));
-        data.permissions().forEach((permission, value) -> changes.add(set("Permission " + permission + "=" + value + which,
+        data.permissions().forEach((permission, value) -> changes.add(set(
+                "Permission " + permission + "=" + value + which,
                 holder.setPermission(permission, value),
-                holder.getPermissions().map(permissions -> value.equals(permissions.get(permission))))));
+                holder.getPermissions().map(permissions -> value.equals(permissions.get(permission)))
+        )));
         final var priorities = holder.getFeature(PrefixPriorities.class);
         priorities.ifPresentOrElse(feature -> {
             data.prefixes().forEach((priority, prefix) -> changes.add(set("Prefix '" + prefix + "'" + which,
@@ -242,10 +280,14 @@ final class PermissionConverter extends PlayerConverter<PermissionController> {
                     feature.setSuffix(suffix, priority),
                     feature.getSuffixes().map(suffixes -> suffix.equals(suffixes.get(priority))))));
         }, () -> holder.getFeature(Prefixes.class).ifPresent(feature -> {
-            highest(data.prefixes(), "Prefix", which).ifPresent(prefix -> changes.add(set("Prefix '" + prefix + "'" + which,
-                    feature.setPrefix(prefix), feature.getPrefix().map(Optional.of(prefix)::equals))));
-            highest(data.suffixes(), "Suffix", which).ifPresent(suffix -> changes.add(set("Suffix '" + suffix + "'" + which,
-                    feature.setSuffix(suffix), feature.getSuffix().map(Optional.of(suffix)::equals))));
+            highest(data.prefixes(), "Prefix", which).ifPresent(prefix -> changes.add(set(
+                    "Prefix '" + prefix + "'" + which,
+                    feature.setPrefix(prefix), feature.getPrefix().map(Optional.of(prefix)::equals)
+            )));
+            highest(data.suffixes(), "Suffix", which).ifPresent(suffix -> changes.add(set(
+                    "Suffix '" + suffix + "'" + which,
+                    feature.setSuffix(suffix), feature.getSuffix().map(Optional.of(suffix)::equals)
+            )));
         }));
         return sequence(changes);
     }
@@ -260,7 +302,8 @@ final class PermissionConverter extends PlayerConverter<PermissionController> {
             }
             default -> holder.getFeature(Inheritance.class)
                     .map(inheritance -> set("Parent group '" + group + "'" + which, inheritance.addParent(group),
-                            inheritance.getParents().map(parents -> parents.stream().anyMatch(group::equalsIgnoreCase))))
+                            inheritance.getParents()
+                                    .map(parents -> parents.stream().anyMatch(group::equalsIgnoreCase))))
                     .orElseGet(() -> lost("Parent group '" + group + "'" + which));
         };
     }
@@ -318,11 +361,18 @@ final class PermissionConverter extends PlayerConverter<PermissionController> {
      * @param prefixes    the prefixes by their priority
      * @param suffixes    the suffixes by their priority
      */
-    private record Data(Set<String> groups, Map<String, Boolean> permissions, Map<Integer, String> prefixes,
-                        Map<Integer, String> suffixes) {
+    private record Data(
+            Set<String> groups, Map<String, Boolean> permissions, Map<Integer, String> prefixes,
+            Map<Integer, String> suffixes
+    ) {
         private Data without(final Data other) {
-            return new Data(groups.stream().filter(group -> !other.groups.contains(group)).collect(Collectors.toUnmodifiableSet()),
-                    without(permissions, other.permissions), without(prefixes, other.prefixes), without(suffixes, other.suffixes));
+            return new Data(
+                    groups.stream()
+                            .filter(group -> !other.groups.contains(group))
+                            .collect(Collectors.toUnmodifiableSet()),
+                    without(permissions, other.permissions), without(prefixes, other.prefixes),
+                    without(suffixes, other.suffixes)
+            );
         }
 
         private static <K, V> Map<K, V> without(final Map<K, V> values, final Map<K, V> others) {

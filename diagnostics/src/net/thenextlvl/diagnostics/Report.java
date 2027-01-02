@@ -1,6 +1,7 @@
 package net.thenextlvl.diagnostics;
 
 import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Duration;
@@ -69,7 +70,7 @@ public record Report(
      * @return the results, in order
      */
     @Contract(pure = true)
-    public List<StepResult> steps(final Phase phase) {
+    public @Unmodifiable List<StepResult> steps(final Phase phase) {
         return steps.stream().filter(step -> step.phase() == phase).toList();
     }
 

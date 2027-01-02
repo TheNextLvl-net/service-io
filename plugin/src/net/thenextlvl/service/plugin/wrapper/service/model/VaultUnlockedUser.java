@@ -26,7 +26,10 @@ public final class VaultUnlockedUser extends LegacyHolder implements User, Group
     private final @Nullable Chat chat;
     private final OfflinePlayer player;
 
-    public VaultUnlockedUser(final Permission permission, @Nullable final Chat chat, final OfflinePlayer player, @Nullable final World world) {
+    public VaultUnlockedUser(
+            final Permission permission, @Nullable final Chat chat,
+            final OfflinePlayer player, @Nullable final World world
+    ) {
         super(world);
         this.permission = permission;
         this.chat = chat;
@@ -126,8 +129,12 @@ public final class VaultUnlockedUser extends LegacyHolder implements User, Group
     public Effect<Map<String, Boolean>> getPermissions() {
         return Effect.of(() -> {
             final var online = player.getPlayer();
-            return online == null ? Map.of() : online.getEffectivePermissions().stream().collect(Collectors.toUnmodifiableMap(
-                    PermissionAttachmentInfo::getPermission, PermissionAttachmentInfo::getValue, (first, second) -> first));
+            return online == null
+                    ? Map.of()
+                    : online.getEffectivePermissions().stream().collect(Collectors.toUnmodifiableMap(
+                            PermissionAttachmentInfo::getPermission, PermissionAttachmentInfo::getValue,
+                            (first, second) -> first
+                    ));
         });
     }
 
@@ -172,6 +179,8 @@ public final class VaultUnlockedUser extends LegacyHolder implements User, Group
 
     @Override
     public Effect<Boolean> setPrimaryGroup(final String group) {
-        return Effect.defer(() -> Effect.fail(new UnsupportedOperationException("Vault cannot change the primary group")));
+        return Effect.defer(
+                () -> Effect.fail(new UnsupportedOperationException("Vault cannot change the primary group"))
+        );
     }
 }

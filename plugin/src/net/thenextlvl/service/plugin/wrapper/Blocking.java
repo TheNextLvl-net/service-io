@@ -67,11 +67,16 @@ public final class Blocking {
      * @param service     the name of the service the result comes from, used for logging
      * @return the result, or {@code null} if there was none in time
      */
-    public static @Nullable TransactionResult transact(final Effect<TransactionResult> transaction, final String service) {
+    public static @Nullable TransactionResult transact(
+            final Effect<TransactionResult> transaction, final String service
+    ) {
         final var abandoned = new AtomicBoolean();
         final var result = await(transaction.tap(late -> {
-            if (abandoned.get() && late.successful()) LOGGER.error("A transaction of {} {} in {} was completed after "
-                    + "the Vault caller was told that it failed", late.amount().toPlainString(), late.currency().getName(), service);
+            if (abandoned.get() && late.successful()) LOGGER.error(
+                    "A transaction of {} {} in {} was completed after "
+                            + "the Vault caller was told that it failed",
+                    late.amount().toPlainString(), late.currency().getName(), service
+            );
         }), null, service);
         if (result == null) abandoned.set(true);
         return result;

@@ -69,8 +69,10 @@ public sealed interface LogEntry {
      * @param block      the block that was placed or destroyed
      * @since 3.0.0
      */
-    record Block(Instant time, Actor actor, LogAction action, Location location, boolean rolledBack,
-                 BlockData block) implements LogEntry {
+    record Block(
+            Instant time, Actor actor, LogAction action, Location location, boolean rolledBack,
+            BlockData block
+    ) implements LogEntry {
     }
 
     /**
@@ -85,7 +87,9 @@ public sealed interface LogEntry {
      * @param amount     how many items were moved
      * @since 3.0.0
      */
-    record Item(Instant time, Actor actor, LogAction action, Location location, boolean rolledBack,
-                Material item, int amount) implements LogEntry {
+    record Item(
+            Instant time, Actor actor, LogAction action, Location location, boolean rolledBack,
+            Material item, int amount
+    ) implements LogEntry {
     }
 }

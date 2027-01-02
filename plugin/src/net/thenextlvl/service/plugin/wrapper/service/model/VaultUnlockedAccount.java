@@ -26,7 +26,9 @@ public final class VaultUnlockedAccount extends AbstractAccount implements Playe
     private final UUID owner;
     private final String pluginName;
 
-    public VaultUnlockedAccount(final CurrencyProvider provider, final Economy economy, final UUID owner, final String pluginName) {
+    public VaultUnlockedAccount(
+            final CurrencyProvider provider, final Economy economy, final UUID owner, final String pluginName
+    ) {
         super(provider);
         this.economy = economy;
         this.async = economy.async().orElse(null);
@@ -119,8 +121,9 @@ public final class VaultUnlockedAccount extends AbstractAccount implements Playe
     private Effect<TransactionResult> take(final AsyncEconomy async, final BigDecimal amount, final Currency currency) {
         return read(async, currency).flatMap(balance -> {
             if (balance.compareTo(amount) < 0) return refusal(async, currency)
-                    .map(status -> TransactionResult.refused(status == Status.FAILURE ? Status.INSUFFICIENT_FUNDS : status, currency, amount)
-                            .withBalance(balance));
+                    .map(status -> TransactionResult.refused(
+                            status == Status.FAILURE ? Status.INSUFFICIENT_FUNDS : status, currency, amount
+                    ).withBalance(balance));
             return Effect.fromFuture(() -> isDefault(currency) ? async.withdraw(pluginName, owner, amount)
                             : async.withdraw(pluginName, owner, defaultWorld(), currency.getName(), amount))
                     .flatMap(response -> result(async, response, amount, currency));
@@ -133,7 +136,9 @@ public final class VaultUnlockedAccount extends AbstractAccount implements Playe
                 .flatMap(response -> result(async, response, balance, currency));
     }
 
-    private Effect<TransactionResult> result(final AsyncEconomy async, final EconomyResponse response, final BigDecimal amount, final Currency currency) {
+    private Effect<TransactionResult> result(
+            final AsyncEconomy async, final EconomyResponse response, final BigDecimal amount, final Currency currency
+    ) {
         if (response.transactionSuccess())
             return Effect.succeed(TransactionResult.success(currency, amount, response.balance));
         return refusal(async, currency).map(status -> refused(status, amount, currency, response));
@@ -167,8 +172,9 @@ public final class VaultUnlockedAccount extends AbstractAccount implements Playe
         final var balance = read(currency);
         if (balance.compareTo(amount) < 0) {
             final var status = refusal(currency);
-            return TransactionResult.refused(status == Status.FAILURE ? Status.INSUFFICIENT_FUNDS : status, currency, amount)
-                    .withBalance(balance);
+            return TransactionResult.refused(
+                    status == Status.FAILURE ? Status.INSUFFICIENT_FUNDS : status, currency, amount
+            ).withBalance(balance);
         }
         final var response = isDefault(currency)
                 ? economy.withdraw(pluginName, owner, amount)
@@ -180,7 +186,8 @@ public final class VaultUnlockedAccount extends AbstractAccount implements Playe
     private Status refusal(final Currency currency) {
         if (!economy.hasAccount(owner)) return Status.ACCOUNT_NOT_FOUND;
         return economy.accountSupportsCurrency(pluginName, owner, currency.getName())
-                ? Status.FAILURE : Status.CURRENCY_NOT_SUPPORTED;
+                ? Status.FAILURE
+                : Status.CURRENCY_NOT_SUPPORTED;
     }
 
     private static TransactionResult refused(

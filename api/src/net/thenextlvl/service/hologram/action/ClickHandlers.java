@@ -31,7 +31,9 @@ public final class ClickHandlers<K> {
     public boolean set(final K hologram, final Plugin plugin, final Consumer<? super HologramClick> handler) {
         final var changed = new boolean[1];
         handlers.compute(hologram, (ignored, current) -> {
-            final var updated = current != null ? current : new ConcurrentHashMap<Plugin, Consumer<? super HologramClick>>();
+            final var updated = current != null
+                    ? current
+                    : new ConcurrentHashMap<Plugin, Consumer<? super HologramClick>>();
             changed[0] = updated.put(plugin, handler) != handler;
             return updated;
         });
@@ -101,7 +103,8 @@ public final class ClickHandlers<K> {
             try {
                 handler.accept(click);
             } catch (final Exception e) {
-                plugin.getLogger().log(Level.SEVERE, "Failed to handle a click on the hologram " + click.hologram().getName(), e);
+                plugin.getLogger()
+                        .log(Level.SEVERE, "Failed to handle a click on the hologram " + click.hologram().getName(), e);
             }
         }));
     }

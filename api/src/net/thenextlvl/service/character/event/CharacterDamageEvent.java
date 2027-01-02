@@ -29,7 +29,10 @@ public class CharacterDamageEvent extends CharacterEvent implements Cancellable 
      * @param damage     the amount of damage dealt to the character
      * @since 3.0.0
      */
-    public CharacterDamageEvent(final CharacterController controller, final Character character, final EntityDamageEvent.DamageCause cause, final double damage) {
+    public CharacterDamageEvent(
+            final CharacterController controller, final Character character,
+            final EntityDamageEvent.DamageCause cause, final double damage
+    ) {
         super(controller, character);
         this.cause = cause;
         this.damage = damage;

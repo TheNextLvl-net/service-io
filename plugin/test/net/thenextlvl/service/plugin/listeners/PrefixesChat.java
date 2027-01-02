@@ -49,42 +49,58 @@ final class PrefixesChat extends Chat {
     }
 
     @Override
-    public int getPlayerInfoInteger(@Nullable final String world, final String player, final String node, final int defaultValue) {
+    public int getPlayerInfoInteger(
+            @Nullable final String world, final String player, final String node, final int defaultValue
+    ) {
         throw new UnsupportedOperationException();
     }
 
     @Override
-    public void setPlayerInfoInteger(@Nullable final String world, final String player, final String node, final int value) {
+    public void setPlayerInfoInteger(
+            @Nullable final String world, final String player, final String node, final int value
+    ) {
         throw new UnsupportedOperationException();
     }
 
     @Override
-    public double getPlayerInfoDouble(@Nullable final String world, final String player, final String node, final double defaultValue) {
+    public double getPlayerInfoDouble(
+            @Nullable final String world, final String player, final String node, final double defaultValue
+    ) {
         throw new UnsupportedOperationException();
     }
 
     @Override
-    public void setPlayerInfoDouble(@Nullable final String world, final String player, final String node, final double value) {
+    public void setPlayerInfoDouble(
+            @Nullable final String world, final String player, final String node, final double value
+    ) {
         throw new UnsupportedOperationException();
     }
 
     @Override
-    public boolean getPlayerInfoBoolean(@Nullable final String world, final String player, final String node, final boolean defaultValue) {
+    public boolean getPlayerInfoBoolean(
+            @Nullable final String world, final String player, final String node, final boolean defaultValue
+    ) {
         throw new UnsupportedOperationException();
     }
 
     @Override
-    public void setPlayerInfoBoolean(@Nullable final String world, final String player, final String node, final boolean value) {
+    public void setPlayerInfoBoolean(
+            @Nullable final String world, final String player, final String node, final boolean value
+    ) {
         throw new UnsupportedOperationException();
     }
 
     @Override
-    public String getPlayerInfoString(@Nullable final String world, final String player, final String node, final String defaultValue) {
+    public String getPlayerInfoString(
+            @Nullable final String world, final String player, final String node, final String defaultValue
+    ) {
         throw new UnsupportedOperationException();
     }
 
     @Override
-    public void setPlayerInfoString(@Nullable final String world, final String player, final String node, final String value) {
+    public void setPlayerInfoString(
+            @Nullable final String world, final String player, final String node, final String value
+    ) {
         throw new UnsupportedOperationException();
     }
 
@@ -109,42 +125,58 @@ final class PrefixesChat extends Chat {
     }
 
     @Override
-    public int getGroupInfoInteger(@Nullable final String world, final String group, final String node, final int defaultValue) {
+    public int getGroupInfoInteger(
+            @Nullable final String world, final String group, final String node, final int defaultValue
+    ) {
         throw new UnsupportedOperationException();
     }
 
     @Override
-    public void setGroupInfoInteger(@Nullable final String world, final String group, final String node, final int value) {
+    public void setGroupInfoInteger(
+            @Nullable final String world, final String group, final String node, final int value
+    ) {
         throw new UnsupportedOperationException();
     }
 
     @Override
-    public double getGroupInfoDouble(@Nullable final String world, final String group, final String node, final double defaultValue) {
+    public double getGroupInfoDouble(
+            @Nullable final String world, final String group, final String node, final double defaultValue
+    ) {
         throw new UnsupportedOperationException();
     }
 
     @Override
-    public void setGroupInfoDouble(@Nullable final String world, final String group, final String node, final double value) {
+    public void setGroupInfoDouble(
+            @Nullable final String world, final String group, final String node, final double value
+    ) {
         throw new UnsupportedOperationException();
     }
 
     @Override
-    public boolean getGroupInfoBoolean(@Nullable final String world, final String group, final String node, final boolean defaultValue) {
+    public boolean getGroupInfoBoolean(
+            @Nullable final String world, final String group, final String node, final boolean defaultValue
+    ) {
         throw new UnsupportedOperationException();
     }
 
     @Override
-    public void setGroupInfoBoolean(@Nullable final String world, final String group, final String node, final boolean value) {
+    public void setGroupInfoBoolean(
+            @Nullable final String world, final String group, final String node, final boolean value
+    ) {
         throw new UnsupportedOperationException();
     }
 
     @Override
-    public String getGroupInfoString(@Nullable final String world, final String group, final String node, final String defaultValue) {
+    public String getGroupInfoString(
+            @Nullable final String world, final String group, final String node, final String defaultValue
+    ) {
         throw new UnsupportedOperationException();
     }
 
     @Override
-    public void setGroupInfoString(@Nullable final String world, final String group, final String node, final String value) {
+    public void setGroupInfoString(
+            @Nullable final String world, final String group, final String node, final String value
+    ) {
         throw new UnsupportedOperationException();
     }
 }

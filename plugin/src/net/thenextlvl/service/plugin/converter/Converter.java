@@ -76,8 +76,9 @@ public abstract class Converter<C extends Controller> {
             final Function<? super T, ? extends Effect<?>> work
     ) {
         return Effect.all(items.stream()
-                .map(item -> isolate(describe.apply(item), () -> work.apply(item)))
-                .toList()).map(ignored -> null);
+                        .map(item -> isolate(describe.apply(item), () -> work.apply(item)))
+                        .toList())
+                .map(ignored -> null);
     }
 
     /**
@@ -89,7 +90,9 @@ public abstract class Converter<C extends Controller> {
      * @param getter the target getter
      * @param <T>    the value type
      */
-    protected final <T> void copy(final String what, final T value, final Consumer<T> setter, final Supplier<T> getter) {
+    protected final <T> void copy(
+            final String what, final T value, final Consumer<T> setter, final Supplier<T> getter
+    ) {
         setter.accept(value);
         report.expectEqual(value, getter.get(), what);
     }

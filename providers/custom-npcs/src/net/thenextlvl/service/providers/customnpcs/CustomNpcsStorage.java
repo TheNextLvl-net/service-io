@@ -72,8 +72,11 @@ final class CustomNpcsStorage {
     }
 
     private CompletableFuture<?> write() {
-        saving = saving.isDone() ? plugin.getStorageManager().saveNpcs() : saving.handle((ignored, failure) -> true)
-                .thenComposeAsync(ignored -> plugin.getStorageManager().saveNpcs(), Bukkit.getScheduler().getMainThreadExecutor(plugin));
+        saving = saving.isDone()
+                ? plugin.getStorageManager().saveNpcs()
+                : saving.handle((ignored, failure) -> true)
+                        .thenComposeAsync(ignored -> plugin.getStorageManager().saveNpcs(),
+                                Bukkit.getScheduler().getMainThreadExecutor(plugin));
         return saving;
     }
 }

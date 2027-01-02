@@ -54,12 +54,12 @@ class ServicesTest {
 
     @Test
     void returnsAllProvidersByPriority() {
-        assertEquals(List.of(), Services.all(First.class));
+        assertEquals(List.of(), Services.all(First.class).toList());
         final var low = new Both(plugin);
         final var high = new Both(plugin);
         Services.install(low, ServicePriority.Low);
         Services.install(high, ServicePriority.High);
-        assertEquals(List.of(high, low), Services.all(First.class));
+        assertEquals(List.of(high, low), Services.all(First.class).toList());
     }
 
     @Test

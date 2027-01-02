@@ -1,5 +1,6 @@
 package net.thenextlvl.service.plugin.converter;
 
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
@@ -68,15 +69,15 @@ public final class ConversionReport {
         failures.add(new Failure(item, cause));
     }
 
-    public List<String> blockers() {
+    public @Unmodifiable List<String> blockers() {
         return List.copyOf(blockers);
     }
 
-    public List<String> warnings() {
+    public @Unmodifiable List<String> warnings() {
         return List.copyOf(warnings);
     }
 
-    public List<Failure> failures() {
+    public @Unmodifiable List<Failure> failures() {
         return List.copyOf(failures);
     }
 

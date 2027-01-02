@@ -33,7 +33,6 @@ import net.thenextlvl.service.providers.superperms.SuperPermsPermissionControlle
 import net.thenextlvl.service.providers.superperms.SuperPermsPermissionUnlocked;
 import org.bstats.bukkit.Metrics;
 import org.bstats.charts.SimplePie;
-import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.ServicePriority;
 
 import java.nio.file.Path;
@@ -57,12 +56,17 @@ public final class ServicePlugin extends Vault {
             .metrics(factory -> factory
                     .addMetric(createChart(BankController.class, BankController::getName, "bank_providers"))
                     .addMetric(createChart(EconomyController.class, EconomyController::getName, "economy_providers"))
-                    .addMetric(createChart(PermissionController.class, PermissionController::getName, "permission_providers"))
+                    .addMetric(createChart(PermissionController.class, PermissionController::getName,
+                            "permission_providers"))
                     .addMetric(createChart(HologramController.class, HologramController::getName, "hologram_providers"))
                     .addMetric(createChart(CharacterController.class, CharacterController::getName, "npc_providers"))
-                    .addMetric(createChart(PlaceholderController.class, PlaceholderController::getName, "placeholder_providers"))
-                    .addMetric(createChart(ProtectionController.class, ProtectionController::getName, "protection_providers"))
-                    .addMetric(createChart(BlockLogController.class, BlockLogController::getName, "block_log_providers"))
+                    .addMetric(createChart(PlaceholderController.class, PlaceholderController::getName,
+                            "placeholder_providers"))
+                    .addMetric(createChart(ProtectionController.class, ProtectionController::getName,
+                            "protection_providers"))
+                    .addMetric(
+                            createChart(BlockLogController.class, BlockLogController::getName, "block_log_providers")
+                    )
                     .create())
             .build();
 
@@ -93,13 +97,19 @@ public final class ServicePlugin extends Vault {
     }
 
     private void registerServices() {
-        getServer().getServicesManager().register(Permission.class, new SuperPermsPermission(this), this, ServicePriority.Lowest);
-        getServer().getServicesManager().register(net.milkbowl.vault2.permission.Permission.class, new SuperPermsPermissionUnlocked(this), this, ServicePriority.Lowest);
+        getServer().getServicesManager().register(Permission.class, new SuperPermsPermission(this), this,
+                ServicePriority.Lowest);
+        getServer().getServicesManager().register(net.milkbowl.vault2.permission.Permission.class,
+                new SuperPermsPermissionUnlocked(this), this, ServicePriority.Lowest);
         final var superPerms = new SuperPermsPermissionController(this);
-        getServer().getServicesManager().register(PermissionUnlocked.class, new PermissionUnlockedServiceWrapper(superPerms, this), this, ServicePriority.Lowest);
+        getServer().getServicesManager().register(PermissionUnlocked.class,
+                new PermissionUnlockedServiceWrapper(superPerms, this), this, ServicePriority.Lowest);
         Services.install(superPerms, ServicePriority.Lowest);
         Services.install(new SpawnProtectionController(this), ServicePriority.Lowest);
-        getComponentLogger().debug("Added SuperPerms as backup permission provider and the spawn protection of the server (Lowest)");
+        getComponentLogger()
+                .debug(
+                        "Added SuperPerms as backup permission provider and the spawn protection of the server (Lowest)"
+                );
     }
 
     private void registerListeners() {
@@ -132,16 +142,13 @@ public final class ServicePlugin extends Vault {
     }
 
     private <T> void addCustomChart(final Class<T> service, final Function<T, String> function, final String chartId) {
-        final T loaded = getServer().getServicesManager().load(service);
-        metrics.addCustomChart(new SimplePie(chartId, () -> loaded != null ? function.apply(loaded) : "None"));
+        final var loaded = Services.find(service);
+        metrics.addCustomChart(new SimplePie(chartId, () -> loaded.map(function).orElse("None")));
     }
 
-    private <T> Metric<String[]> createChart(final Class<T> service, final Function<T, String> function, @SourceId final String chartId) {
-        return Metric.stringArray(chartId, () -> {
-            return getServer().getServicesManager().getRegistrations(service).stream()
-                    .map(RegisteredServiceProvider::getProvider)
-                    .map(function)
-                    .toArray(String[]::new);
-        });
+    private <T> Metric<String[]> createChart(
+            final Class<T> service, final Function<T, String> function, @SourceId final String chartId
+    ) {
+        return Metric.stringArray(chartId, () -> Services.all(service).map(function).toArray(String[]::new));
     }
 }

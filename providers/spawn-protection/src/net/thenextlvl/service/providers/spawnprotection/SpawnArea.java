@@ -1,6 +1,7 @@
 package net.thenextlvl.service.providers.spawnprotection;
 
 import net.thenextlvl.service.protection.Area;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.Optional;
@@ -15,12 +16,12 @@ record SpawnArea() implements Area {
     }
 
     @Override
-    public Set<UUID> getOwners() {
+    public @Unmodifiable Set<UUID> getOwners() {
         return Set.of();
     }
 
     @Override
-    public Set<UUID> getMembers() {
+    public @Unmodifiable Set<UUID> getMembers() {
         return Set.of();
     }
 

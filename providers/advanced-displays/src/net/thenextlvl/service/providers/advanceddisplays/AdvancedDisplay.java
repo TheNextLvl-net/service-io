@@ -21,6 +21,7 @@ import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.util.Transformation;
+import org.jetbrains.annotations.Unmodifiable;
 import org.joml.Vector3f;
 import org.jspecify.annotations.NullMarked;
 
@@ -80,7 +81,7 @@ record AdvancedDisplay(ADBaseEntity display) implements Hologram, Viewers, Styli
     }
 
     @Override
-    public List<HologramLine> getLines() {
+    public @Unmodifiable List<HologramLine> getLines() {
         return AdvancedLines.read(display);
     }
 
@@ -125,7 +126,9 @@ record AdvancedDisplay(ADBaseEntity display) implements Hologram, Viewers, Styli
             display.runActions(player, type);
             if (!CLICKS.has(display)) return;
             listen();
-            final var click = new HologramClick(this, player, ClickType.of(type.isLeftClick(), type.isShiftClick()), 0, null);
+            final var click = new HologramClick(
+                    this, player, ClickType.of(type.isLeftClick(), type.isShiftClick()), 0, null
+            );
             Effect.on(PaperEffects.entity(player), () -> {
                 CLICKS.call(display, click);
                 return true;
@@ -159,7 +162,7 @@ record AdvancedDisplay(ADBaseEntity display) implements Hologram, Viewers, Styli
      * AdvancedDisplays only tells who sees the hologram, so viewers in another world are missing.
      */
     @Override
-    public Set<Player> getViewers() {
+    public @Unmodifiable Set<Player> getViewers() {
         if (isVisibleByDefault()) return Set.of();
         return Bukkit.getOnlinePlayers().stream().filter(this::canSee).collect(Collectors.toUnmodifiableSet());
     }
