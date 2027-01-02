@@ -8,12 +8,12 @@ import net.thenextlvl.diagnostics.RunOptions;
 import net.thenextlvl.diagnostics.RunReport;
 import net.thenextlvl.diagnostics.Selection;
 import net.thenextlvl.service.Controller;
+import net.thenextlvl.service.Services;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.server.ServiceRegisterEvent;
 import org.bukkit.event.server.ServiceUnregisterEvent;
-import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.Contract;
@@ -48,9 +48,7 @@ public final class DiagnosticsPlugin extends JavaPlugin implements Listener {
         services.register(Diagnostics.class, diagnostics, this, ServicePriority.Normal);
         diagnostics.addSink(new ConsoleSink(getComponentLogger()));
         getServer().getPluginManager().registerEvents(this, this);
-        services.getKnownServices().forEach(service -> services.getRegistrations(service).stream()
-                .map(RegisteredServiceProvider::getProvider)
-                .forEach(this::register));
+        services.getKnownServices().forEach(service -> Services.all(service).forEach(this::register));
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
                 event.registrar().register(ServiceTestCommand.create(this), "Tests the providers of ServiceIO"));
     }

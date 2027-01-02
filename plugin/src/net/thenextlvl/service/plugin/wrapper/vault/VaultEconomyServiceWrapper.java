@@ -4,6 +4,7 @@ import dev.nonswag.effect.Effect;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.milkbowl.vault.economy.Economy;
 import net.milkbowl.vault.economy.EconomyResponse;
+import net.thenextlvl.service.Services;
 import net.thenextlvl.service.economy.Account;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.TransactionResult;
@@ -59,7 +60,7 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
 
     @Override
     public boolean hasBankSupport() {
-        return plugin.getServer().getServicesManager().load(BankController.class) != null;
+        return Services.find(BankController.class).isPresent();
     }
 
     @Override
@@ -271,7 +272,7 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
 
     @Override
     public List<String> getBanks() {
-        final var banks = plugin.getServer().getServicesManager().load(BankController.class);
+        final var banks = Services.find(BankController.class).orElse(null);
         if (banks == null) return List.of();
         return tryResolve(banks.getBanks(), Set.<Bank>of()).stream()
                 .map(Bank::getName)
@@ -324,7 +325,7 @@ public final class VaultEconomyServiceWrapper implements Economy, Wrapper {
     }
 
     private EconomyResponse withBanks(final Function<BankController, EconomyResponse> function) {
-        final var banks = plugin.getServer().getServicesManager().load(BankController.class);
+        final var banks = Services.find(BankController.class).orElse(null);
         if (banks == null) return new EconomyResponse(0, 0, NOT_IMPLEMENTED, "Bank support not available");
         try {
             return function.apply(banks);

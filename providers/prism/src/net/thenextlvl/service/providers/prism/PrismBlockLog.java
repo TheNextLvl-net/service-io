@@ -1,6 +1,7 @@
 package net.thenextlvl.service.providers.prism;
 
 import dev.nonswag.effect.Effect;
+import net.thenextlvl.service.Services;
 import net.thenextlvl.service.blocklog.Actor;
 import net.thenextlvl.service.blocklog.BlockLogController;
 import net.thenextlvl.service.blocklog.EntityActor;
@@ -55,9 +56,8 @@ public final class PrismBlockLog implements BlockLogController, Recording, Conta
 
     public PrismBlockLog(final Plugin plugin) {
         this.plugin = plugin;
-        final var api = plugin.getServer().getServicesManager().load(PrismPaperApi.class);
-        if (api == null) throw new IllegalStateException("Prism did not register its API");
-        this.api = api;
+        this.api = Services.find(PrismPaperApi.class).orElseThrow(() ->
+                new IllegalStateException("Prism did not register its API"));
     }
 
     @Override

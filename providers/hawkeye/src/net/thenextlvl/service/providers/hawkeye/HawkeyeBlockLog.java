@@ -9,6 +9,7 @@ import gg.moonrise.hawkeye.entity.query.LookupQuery;
 import gg.moonrise.hawkeye.entity.query.RollbackState;
 import gg.moonrise.hawkeye.entity.query.ServerScope;
 import gg.moonrise.hawkeye.entity.query.TimeWindow;
+import net.thenextlvl.service.Services;
 import net.thenextlvl.service.blocklog.Actor;
 import net.thenextlvl.service.blocklog.BlockLogController;
 import net.thenextlvl.service.blocklog.EntityActor;
@@ -47,9 +48,8 @@ public final class HawkeyeBlockLog implements BlockLogController, Recording, Con
 
     public HawkeyeBlockLog(final Plugin plugin) {
         this.plugin = plugin;
-        final var api = plugin.getServer().getServicesManager().load(HawkeyeApi.class);
-        if (api == null) throw new IllegalStateException("Hawkeye did not register its API");
-        this.api = api;
+        this.api = Services.find(HawkeyeApi.class).orElseThrow(() ->
+                new IllegalStateException("Hawkeye did not register its API"));
     }
 
     @Override

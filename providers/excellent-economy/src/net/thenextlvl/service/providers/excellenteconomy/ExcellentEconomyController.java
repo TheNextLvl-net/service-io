@@ -4,6 +4,7 @@ import dev.nonswag.effect.Effect;
 import dev.nonswag.effect.KeyedLock;
 import net.thenextlvl.service.DoNotWrap;
 import net.thenextlvl.service.Feature;
+import net.thenextlvl.service.Services;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.PlayerAccount;
 import net.thenextlvl.service.economy.currency.Currency;
@@ -103,7 +104,7 @@ public final class ExcellentEconomyController implements EconomyController, Lead
      * The plugin replaces its API when it reloads, so it is looked up every time.
      */
     Optional<ExcellentEconomyAPI> findApi() {
-        return Optional.ofNullable(plugin.getServer().getServicesManager().load(ExcellentEconomyAPI.class));
+        return Services.find(ExcellentEconomyAPI.class);
     }
 
     ExcellentEconomyAPI api() {

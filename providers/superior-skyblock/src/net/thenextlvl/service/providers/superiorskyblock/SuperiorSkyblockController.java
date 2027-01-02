@@ -9,11 +9,11 @@ import com.bgsoftware.superiorskyblock.api.key.KeyCategory;
 import com.bgsoftware.superiorskyblock.api.service.region.InteractionResult;
 import com.bgsoftware.superiorskyblock.api.service.region.RegionManagerService;
 import com.bgsoftware.superiorskyblock.api.wrappers.SuperiorPlayer;
+import net.thenextlvl.service.Services;
 import net.thenextlvl.service.protection.Area;
 import net.thenextlvl.service.protection.ProtectionController;
 import net.thenextlvl.service.protection.feature.Areas;
 import net.thenextlvl.service.protection.feature.Movement;
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Entity;
@@ -144,8 +144,8 @@ public final class SuperiorSkyblockController implements ProtectionController, A
     }
 
     private static RegionManagerService service() {
-        return Objects.requireNonNull(Bukkit.getServicesManager().load(RegionManagerService.class),
-                "SuperiorSkyblock2 is not enabled");
+        return Services.find(RegionManagerService.class).orElseThrow(() ->
+                new IllegalStateException("SuperiorSkyblock2 is not enabled"));
     }
 
     /**

@@ -13,6 +13,7 @@ import net.milkbowl.vault.permission.Permission;
 import net.milkbowl.vault2.chat.ChatUnlocked;
 import net.milkbowl.vault2.permission.PermissionUnlocked;
 import net.thenextlvl.service.Controller;
+import net.thenextlvl.service.Services;
 import net.thenextlvl.service.blocklog.BlockLogController;
 import net.thenextlvl.service.character.CharacterController;
 import net.thenextlvl.service.economy.EconomyController;
@@ -175,8 +176,7 @@ final class ServiceInfoCommand extends SimpleCommand {
     private <C extends Controller> ServiceSection buildSection(
             final Class<C> type, final List<ServiceSource> sources
     ) {
-        final var activeRegistration = plugin.getServer().getServicesManager().getRegistration(type);
-        final var activeProvider = activeRegistration != null ? activeRegistration.getProvider() : null;
+        final var activeProvider = Services.find(type).orElse(null);
         final var entries = sources.stream()
                 .flatMap(source -> getRegistrations(source, activeProvider))
                 .toList();

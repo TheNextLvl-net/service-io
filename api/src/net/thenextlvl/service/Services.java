@@ -6,10 +6,10 @@ import org.bukkit.plugin.ServicePriority;
 import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.HashSet;
-import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * Finds the services that plugins provide, and installs new ones.
@@ -29,39 +29,38 @@ public final class Services {
     /**
      * Returns the provider of a service with the highest priority.
      *
-     * @param type the controller interface of the service
-     * @param <T>  the type of the controller
+     * @param type the type the service is registered as, such as a controller interface
+     * @param <T>  the type of the service
      * @return the provider, or empty if no plugin provides the service
      * @since 3.0.0
      */
-    public static <T extends Controller> Optional<T> find(final Class<T> type) {
+    public static <T> Optional<T> find(final Class<T> type) {
         return Optional.ofNullable(Bukkit.getServicesManager().load(type));
     }
 
     /**
      * Returns the provider of a service with the highest priority, for plugins that cannot work without it.
      *
-     * @param type the controller interface of the service
-     * @param <T>  the type of the controller
+     * @param type the type the service is registered as, such as a controller interface
+     * @param <T>  the type of the service
      * @return the provider
      * @throws NoSuchElementException if no plugin provides the service
      * @since 3.0.0
      */
-    public static <T extends Controller> T require(final Class<T> type) {
+    public static <T> T require(final Class<T> type) {
         return find(type).orElseThrow(() -> new NoSuchElementException("No plugin provides " + type.getSimpleName()));
     }
 
     /**
      * Returns all providers of a service, for services where several plugins count at the same time, such as protection.
      *
-     * @param type the controller interface of the service
-     * @param <T>  the type of the controller
+     * @param type the type the service is registered as, such as a controller interface
+     * @param <T>  the type of the service
      * @return the providers, the one with the highest priority first
      * @since 3.0.0
      */
-    public static <T extends Controller> @Unmodifiable List<T> all(final Class<T> type) {
-        return Bukkit.getServicesManager().getRegistrations(type).stream()
-                .map(RegisteredServiceProvider::getProvider).toList();
+    public static <T> @Unmodifiable Stream<T> all(final Class<T> type) {
+        return Bukkit.getServicesManager().getRegistrations(type).stream().map(RegisteredServiceProvider::getProvider);
     }
 
     /**
@@ -83,7 +82,9 @@ public final class Services {
         types.forEach(type -> install(type, controller, priority));
     }
 
-    private static <T extends Controller> void install(final Class<T> type, final Controller controller, final ServicePriority priority) {
+    private static <T extends Controller> void install(
+            final Class<T> type, final Controller controller, final ServicePriority priority
+    ) {
         Bukkit.getServicesManager().register(type, type.cast(controller), controller.getPlugin(), priority);
     }
 

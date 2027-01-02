@@ -3,6 +3,7 @@ package net.thenextlvl.service.plugin.placeholder;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.ComponentLike;
 import net.thenextlvl.service.Controller;
+import net.thenextlvl.service.Services;
 import net.thenextlvl.service.economy.EconomyController;
 import net.thenextlvl.service.economy.bank.Bank;
 import net.thenextlvl.service.economy.bank.BankController;
@@ -42,14 +43,12 @@ public final class ServicePlaceholders {
     private final LastKnown<Key, Set<String>> groups = new LastKnown<>(INTERVAL);
     private final Balances accountBalances = new Balances();
     private final Balances bankBalances = new Balances();
-    private final Plugin plugin;
 
-    private ServicePlaceholders(final Plugin plugin) {
-        this.plugin = plugin;
+    private ServicePlaceholders() {
     }
 
     public static Expansion create(final Plugin plugin) {
-        final var placeholders = new ServicePlaceholders(plugin);
+        final var placeholders = new ServicePlaceholders();
         return Expansion.builder(plugin, "serviceio")
                 .global("version", arguments -> Component.text(plugin.getPluginMeta().getVersion()))
                 .player("balance", placeholders.with(EconomyController.class, (economy, player) ->
@@ -74,7 +73,7 @@ public final class ServicePlaceholders {
 
     private <C extends Controller> Expansion.PlayerPlaceholder with(final Class<C> type, final Resolver<C> resolver) {
         return (player, arguments) -> {
-            final var controller = plugin.getServer().getServicesManager().load(type);
+            final var controller = Services.find(type).orElse(null);
             return controller != null ? resolver.resolve(controller, player) : null;
         };
     }
